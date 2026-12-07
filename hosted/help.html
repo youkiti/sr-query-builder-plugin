@@ -124,6 +124,151 @@
           </p>
         </section>
 
+        <section id="raise-alignment">
+          <h2>
+            <span class="ja" lang="ja">RAISE との対応</span
+            ><span class="en" lang="en">Alignment with RAISE</span>
+          </h2>
+          <div class="help-when">
+            <p class="help-when-label"><span class="ja" lang="ja">こんなとき</span><span class="en" lang="en">When to read this</span></p>
+            <ul>
+              <li><span class="ja" lang="ja">このツールが RAISE のどの推奨にどう対応しているか知りたい</span><span class="en" lang="en">I want to know how this tool addresses the RAISE recommendations.</span></li>
+              <li><span class="ja" lang="ja">RAISE に沿って AI を使うために、自分が何をすればよいか知りたい</span><span class="en" lang="en">I want to know what I need to do to use AI in line with RAISE.</span></li>
+              <li><span class="ja" lang="ja">このツールがまだ満たしていない推奨を知りたい</span><span class="en" lang="en">I want to know which recommendations this tool does not yet meet.</span></li>
+            </ul>
+          </div>
+          <p>
+            <span class="ja" lang="ja"
+              >本ツールは、エビデンスの統合で AI を責任をもって使うための指針 RAISE（Responsible AI in Evidence
+              Synthesis）に沿って作っています。参照したのは、<a href="https://osf.io/fwaud/" rel="noopener noreferrer" target="_blank"
+                >OSF で公開されている RAISE 1〜3</a
+              >
+              の第4版（2026年9月23日付の意見募集用の草案）です。利用者に関わる推奨を選び、原文の引用、このツールでの対応、利用者がすることを並べます。ツールが対応していても、RAISE
+              に沿うかどうかは検索式の作り方と使い方で決まります。</span
+            ><span class="en" lang="en"
+              >This tool is built in line with RAISE (Responsible AI in Evidence Synthesis), the guidance on
+              responsible use of AI in evidence synthesis. We refer to version 4 of
+              <a href="https://osf.io/fwaud/" rel="noopener noreferrer" target="_blank">RAISE 1 to 3 on OSF</a>
+              (draft for consultation dated 23 September 2026). For each recommendation that concerns users, we
+              give a verbatim quote, how this tool addresses it, and what you need to do. Even where the tool
+              addresses a recommendation, whether your review follows RAISE depends on how you develop and use
+              the search strategy.</span
+            >
+          </p>
+          <ul>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>AI による検索式の作成（RAISE 3 の表 2 と本文）：</strong>生成 LLM による検索式の作成は「探索的・補助的な使用」に分類されています。表 2「Current evidence suggests that generated strategies are not adequate and require information specialist input.」本文「At present, these tools are only suitable for exploratory use and do not have the capabilities to replace traditional search development methods.」表 1「All outputs should be extensively refined by human reviewers prior to use for a review task.」<br />
+                このツール：AI の案は人が確かめる下書きとして扱います。概念ブロックは人が承認してから式を作ります（<a href="#blocks">#/blocks</a>）。人が確かめていない版をエクスポートすると警告を表示します。情報専門家・司書の関与を勧めています。<br />
+                あなたがすること：AI の式を従来の検索式の作り方の代わりにしないでください。情報専門家と一緒に直し、PRESS などの査読を受けてください。</span
+              ><span class="en" lang="en"
+                ><strong>Drafting search strategies with AI (RAISE 3, Table 2 and text):</strong> Search strategy development with generative LLMs is classed as exploratory and supplementary use. Table 2: “Current evidence suggests that generated strategies are not adequate and require information specialist input.” Text: “At present, these tools are only suitable for exploratory use and do not have the capabilities to replace traditional search development methods.” Table 1: “All outputs should be extensively refined by human reviewers prior to use for a review task.”<br />
+                This tool: AI proposals are treated as drafts for human review. Concept blocks are approved by a person before the query is drafted (<a href="#blocks">#/blocks</a>). Exporting a version that no person has checked displays a warning. The tool recommends involving an information specialist or librarian.<br />
+                What you do: Do not use the AI-drafted query in place of conventional search development. Revise it with an information specialist and have it peer reviewed, for example with PRESS.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>既知の文献での検証（RAISE 3 の表 2）：</strong>規則に基づく検索式の検証は「使用可」に分類されています。「Users input search results and can check retrieval coverage for a reference set of articles.」<br />
+                このツール：シード論文の捕捉率を PubMed で実測し、スプレッドシートの <code>ValidationLog</code> シートに記録します。未検証のときと捕捉率が低いときは、エクスポートで警告を表示します（<a href="#draft">#/draft</a>）。<br />
+                あなたがすること：シード論文を登録して検証してください。既知の文献を拾えても、未知の適格研究を漏らさないことの保証にはなりません。</span
+              ><span class="en" lang="en"
+                ><strong>Validation against known studies (RAISE 3, Table 2):</strong> Rule-based query validation is classed as acceptable for use. “Users input search results and can check retrieval coverage for a reference set of articles.”<br />
+                This tool: It measures the capture rate of seed papers in PubMed and records it in the <code>ValidationLog</code> sheet of your spreadsheet. Export shows a warning when the query is unvalidated or the capture rate is low (<a href="#draft">#/draft</a>).<br />
+                What you do: Register seed papers and validate the query. Capturing known studies does not guarantee that no unknown eligible studies are missed.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>他のデータベースへの変換（RAISE 3 の表 2 と表 1）：</strong>規則に基づく検索式の変換は「人の確認が必要」に分類されています。表 1「AI outputs may be used to support review tasks but must be carefully checked by humans before use.」<br />
+                このツール：変換は規則に基づき、AI は使いません。変換先のデータベースで各行を確かめるよう表示します（<a href="#export">#/export</a>）。<br />
+                あなたがすること：変換した式の各行を、変換先のデータベースで確かめてから使ってください。</span
+              ><span class="en" lang="en"
+                ><strong>Conversion for other databases (RAISE 3, Tables 2 and 1):</strong> Rule-based query translation is classed as requiring human verification. Table 1: “AI outputs may be used to support review tasks but must be carefully checked by humans before use.”<br />
+                This tool: Conversion uses rules, without AI. The tool asks you to check each line in the target database (<a href="#export">#/export</a>).<br />
+                What you do: Check every line of the converted query in the target database before using it.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>最終的な責任（RAISE 1 の 4.1）：</strong>「Evidence synthesists are accountable for the content, methods and findings of their evidence synthesis, including the decision to use AI, how it is used, and its impact on the synthesis.」<br />
+                このツール：検索式の版ごとに、AI の下書き・手動編集・自動最適化のどれで作ったかを記録します（<a href="#history">#/history</a>）。<br />
+                あなたがすること：AI を使うかどうか、どう使うかを決め、その判断を論文に書いてください。</span
+              ><span class="en" lang="en"
+                ><strong>Final responsibility (RAISE 1, 4.1):</strong> “Evidence synthesists are accountable for the content, methods and findings of their evidence synthesis, including the decision to use AI, how it is used, and its impact on the synthesis.”<br />
+                This tool: Each version of the search strategy records whether it came from an AI draft, a manual edit or auto-optimization (<a href="#history">#/history</a>).<br />
+                What you do: Decide whether and how to use AI, and report that decision in your paper.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>使い方の記録（RAISE 1 の 4.3）：</strong>「detailed notes of how it was used should be maintained to support reproducibility, including audit trails and prompt development」<br />
+                このツール：AI を呼ぶたびに、プロバイダ、モデル、API が返したモデル名、目的、プロンプトの版、実行者、日時をスプレッドシートの <code>LLMApiLog</code> シートに記録し、プロンプトと応答の全文を Google Drive に保存します。検索式の版には、使ったモデルと本ツールの版も記録します。<br />
+                あなたがすること：レビューが終わってもスプレッドシートと Drive のフォルダを消さずに保管してください。</span
+              ><span class="en" lang="en"
+                ><strong>Records of use (RAISE 1, 4.3):</strong> “detailed notes of how it was used should be maintained to support reproducibility, including audit trails and prompt development”<br />
+                This tool: Each AI call records the provider, model, model name returned by the API, purpose, prompt version, executor and time in the <code>LLMApiLog</code> sheet of your spreadsheet, and saves the full prompt and response to Google Drive. Each version of the search strategy also records the models used and the version of this tool.<br />
+                What you do: Keep the spreadsheet and the Drive folder after the review is finished.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>論文での報告（RAISE 1 の 4.9.1）：</strong>「the name(s) of the AI models(s)/tool(s)/platform(s), version(s) and date(s) it was used」<br />
+                このツール：<a href="#export">#/export</a> の「論文 Methods 用の文案」に、モデル名と本ツールの版を入れます。AI を使った日付は入りません。<br />
+                あなたがすること：日付を <code>LLMApiLog</code> シートで確かめて書き足し、文案の［ ］に AI の下書きをどう確かめ、直したかを書いてください。</span
+              ><span class="en" lang="en"
+                ><strong>Reporting in your paper (RAISE 1, 4.9.1):</strong> “the name(s) of the AI models(s)/tool(s)/platform(s), version(s) and date(s) it was used”<br />
+                This tool: The “Draft text for the Methods section” in <a href="#export">#/export</a> includes the model name and the version of this tool. It does not include the dates when AI was used.<br />
+                What you do: Look up the dates in the <code>LLMApiLog</code> sheet and add them, and fill in the brackets with how you checked and revised the AI drafts.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>強みと限界の開示（RAISE 1 の 2.12）：</strong>「Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use」<br />
+                このツール：公開済みの系統的レビュー 20 件で測ったモデルごとの成績と、読むときの注意（開発中に繰り返し使ったレビューであること、人の確認を入れていないことなど）を、<a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README のベンチマーク</a>に書いています。評価は開発者自身によるもので、第三者による独立した検証は<strong>まだありません</strong>。<br />
+                あなたがすること：この成績を、自分のレビューで同じ成績が出る根拠にしないでください。</span
+              ><span class="en" lang="en"
+                ><strong>Disclosing strengths and limitations (RAISE 1, 2.12):</strong> “Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use”<br />
+                This tool: Results for each model, measured on 20 published systematic reviews, and notes on reading them (for example, the reviews were used repeatedly during development, and no human checking was included) are in the <a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README benchmark</a>. The evaluations were run by the developer, and <strong>no independent third-party validation exists yet</strong>.<br />
+                What you do: Do not treat these results as evidence that your review will get the same performance.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>性能の変化の監視（RAISE 1 の 2.24）：</strong>「Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.」<br />
+                このツール：選べるモデルは ID を固定し、API が返したモデル名を呼び出しごとに記録します。成績を定期的に測り直す仕組みは<strong>未対応</strong>です。<br />
+                あなたがすること：シード論文の捕捉率で、自分のレビューでの式の働きを確かめてください。</span
+              ><span class="en" lang="en"
+                ><strong>Monitoring changes in performance (RAISE 1, 2.24):</strong> “Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.”<br />
+                This tool: The selectable models use fixed IDs, and the model name returned by the API is recorded with each call. Regular re-measurement of performance is <strong>not yet addressed</strong>.<br />
+                What you do: Check how the query performs in your review with the seed-paper capture rate.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>資金源と利益相反（RAISE 1 の 2.14）：</strong>「Be transparent about your funding sources and declare any financial and non-financial interests.」<br />
+                このツール：資金源と、AI サービスの提供元から報酬を受けていないことを<a href="#funding">資金源・利益相反</a>に書いています。<br />
+                あなたがすること：論文に本ツールの利用を書くときの参考にしてください。</span
+              ><span class="en" lang="en"
+                ><strong>Funding and interests (RAISE 1, 2.14):</strong> “Be transparent about your funding sources and declare any financial and non-financial interests.”<br />
+                This tool: The funding sources, and the fact that the developer receives no compensation from AI service providers, are stated in <a href="#funding">Funding and competing interests</a>.<br />
+                What you do: Use this information when you report use of this tool in your paper.</span
+              >
+            </li>
+            <li>
+              <span class="ja" lang="ja"
+                ><strong>不具合を知らせる経路（RAISE 1 の 2.23）：</strong>「Have accessible and transparent appeals or feedback pathways for when models do not perform as expected」<br />
+                このツール：「?」メニューの「相談する」（<a href="#tours">操作ツアーと「?」メニュー</a>）と GitHub の Issues で受け付けます（<a href="#faq-feedback">よくある質問</a>）。<br />
+                あなたがすること：AI が期待どおりに動かないとき、偏りに気づいたときは知らせてください（RAISE 1 の 4.12）。</span
+              ><span class="en" lang="en"
+                ><strong>Feedback pathways (RAISE 1, 2.23):</strong> “Have accessible and transparent appeals or feedback pathways for when models do not perform as expected”<br />
+                This tool: Reports are accepted through “Ask for help” in the “?” menu (<a href="#tours">Guided tours and the “?” menu</a>) and GitHub issues (<a href="#faq-feedback">FAQ</a>).<br />
+                What you do: Let us know when the AI does not perform as expected or when you notice bias (RAISE 1, 4.12).</span
+              >
+            </li>
+          </ul>
+        </section>
+
 
         <nav class="toc" aria-label="目次" data-en-aria-label="Table of contents">
           <h2>

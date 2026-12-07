@@ -13,12 +13,12 @@ const loader = require('../tools/webpack/help-sections.cjs') as {
 };
 const html = readFileSync(join(__dirname, '../hosted/help.html'), 'utf8');
 
-test.each(['ja', 'en'] as const)('実物の %s は重複のない26小節を必要時に読み、案内先をすべて含む', async lang => {
+test.each(['ja', 'en'] as const)('実物の %s は重複のない27小節を必要時に読み、案内先をすべて含む', async lang => {
   const sections = loader.parseHelpSections(html, lang);
   expect(await loadHelpSections(lang)).toEqual(sections);
-  expect(sections).toHaveLength(26);
-  expect(new Set(sections.map(section => section.id)).size).toBe(26);
-  expect(sections.filter(section => section.kind === 'section')).toHaveLength(16);
+  expect(sections).toHaveLength(27);
+  expect(new Set(sections.map(section => section.id)).size).toBe(27);
+  expect(sections.filter(section => section.kind === 'section')).toHaveLength(17);
   expect(sections.filter(section => section.kind === 'troubleshooting')).toHaveLength(4);
   expect(sections.filter(section => section.kind === 'faq')).toHaveLength(6);
   for (const section of sections) {

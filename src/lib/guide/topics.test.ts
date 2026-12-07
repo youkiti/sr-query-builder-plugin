@@ -22,13 +22,13 @@ test('全トピックの helpAnchor が hosted/help.html に id として実在�
   }
 });
 
-test('ヘルプの全26小節に日英の「こんなとき」が2〜4項目ずつある', () => {
+test('ヘルプの全27小節に日英の「こんなとき」が2〜4項目ずつある', () => {
   const help = new DOMParser().parseFromString(helpHtml, 'text/html');
   const sections = Array.from(help.querySelectorAll('section[id]'));
   const simpleSections = sections.filter(section => !section.querySelector('h3, details.faq'));
-  expect(sections).toHaveLength(18);
+  expect(sections).toHaveLength(19);
   expect(simpleSections.map(section => section.id)).toEqual([
-    'responsible-use', 'video', 'tours', 'install', 'setup', 'project', 'protocol', 'blocks',
+    'responsible-use', 'raise-alignment', 'video', 'tours', 'install', 'setup', 'project', 'protocol', 'blocks',
     'seeds', 'draft', 'expand', 'edit', 'export', 'done', 'history', 'funding',
   ]);
 
@@ -55,8 +55,8 @@ test('ヘルプの全26小節に日英の「こんなとき」が2〜4項目ず�
   }
 
   const units = [...simpleSections, ...troubleshootingUnits, ...faqs];
-  expect(units).toHaveLength(26);
-  expect(help.querySelectorAll('.help-when')).toHaveLength(26);
+  expect(units).toHaveLength(27);
+  expect(help.querySelectorAll('.help-when')).toHaveLength(27);
   for (const unit of units) {
     const blocks = unit.querySelectorAll('div.help-when');
     expect(blocks).toHaveLength(1);
