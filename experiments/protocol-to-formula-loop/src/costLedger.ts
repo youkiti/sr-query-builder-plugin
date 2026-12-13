@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync, readFileSync, truncateSync } from 'node:fs';
 import { FatalRunError, type Attempt } from './openrouterAppProvider';
 
-// 測ったモデルで 1 回の送信にかかりうる額（出力の上限 16,000 トークンと長い履歴）を上回る値。予約と、費用が分からない送信の見積もりに使う。
+// 2026-12-13 の測定で 1 回の送信の最大は 0.23 ドルだった。その 6 倍ほどを、予約と、費用が分からない送信の見積もりに使う。提供元の単価から求めた上限ではない。
 export const UNKNOWN_COST_USD = 1.5;
 type Row = Attempt & { at: string; version: string; pmcid: string; runIndex: number };
 
