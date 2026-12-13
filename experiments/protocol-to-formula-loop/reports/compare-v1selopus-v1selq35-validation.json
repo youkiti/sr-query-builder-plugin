@@ -1,0 +1,178 @@
+{
+  "base": "v1selopus",
+  "candidate": "v1selq35",
+  "subset": "validation",
+  "reviews": 74,
+  "runsPerReview": 3,
+  "generatedAt": "2026-12-13T12:03:38.777Z",
+  "sameDay": true,
+  "measuredDates": {
+    "base": [
+      "2026-12-13"
+    ],
+    "candidate": [
+      "2026-12-13"
+    ]
+  },
+  "comparison": {
+    "reviews": 74,
+    "allCapturedRate": {
+      "base": 0.5675675675675675,
+      "candidate": 0.48198198198198194,
+      "difference": -0.0855855855855856
+    },
+    "studyRecall": {
+      "base": 0.9445125275132895,
+      "candidate": 0.8958416256966033,
+      "difference": -0.04867090181668621,
+      "confidenceInterval": [
+        -0.07402483531805555,
+        -0.02445951843583902
+      ]
+    },
+    "missedStudies": {
+      "base": 115.33333333333333,
+      "candidate": 251.3333333333334,
+      "difference": 136.00000000000006
+    },
+    "failureRate": {
+      "base": 0,
+      "candidate": 0.009009009009009009,
+      "difference": 0.009009009009009009
+    },
+    "hitsRatio": {
+      "reviews": 26,
+      "ratio": 2.7099352668168253,
+      "confidenceInterval": [
+        1.7685221279054841,
+        4.3611685261766695
+      ]
+    },
+    "hitsRatioAll": {
+      "reviews": 74,
+      "median": 1.5444417394937986
+    },
+    "medianHits": {
+      "base": 1466.6666666666665,
+      "candidate": 3993.333333333333
+    },
+    "tiers": {
+      "cc-by": {
+        "reviews": 13,
+        "allCapturedRate": {
+          "base": 0.5384615384615384,
+          "candidate": 0.4358974358974359,
+          "difference": -0.10256410256410253
+        },
+        "studyRecall": {
+          "base": 0.9644994596141174,
+          "candidate": 0.8937328331700353,
+          "difference": -0.07076662644408216,
+          "confidenceInterval": [
+            -0.13651875835729307,
+            -0.02220639193369335
+          ]
+        },
+        "missedStudies": {
+          "base": 13.333333333333334,
+          "candidate": 67,
+          "difference": 53.666666666666664
+        },
+        "failureRate": {
+          "base": 0,
+          "candidate": 0,
+          "difference": 0
+        },
+        "hitsRatio": {
+          "reviews": 4,
+          "ratio": 1.9112323239580193,
+          "confidenceInterval": [
+            0.6916718518638711,
+            10.135675185723343
+          ]
+        },
+        "hitsRatioAll": {
+          "reviews": 13,
+          "median": 1.1666391412056152
+        },
+        "medianHits": {
+          "base": 2203.3333333333335,
+          "candidate": 4561.666666666667
+        }
+      },
+      "cc-by-nc": {
+        "reviews": 61,
+        "allCapturedRate": {
+          "base": 0.5737704918032787,
+          "candidate": 0.4918032786885246,
+          "difference": -0.08196721311475408
+        },
+        "studyRecall": {
+          "base": 0.9402530173934409,
+          "candidate": 0.8962910404973473,
+          "difference": -0.0439619768960936,
+          "confidenceInterval": [
+            -0.07119043113506997,
+            -0.01759180933650963
+          ]
+        },
+        "missedStudies": {
+          "base": 102,
+          "candidate": 184.3333333333334,
+          "difference": 82.3333333333334
+        },
+        "failureRate": {
+          "base": 0,
+          "candidate": 0.01092896174863388,
+          "difference": 0.01092896174863388
+        },
+        "hitsRatio": {
+          "reviews": 22,
+          "ratio": 2.8875586503859445,
+          "confidenceInterval": [
+            1.8761946851104205,
+            4.663019934153772
+          ]
+        },
+        "hitsRatioAll": {
+          "reviews": 61,
+          "median": 1.5535068745934988
+        },
+        "medianHits": {
+          "base": 1430,
+          "candidate": 3921.6666666666665
+        }
+      }
+    },
+    "verdict": "reject",
+    "reasons": [
+      "全捕捉の割合が下がっています",
+      "平均再現率（研究単位）が下がっています",
+      "取りこぼし研究数の合計が増えています",
+      "失敗率が上がっています",
+      "再現率・件数のどちらも信頼区間による改善条件を満たしません"
+    ],
+    "improvedBy": [],
+    "conditions": {
+      "allCapturedNonDecreasing": false,
+      "recallNonDecreasing": false,
+      "missedStudiesNonIncreasing": false,
+      "recallAndMissedNonWorsening": false,
+      "failureNonIncreasing": false,
+      "recallImproved": false,
+      "hitsImproved": false,
+      "anyImprovement": false,
+      "tierDirections": {
+        "recall": {
+          "cc-by": "consistent",
+          "cc-by-nc": "consistent"
+        },
+        "hits": {
+          "cc-by": "consistent",
+          "cc-by-nc": "consistent"
+        }
+      },
+      "tierDirectionConsistent": false
+    }
+  }
+}

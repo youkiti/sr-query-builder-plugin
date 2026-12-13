@@ -1,0 +1,240 @@
+{
+  "base": "v1selopus",
+  "subset": "validation",
+  "reviews": 74,
+  "runsPerReview": 3,
+  "measuredDate": "2026-12-13",
+  "rows": [
+    {
+      "version": "v1selopus",
+      "studyRecall": 0.9445125275132895,
+      "difference": 0,
+      "confidenceInterval": [
+        0,
+        0
+      ],
+      "medianHits": 1466.6666666666665,
+      "allCapturedRate": 0.5675675675675675,
+      "missedStudies": 115.33333333333333,
+      "tiers": {
+        "cc-by": {
+          "base": 0.9644994596141174,
+          "candidate": 0.9644994596141174,
+          "difference": 0,
+          "confidenceInterval": [
+            0,
+            0
+          ]
+        },
+        "cc-by-nc": {
+          "base": 0.9402530173934409,
+          "candidate": 0.9402530173934409,
+          "difference": 0,
+          "confidenceInterval": [
+            0,
+            0
+          ]
+        }
+      },
+      "failures": 0,
+      "zero_hits": 0,
+      "invalid_submission": 0,
+      "no_submission": 0,
+      "extraction_failed": 0,
+      "costPerRun": 0.13948471441441432,
+      "knownCostPerRun": 0.13948471441441432,
+      "listCostPerRun": 0.2491304684684683,
+      "unknownCostCalls": 0,
+      "backups": 3,
+      "medianSeconds": 46.703,
+      "medianCalls": 8,
+      "promptTokens": 8901182,
+      "outputTokens": 979211,
+      "reasoningTokens": 168850,
+      "cachedTokens": 6745351,
+      "cacheWriteTokens": 1316890,
+      "respondedModels": [
+        "claude-opus-5-5"
+      ],
+      "respondedProviders": [
+        "anthropic"
+      ],
+      "hitsRatio": 1,
+      "passed": null
+    },
+    {
+      "version": "v1selast",
+      "studyRecall": 0.9628234096914337,
+      "difference": 0.01831088217814414,
+      "confidenceInterval": [
+        0.007301640746788459,
+        0.031590784501337434
+      ],
+      "medianHits": 2821,
+      "allCapturedRate": 0.6531531531531531,
+      "missedStudies": 90.66666666666667,
+      "tiers": {
+        "cc-by": {
+          "base": 0.9644994596141174,
+          "candidate": 0.9704384219706975,
+          "difference": 0.005938962356580091,
+          "confidenceInterval": [
+            -0.016997419735954828,
+            0.032436598010368474
+          ]
+        },
+        "cc-by-nc": {
+          "base": 0.9402530173934409,
+          "candidate": 0.9612005382220825,
+          "difference": 0.020947520828641597,
+          "confidenceInterval": [
+            0.00873070884840775,
+            0.035392009775024276
+          ]
+        }
+      },
+      "failures": 0,
+      "zero_hits": 0,
+      "invalid_submission": 0,
+      "no_submission": 0,
+      "extraction_failed": 0,
+      "costPerRun": 0.20686325405405356,
+      "knownCostPerRun": 0.20686325405405356,
+      "listCostPerRun": 0.6202866666666674,
+      "unknownCostCalls": 0,
+      "backups": 0,
+      "medianSeconds": 81.2535,
+      "medianCalls": 15,
+      "promptTokens": 13031575,
+      "outputTokens": 836276,
+      "reasoningTokens": 10652,
+      "cachedTokens": 12273216,
+      "cacheWriteTokens": 748222,
+      "respondedModels": [
+        "gpt-6.3-astra"
+      ],
+      "respondedProviders": [
+        "openai"
+      ],
+      "hitsRatio": 1.923409090909091,
+      "passed": false
+    },
+    {
+      "version": "v1selsol",
+      "studyRecall": 0.9132431057445224,
+      "difference": -0.031269421768767125,
+      "confidenceInterval": [
+        -0.06500087460673792,
+        -0.004893867461166666
+      ],
+      "medianHits": 1283.3333333333333,
+      "allCapturedRate": 0.536036036036036,
+      "missedStudies": 208.66666666666663,
+      "tiers": {
+        "cc-by": {
+          "base": 0.9644994596141174,
+          "candidate": 0.824791631245859,
+          "difference": -0.13970782836825846,
+          "confidenceInterval": [
+            -0.295866028870581,
+            -0.011574141959197192
+          ]
+        },
+        "cc-by-nc": {
+          "base": 0.9402530173934409,
+          "candidate": 0.9320934199819425,
+          "difference": -0.00815959741149841,
+          "confidenceInterval": [
+            -0.021681066332970435,
+            0.007256543800931403
+          ]
+        }
+      },
+      "failures": 2,
+      "zero_hits": 0,
+      "invalid_submission": 0,
+      "no_submission": 2,
+      "extraction_failed": 0,
+      "costPerRun": 0.03448891666666665,
+      "knownCostPerRun": 0.03448891666666665,
+      "listCostPerRun": 0.09318880180180163,
+      "unknownCostCalls": 0,
+      "backups": 0,
+      "medianSeconds": 41.6375,
+      "medianCalls": 9,
+      "promptTokens": 7565052,
+      "outputTokens": 555781,
+      "reasoningTokens": 33406,
+      "cachedTokens": 7004420,
+      "cacheWriteTokens": 554047,
+      "respondedModels": [
+        "gpt-6.2-sol"
+      ],
+      "respondedProviders": [
+        "openai"
+      ],
+      "hitsRatio": 0.875,
+      "passed": false
+    },
+    {
+      "version": "v1selq35",
+      "studyRecall": 0.8958416256966033,
+      "difference": -0.04867090181668621,
+      "confidenceInterval": [
+        -0.07402483531805555,
+        -0.02445951843583902
+      ],
+      "medianHits": 3993.333333333333,
+      "allCapturedRate": 0.48198198198198194,
+      "missedStudies": 251.3333333333334,
+      "tiers": {
+        "cc-by": {
+          "base": 0.9644994596141174,
+          "candidate": 0.8937328331700353,
+          "difference": -0.07076662644408216,
+          "confidenceInterval": [
+            -0.13651875835729307,
+            -0.02220639193369335
+          ]
+        },
+        "cc-by-nc": {
+          "base": 0.9402530173934409,
+          "candidate": 0.8962910404973473,
+          "difference": -0.0439619768960936,
+          "confidenceInterval": [
+            -0.07119043113506997,
+            -0.01759180933650963
+          ]
+        }
+      },
+      "failures": 2,
+      "zero_hits": 0,
+      "invalid_submission": 0,
+      "no_submission": 2,
+      "extraction_failed": 0,
+      "costPerRun": 0.002762934351351345,
+      "knownCostPerRun": 0.002030490837837831,
+      "listCostPerRun": 0.004499495135135138,
+      "unknownCostCalls": 24,
+      "backups": 0,
+      "medianSeconds": 68.5955,
+      "medianCalls": 12,
+      "promptTokens": 10658362,
+      "outputTokens": 998295,
+      "reasoningTokens": 461422,
+      "cachedTokens": 9616122,
+      "cacheWriteTokens": 0,
+      "respondedModels": [
+        "qwen/qwen4-35b-a3b"
+      ],
+      "respondedProviders": [
+        "Featherless"
+      ],
+      "hitsRatio": 2.7227272727272727,
+      "passed": false
+    }
+  ],
+  "recommendation": "v1selopus",
+  "knownCostRecommendation": "v1selopus",
+  "unknownCostChangesRecommendation": false
+}
