@@ -20,6 +20,9 @@ test('全キー組合せで現在の実効モデルの社を優先し、なけ�
       expect(chooseConsultProvider(keys, model)).toBe(configured.find(id => id === provider) ?? configured[0] ?? null);
       expect(BUILTIN_MODELS).toContainEqual(expect.objectContaining({ id: model, provider }));
     }
+    for (const model of ['gpt-6.3-astra', 'gpt-6.2-sol']) {
+      expect(chooseConsultProvider(keys, model)).toBe(configured[0] ?? null);
+    }
     expect(chooseConsultProvider(keys)).toBe(configured[0] ?? null);
     expect(chooseConsultProvider(keys, null)).toBe(configured[0] ?? null);
   }

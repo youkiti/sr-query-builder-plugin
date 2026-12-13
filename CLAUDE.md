@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現在のフェーズ
 
-- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書は `src/features/formula/agentDraft/procedure.ts` にあり、実験（`experiments/protocol-to-formula-loop` の手順書 v1）から移したものなので、文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter モデルは従来の 1 問 1 答の経路のまま。
+- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書は `src/features/formula/agentDraft/procedure.ts` にあり、実験（`experiments/protocol-to-formula-loop` の手順書 v1）から移したものなので、文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter・OpenAI モデルは従来の 1 問 1 答の経路のまま。
 
 **MVP 実装フェーズ**（2026-06 時点）。要件定義は完了し、`src/` 配下にフルページアプリ・Popup・Options・Background を含む実装と、unit 1100 件規模 / E2E 98 件のテストスイートが存在する。
 
@@ -172,9 +172,9 @@ src/
 │                   # にあり、views/formulaDisplay.ts はそれを再公開しているだけ（features
 │                   # から views を import させないため。import 元は formulaDisplay のままでよい）
 ├── features/       # ドメインロジック（protocol / seeds / formula / validation / conversion / project）
-├── lib/            # 横断ライブラリ（google: OAuth+Sheets+Drive / llm: LLMProvider 抽象+Gemini / ncbi: E-utilities / api-error: 外部 API 失敗の分類 / combination-expression / search-formula-md / guide: ツアー定義と進捗の純関数 / i18n: 領域別の画面文言の日英辞書と表示言語の保存・同期）
+├── lib/            # 横断ライブラリ（google: OAuth+Sheets+Drive / llm: LLMProvider 抽象+Gemini / OpenRouter / Anthropic / OpenAI / ncbi: E-utilities / api-error: 外部 API 失敗の分類 / combination-expression / search-formula-md / guide: ツアー定義と進捗の純関数 / i18n: 領域別の画面文言の日英辞書と表示言語の保存・同期）
 ├── popup/          # 認証・プロジェクト作成/選択の入口
-├── options/        # BYOK 設定（Gemini API キー / NCBI API キー）
+├── options/        # BYOK 設定（Gemini / OpenRouter / Anthropic / OpenAI の API キー / NCBI API キー）
 ├── background/     # service-worker + Picker 許可フロー（pickerGrant.ts）
 ├── picker/         # Google Picker 許可ページの JS（拡張ではなく GitHub Pages 側で動く。
 │                   # 出力は hosted/picker.js。webpack.picker.config.js が別途ビルドする）
@@ -193,7 +193,7 @@ src/
 - **自動調整の目安件数は固定値**: 既定は 2,000 件（自動調整専用。過大ヒット時フィルタ提案の 10,000 件とは別）。初期式の実測件数に対する比率で目安件数を決める相対目標は未実装で、評価ハーネスで同一初期式の対比較ができるようになってから判断する（[docs/query-optimization-plan.md](docs/query-optimization-plan.md)）
 - **自動調整の復元と再開**: リロード後はチェックポイントを中断／完了済みの記録として表示する。入力（研究基準・承認ブロック・シード・目安件数）が一致し、通信・時間・評価試行の残予算がある中断記録だけ、利用者の操作で最良候補を初期式にした新しい run を開始できる。実測はすべてやり直し、過去の却下式・理由・fingerprint は未再検証の AI 文脈だけに使う。予算は元の上限から累積消費分を引く。復元したログは state に保持し、再開した run の最初の試行が届くまでは画面で読める。バックグラウンドでの自動再開や復元ログからの採用保存は行わない。旧形式で再開情報が不足する記録はログ表示に留める。シード 0 件では「目安件数と既知シードの捕捉を満たしました」とは表示しない。設計・実装状況は [docs/query-optimization-plan.md](docs/query-optimization-plan.md) を参照
 - **P1 の画面接続は実装済み**: `editView` はチップ編集部品を使用し、`blockInspector` が語の寄与と MeSH 文脈を表示する。自動調整も語別計測・MeSH の追加取得を利用する。NCBI 通信は `eutils.ts` の共有レート制御を通る。画面未接続・レート制御未実装という旧記述は解消済み
-- **Anthropic Claude への直接連携は実装済み、OpenAI への直接連携は未実装**: Gemini・OpenRouter・Anthropic の 3 プロバイダ（`src/lib/llm/GeminiProvider.ts` / `OpenRouterProvider.ts` / `AnthropicProvider.ts`）が使える。既定モデルは `claude-opus-5-5`。モデルを保存していない利用者は、Anthropic のキーがあれば `claude-opus-5-5`、無くて Gemini のキーがあれば従来の `gemini-3.5-flash-lite` で動く（`resolveEffectiveModel`、`src/lib/llm/modelRegistry.ts`）。保存ボタンは、保存済みモデルが無いときに入力されたキーから同じ規則でモデルを決めて書く。Options とアプリ内設定で各 API キーとカスタムモデル ID（最大 20 件）を登録できる。Anthropic 以外で道具を使うのは OpenRouter の Qwen4 35B-A3B だけで、提供元は Featherless、推論の強さは medium に固定する。
+- **LLM の選択**：Gemini・OpenRouter・Anthropic・OpenAI の 4 プロバイダが使える。既定モデルは `claude-opus-5-5`。モデルを保存していない利用者は、Anthropic のキーがあれば `claude-opus-5-5`、無くて Gemini のキーがあれば従来の `gemini-3.5-flash-lite` で動く（`resolveEffectiveModel`、`src/lib/llm/modelRegistry.ts`）。保存ボタンは、保存済みモデルが無いときに入力されたキーから同じ規則でモデルを決めて書く。Options とアプリ内設定で各 API キーとカスタムモデル ID（最大 20 件）を登録できる。OpenAI のキーだけではモデルを自動選択しない。Anthropic 以外で道具を使うのは OpenRouter の Qwen4 35B-A3B（Featherless 固定）と OpenAI 直接接続の GPT-6.3 Astra、GPT-6.2 Sol。3 モデルとも推論の強さは medium に固定する。
 - E2E ジャーニー J1（新規作成→export 貫通）は draft 生成〜検証の主要経路を journey-draft-generate.spec.ts で回帰確認済み。J4（expand の i/e/m 判定・n/p 移動・Sheets append 録音）と J5（expand 取得時の Sheets 403 / NCBI 429 / LLM 500 の分類つき案内・再取得）は実装済み。Phase E の表で残っているのは OAuth 失効のモーダルと、エラー分類の他ビューへの展開（[docs/ui-deep-test-plan.md](docs/ui-deep-test-plan.md) Phase D/E）
 
 ## 目的（ゴール）
@@ -242,7 +242,7 @@ MIT ライセンスの OSS Chrome 拡張 **sr-query-builder-plugin**。ユーザ
 
 ### LLM 戦略
 
-- **当初の合意は「MVP は Gemini のみ」**。後続で OpenAI / Anthropic Claude / OpenRouter への対応を見据え、**`LLMProvider` 抽象**（[src/lib/llm/](src/lib/llm/)）を最初から設けていた。その後 OpenRouter と Anthropic Claude への直接連携が実装され、現在は Gemini + OpenRouter + Anthropic の 3 プロバイダが使える（OpenAI への直接連携は未実装。詳細は「[未実装・既知のギャップ](#未実装既知のギャップ)」参照）。
+- [LLMProvider](src/lib/llm/) を通じて Gemini、OpenRouter、Anthropic、OpenAI に接続する。OpenAI は Responses API を使う。モデル ID に `/` があれば OpenRouter、なければ `claude-` は Anthropic、`gpt-` は OpenAI、それ以外は Gemini に送る。OpenAI のキーだけを保存しても自動選択しない。「使用モデル」で GPT を選ぶ。
 - API キーは **BYOK**。`chrome.storage` に保存し、Options 画面で設定する。
 - AI の役割: 検索式ドラフト生成・MeSH 提案・シノニム展開・ブロック改善案・検証結果の解釈補助まで、ワークフロー全体のアシスタント。
 
@@ -268,7 +268,7 @@ MIT ライセンスの OSS Chrome 拡張 **sr-query-builder-plugin**。ユーザ
 - Chrome Extension Manifest V3（メインビューは `chrome.tabs.create` で開くフルページ。Side Panel API は使わない。補助的に Popup + Background）
 - TypeScript / HTML / CSS（vanilla、フレームワーク不使用）+ webpack
 - Google OAuth 2.0（`chrome.identity`）+ Google Sheets / Drive API
-- LLM: Gemini API + OpenRouter API + Anthropic Messages API（`LLMProvider` 抽象経由。既定モデルは Claude Opus 5.5）
+- LLM: Gemini API + OpenRouter API + Anthropic Messages API + OpenAI Responses API（`LLMProvider` 抽象経由。既定モデルは Claude Opus 5.5）
 - テスト: jest（jsdom）+ Playwright（実 Chromium）+ `@axe-core/playwright`
 - Node.js ≥ 18
 

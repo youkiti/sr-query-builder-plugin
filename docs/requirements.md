@@ -56,8 +56,7 @@
 | ビルド | webpack |
 | 認証 | Google OAuth 2.0（`chrome.identity.getAuthToken`） |
 | ストレージ | Google Sheets（主 DB）/ Google Drive（LLM ログの実体）/ `chrome.storage`（API キー、ローカルキャッシュ） |
-| LLM（実装済み） | Gemini API / OpenRouter API / Anthropic API |
-| LLM（将来） | OpenAI API への直接連携 |
+| LLM（実装済み） | Gemini API / OpenRouter API / Anthropic API / OpenAI Responses API |
 | docx パース | `fflate`（TS） |
 | Node.js | ≥ 18 |
 
@@ -320,9 +319,9 @@ Drive の prompt.json は `log_id`, `timestamp`, `provider`, `model_requested`, 
 | キー | 値の形 | 用途 |
 |---|---|---|
 | `apiKeys.gemini` | string | Gemini API キー（BYOK） |
-| `apiKeys.openai` | string | 将来拡張 |
-| `apiKeys.anthropic` | string | 将来拡張 |
-| `apiKeys.openrouter` | string | 将来拡張 |
+| `apiKeys.openai` | string | OpenAI API キー（BYOK） |
+| `apiKeys.anthropic` | string | Anthropic API キー（BYOK） |
+| `apiKeys.openrouter` | string | OpenRouter API キー（BYOK） |
 | `currentProject` | `{ projectId, spreadsheetId, driveFolderId, title }` | 現在開いているプロジェクト |
 | `recentProjects` | 上記の配列（最大 10） | クイック切替 |
 | `llmLogCache` | `LLMApiLog` の直近 N 件（送信前キュー含む） | オフライン耐性 |
@@ -575,17 +574,17 @@ RCT と observational / cohort 等のデザインが混在する場合は RCT �
 
 ### 4.9 LLM プロバイダ抽象化
 
-- 道具を使って検索式を作るのは Anthropic の全モデルと `modelRegistry.ts` の許可リストでプロバイダとモデル ID が一致するもの（現在は OpenRouter の `qwen/qwen4-35b-a3b` のみ）。
-- `LLMProvider` インターフェースは **低レベル**（`chat(messages, options) -> response`）のみ。skill ごとのロジックは skill 側に持つ。これにより skill（何をしたいか）と provider（誰に頼むか）を直交させる
-- `GeminiProvider` / `OpenRouterProvider` / `AnthropicProvider` を実装済み
-- Gemini / OpenRouter / Anthropic の選択モデルに応じたプロバイダで全 skill がそのまま動く構造。OpenAI への直接連携は将来対応
+- 道具を使って検索式を作るのは Anthropic の全モデルと `modelRegistry.ts` の許可リストでプロバイダとモデル ID が一致するもの（OpenRouter の `qwen/qwen4-35b-a3b` と OpenAI 直接接続の `gpt-6.3-astra`・`gpt-6.2-sol`）。
+- `LLMProvider` インターフェースは **低レベル**（`chat` と任意の `chatWithTools`）のみ。skill ごとのロジックは skill 側に持つ。これにより skill（何をしたいか）と provider（誰に頼むか）を直交させる
+- `GeminiProvider` / `OpenRouterProvider` / `AnthropicProvider` / `OpenAIProvider` を実装済み
+- Gemini / OpenRouter / Anthropic / OpenAI の選択モデルに応じたプロバイダで各 skill を実行する。`openai/...` は OpenRouter 経由の 1 問 1 答になる。
+- OpenAI のキーだけを保存しても自動選択しない。「使用モデル」で GPT を選び、Chrome の送信許可と利用者の同意を得てから Responses API に送る。ヘルプ相談には OpenAI のキーを使わない。
 - 全 skill は呼び出しごとに `LLMApiLog` + Drive にログを残す（`purpose` 列で skill を識別）
 
 ## 5. 機能要件（MVP 後 / P1 以降）
 
 - ブロック重複分析（`check_block_overlap.py` 移植）: 各 OR 要素の寄与度を可視化（ロジック層は移植済み・UI 未接続。[src/features/validation/freewordDelta.ts](src/features/validation/freewordDelta.ts)）
 - MeSH 用語単発チェック（`check_mesh.py` / `check_mesh_overlap.py`）（ロジック層は移植済み・UI 未接続。[src/features/validation/blockMeshTree.ts](src/features/validation/blockMeshTree.ts) + [src/lib/ncbi/meshRdf.ts](src/lib/ncbi/meshRdf.ts)）
-- 他 LLM プロバイダ（OpenAI への直接連携）
 - 検索式バージョン間 diff ビュー
 - Ovid → PubMed 変換（P2）
 

@@ -1,5 +1,5 @@
 /**
- * Playwright E2E で使う、外部 API（Sheets / Drive / NCBI / Gemini / OpenRouter）向けの共通スタブ集。
+ * Playwright E2E で使う、外部 API（Sheets / Drive / NCBI / Gemini / OpenRouter / OpenAI）向けの共通スタブ集。
  *
  * journey-*.spec.ts で `page.route()` の出し分けロジックが複数 spec にコピペされていたのを
  * 1 箇所に集約したもの。踏んだ罠と応答形は spec 実装コードを読み直さなくて済むよう、
@@ -400,6 +400,28 @@ export async function registerOpenRouterStub(
       model: body.model,
       choices: [{ message: { role: 'assistant', ...message }, finish_reason: message.tool_calls ? 'tool_calls' : 'stop' }],
       usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.001 },
+    } });
+  });
+  return requests;
+}
+
+interface OpenAIRequest {
+  model: string;
+  input: Array<Record<string, unknown>>;
+  tools?: unknown[];
+  text?: unknown;
+}
+
+export async function registerOpenAIStub(
+  page: Page, respond: (body: OpenAIRequest) => unknown[]
+): Promise<OpenAIRequest[]> {
+  const requests: OpenAIRequest[] = [];
+  await page.route('https://api.openai.com/v1/responses', async route => {
+    const body = route.request().postDataJSON() as OpenAIRequest;
+    requests.push(body);
+    await route.fulfill({ json: {
+      model: body.model, status: 'completed', output: respond(body),
+      usage: { input_tokens: 100, output_tokens: 50 },
     } });
   });
   return requests;

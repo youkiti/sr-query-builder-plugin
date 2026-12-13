@@ -6,12 +6,17 @@ import type { ChatResponse } from './LLMProvider';
  */
 
 /** 入力・出力それぞれの USD / 100 万トークン単価 */
-export interface ModelPricing {
+interface TokenRates {
   /** 入力 1M トークンあたりの USD */
   inputPerMillion: number;
   /** 出力 1M トークンあたりの USD */
   outputPerMillion: number;
-  longPrompt?: { threshold: number; inputPerMillion: number; outputPerMillion: number };
+  cachedInputPerMillion?: number;
+  cacheWritePerMillion?: number;
+}
+
+export interface ModelPricing extends TokenRates {
+  longPrompt?: TokenRates & { threshold: number };
 }
 
 /**
@@ -20,6 +25,17 @@ export interface ModelPricing {
  * 未知のモデルは表に載せず、cost_estimate_usd は null のままにする。
  */
 export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
+  // 2026-12-13 時点。入力の総数で要求全体の単価を決める。
+  'gpt-6.3-astra': {
+    inputPerMillion: 8, outputPerMillion: 40, cachedInputPerMillion: 0.40, cacheWritePerMillion: 10,
+    longPrompt: { threshold: 272_000, inputPerMillion: 16, outputPerMillion: 60,
+      cachedInputPerMillion: 0.80, cacheWritePerMillion: 20 },
+  },
+  'gpt-6.2-sol': {
+    inputPerMillion: 2, outputPerMillion: 10, cachedInputPerMillion: 0.10, cacheWritePerMillion: 2.50,
+    longPrompt: { threshold: 272_000, inputPerMillion: 4, outputPerMillion: 15,
+      cachedInputPerMillion: 0.20, cacheWritePerMillion: 5 },
+  },
   // 2026-10-08 時点の Anthropic 単価（USD / 100 万トークン）。
   'claude-opus-5-5': { inputPerMillion: 4, outputPerMillion: 20 },
   'claude-sonnet-5-5': { inputPerMillion: 2, outputPerMillion: 10 },
@@ -50,7 +66,8 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
 export function estimateCostUsd(
   model: string,
   tokensIn: number | null,
-  tokensOut: number | null
+  tokensOut: number | null,
+  cache?: { cachedTokensIn: number; cacheWriteTokensIn: number }
 ): number | null {
   const pricing = MODEL_PRICING[model];
   if (pricing === undefined) {
@@ -61,7 +78,12 @@ export function estimateCostUsd(
   }
   const rates = pricing.longPrompt && tokensIn !== null && tokensIn > pricing.longPrompt.threshold
     ? pricing.longPrompt : pricing;
-  const inputCost = ((tokensIn ?? 0) / 1_000_000) * rates.inputPerMillion;
+  const total = tokensIn ?? 0;
+  const read = cache ? Math.min(total, Math.max(0, cache.cachedTokensIn)) : 0;
+  const write = cache ? Math.min(total - read, Math.max(0, cache.cacheWriteTokensIn)) : 0;
+  const inputCost = ((total - read - write) / 1_000_000) * rates.inputPerMillion
+    + (read / 1_000_000) * (rates.cachedInputPerMillion ?? rates.inputPerMillion)
+    + (write / 1_000_000) * (rates.cacheWritePerMillion ?? rates.inputPerMillion);
   const outputCost = ((tokensOut ?? 0) / 1_000_000) * rates.outputPerMillion;
   return inputCost + outputCost;
 }

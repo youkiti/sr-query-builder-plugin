@@ -71,7 +71,7 @@ Haiku の推論の強さは、アプリでは medium で送ります。表は実
 
 - ※8 送信ごとに記録した費用の、20 本の合計を 20 で割った値です。20 本の合計は、Astra 4.31 ドル、Qwen4 0.04 ドル、Sol 0.80 ドル、Neon 7.27 ドル、Carbon 16.52 ドルでした。
 - ※9 0 件で失敗した実行を除いた中央値です。
-- **この比較表は測定用のコードで動かした値です。** アプリでは Anthropic のモデルと Qwen4 35B-A3B がこの作り方を使います。Qwen4 は表と同じ提供元（Featherless）・推論の強さ（medium）で動きますが、アプリの実装では測り直していません。
+- **この比較表は測定用のコードで動かした値です。** アプリでは Anthropic のモデル、Qwen4 35B-A3B、OpenAI に直接つないだ GPT-6.3 Astra と GPT-6.2 Sol がこの作り方を使います。表の Astra と Sol は OpenRouter 経由で測った値で、アプリの直接連携では測っていません。Qwen4 は表と同じ提供元（Featherless）・推論の強さ（medium）で動きますが、アプリの実装では測り直していません。
 - Astra、Qwen4、Sol は、Opus 5.5 との差があるとは言えませんでした。同じ成績だと示したわけではなく、各 1 本なのでモデルどうしの順位も決められません。
 - Gemini の 2 モデルが下回ったのは、概念ブロックをつなぐ結合式を `1 AND #2` のように書き間違えた実行が合わせて 17 本あり、うち 15 本で検索の結果が 0 件になったためです。アプリでは概念ブロックの確認画面がこの書き方をエラーにしますが、この測定にはその確認がありません。書き間違えの原因は調べていません。
 - ※10 結果を見た後に足した参考の計算です。書き間違えた 17 本の結合式だけを「全ブロックの AND」に直し、モデルが書いた各ブロックの式は変えずに採点し直しました。モデルは間違った結合式の件数（0 件など）を見ながらブロックの式を作っていたので、初めから正しい結合式で作らせた値ではありません。
@@ -79,7 +79,7 @@ Haiku の推論の強さは、アプリでは medium で送ります。表は実
 
 ### 読むときの注意
 
-- **アプリのコードをそのまま動かしたのは、先頭の 2 行だけです。** ほかの行は、同じ手順書を実験用の実行環境で動かした結果で、アプリでそのモデルを選んだときの成績ではありません。アプリでは、Gemini のモデルと、Qwen4 35B-A3B を除く OpenRouter のモデルは、1 問 1 答で式を作ります。Gemini 4 Neon・Carbon、Astra、Sol も、OpenRouter の ID で追加しても 1 問 1 答です。表の Gemini 3.8 Flash の行は道具を呼ぶ実験用の経路の値で、アプリで選んだときの成績ではありません。
+- **アプリのコードをそのまま動かしたのは、先頭の 2 行だけです。** ほかの行は、同じ手順書を実験用の実行環境で動かした結果で、アプリでそのモデルを選んだときの成績ではありません。アプリでは、Gemini のモデルと、Qwen4 35B-A3B を除く OpenRouter のモデルは、1 問 1 答で式を作ります。Gemini 4 Neon・Carbon や Astra・Sol を OpenRouter の ID（GPT なら `openai/...`）で追加した場合も 1 問 1 答です。表の Gemini 3.8 Flash の行は道具を呼ぶ実験用の経路の値で、アプリで選んだときの成績ではありません。
 - 2 行目（Gemini 3.5 Flash Lite）は、1 行目と経路もモデルも違います。差がどちらから来たかは分けられません。
 - 20 件は、手順書を選ぶ過程で繰り返し使ったレビューです。それ以外のレビューで同じ成績になるかは確かめていません。
 - モデルのあいだの差には、推論の強さ、API の形式、提供元の違いが混ざっています。
@@ -163,9 +163,9 @@ OAuth スコープは `drive.file` の 1 本のみで、Drive 全体は読みま
 
 ## 資金源・利益相反 / Funding and competing interests
 
-本ツールの開発は JSPS 科研費（JP25K13585）と AMED（課題管理番号 26rea522132h0001「大規模言語モデルによる予防・健康づくり領域のシステマティックレビュー民主化」）の助成を受けています。開発者は AI サービスの提供元（Anthropic、Google、OpenRouter）から報酬を受けていません。
+本ツールの開発は JSPS 科研費（JP25K13585）と AMED（課題管理番号 26rea522132h0001「大規模言語モデルによる予防・健康づくり領域のシステマティックレビュー民主化」）の助成を受けています。開発者は AI サービスの提供元（Anthropic、Google、OpenRouter、OpenAI）から報酬を受けていません。
 
-Development is supported by JSPS KAKENHI Grant Number JP25K13585 and AMED under Grant Number JP26rea522132. The developer receives no compensation from the AI service providers (Anthropic, Google, OpenRouter).
+Development is supported by JSPS KAKENHI Grant Number JP25K13585 and AMED under Grant Number JP26rea522132. The developer receives no compensation from the AI service providers (Anthropic, Google, OpenRouter, OpenAI).
 
 大規模言語モデルの呼び出しには電力を使います。自動調整の反復上限は必要な分だけにしてください。
 

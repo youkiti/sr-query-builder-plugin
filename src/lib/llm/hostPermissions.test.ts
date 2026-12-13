@@ -5,8 +5,8 @@ test.each([undefined, 'permission-button'])('許可ボタンの任意クラス�
   const permissions = { contains: jest.fn(), request: jest.fn() };
   addLlmPermissionButtons(parent, permissions, buttonClassName);
   expect(Array.from(parent.querySelectorAll('button')).map((button) => button.className))
-    .toEqual([buttonClassName ?? '', buttonClassName ?? '']);
-  expect(parent.querySelectorAll('p.llm-permission__status[role="status"]')).toHaveLength(2);
+    .toEqual([buttonClassName ?? '', buttonClassName ?? '', buttonClassName ?? '']);
+  expect(parent.querySelectorAll('p.llm-permission__status[role="status"]')).toHaveLength(3);
 });
 
 test('任意の送信先だけを重複なく要求する', async () => {
@@ -29,6 +29,8 @@ test('Chrome の許可 API が無い環境でも動く', async () => {
   try {
     await expect(ensureLlmHostPermission('openrouter', chromeLlmHostPermissions())).resolves.toBeUndefined();
     await expect(requestLlmHosts(['openrouter'])).resolves.toBe(true);
+    await expect(ensureLlmHostPermission('openai')).rejects.toThrow('OpenAI への送信を許可');
+    await expect(requestLlmHosts(['openai'])).resolves.toBe(false);
   } finally {
     chrome.permissions = original;
   }

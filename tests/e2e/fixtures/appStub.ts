@@ -89,7 +89,7 @@ export async function injectAppStub(page: Page, scenario: AppScenario = {}): Pro
 
       const data: Record<string, unknown> = {
         guide_progress: args.guideProgress,
-        aiConsent: Object.fromEntries(['anthropic', 'gemini', 'openrouter'].map((provider) =>
+        aiConsent: Object.fromEntries(['anthropic', 'gemini', 'openrouter', 'openai'].map((provider) =>
           [provider, { version: args.consentVersion, acceptedAt: '2026-10-20T00:00:00.000Z' }])),
         ...args.extraStorage,
       };

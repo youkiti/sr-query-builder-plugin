@@ -1,4 +1,4 @@
-import { AiConsentDeclinedError, createEnsureAiConsent } from './aiConsentService';
+import { AiConsentDeclinedError, createEnsureAiConsent, createEnsureHelpConsultConsent } from './aiConsentService';
 import { AI_CONSENT_VERSION } from '@/lib/llm/aiDisclosure';
 
 function setup(initial: Record<string, unknown> = {}) {
@@ -97,4 +97,17 @@ test('Tab をダイアログ内で循環させ、背景に移ったフォーカ�
   click('同意して続ける');
   await request;
   expect(background.inert).not.toBe(true);
+});
+
+test('OpenAI の送り先と保持期間を表示し、同意後も相談には使わない', async () => {
+  const f = setup();
+  const request = f.ensure('openai');
+  await flush();
+  expect(document.body.textContent).toContain('OpenAI（api.openai.com）');
+  expect(document.body.textContent).toContain('OpenAI の説明では、API に送ったデータは、明示して同意しない限りモデルの学習に使わないとされています。不正利用の監視の記録は、既定で最長 30 日保持されるとされています（法令上の必要などの例外があります）。');
+  expect(document.querySelector('a')?.href).toBe('https://developers.openai.com/api/docs/guides/your-data');
+  click('同意して続ける');
+  await request;
+  expect(f.data.aiConsent).toMatchObject({ openai: { version: AI_CONSENT_VERSION } });
+  await expect(createEnsureHelpConsultConsent(document, f.store)('openai')).rejects.toThrow('Unsupported provider');
 });

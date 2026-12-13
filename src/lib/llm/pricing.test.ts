@@ -67,3 +67,10 @@ test('報告額が 0 でも優先し、不明なら Featherless の単価で概�
     expect(responseCostUsd('qwen/qwen4-35b-a3b', { ...usage, costUsd })).toBeCloseTo(costUsd ?? 0.24);
   }
 });
+
+test('Sol のキャッシュ単価と、単価未設定のモデルの通常課金', () => {
+  const cache = { cachedTokensIn: 100_000, cacheWriteTokensIn: 50_000 };
+  expect(estimateCostUsd('gpt-6.2-sol', 272_000, 1000, cache)).toBeCloseTo(0.244 + 0.01 + 0.125 + 0.01, 10);
+  expect(estimateCostUsd('gpt-6.2-sol', 300_000, 1000, cache)).toBeCloseTo(0.6 + 0.02 + 0.25 + 0.015, 10);
+  expect(estimateCostUsd('claude-opus-5-5', 200_000, 0, cache)).toBeCloseTo(0.8, 10);
+});

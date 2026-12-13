@@ -22,6 +22,8 @@ describe('startOptions', () => {
     const doc = document.implementation.createHTMLDocument('test');
     doc.body.innerHTML = `
       <p id="options-status"></p>
+      <div id="openai-card"></div>
+      <input id="openai-api-key" />
       <div id="anthropic-card"></div>
       <input id="anthropic-api-key" />
       <div id="gemini-card"></div>
@@ -83,6 +85,37 @@ describe('startOptions', () => {
     i18n.setUiLanguage('ja');
     expect(doc.querySelector('#options-status')!.textContent).toBe('保存しました。');
     expect(doc.querySelector('#custom-models-list button')!.textContent).toBe('削除');
+  });
+
+  test('OpenAI のキーだけでは切り替えず、Astra を選ぶと保存する', async () => {
+    const store: Record<string, string> = { 'llm.customModels': '[{"id":"gpt-6.1-sol"}]' };
+    const hostPermissions = { contains: jest.fn(), request: jest.fn().mockResolvedValue(true) };
+    const mount = async () => {
+      const doc = buildDocument();
+      await startOptions(doc, { ...readStoredValues(store), hostPermissions,
+        writeKey: async (key, value) => { store[key] = value; } });
+      return doc;
+    };
+    const root = await mount();
+    const input = root.querySelector<HTMLInputElement>('#openai-api-key')!;
+    input.value = 'dummy';
+    root.querySelector<HTMLButtonElement>('#save-keys')!.click();
+    expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(store['apiKeys.openai'] === input.value).toBe(true);
+    expect(store['llm.selectedModel']).toBeUndefined();
+    const next = await mount();
+    expect(next.querySelector<HTMLInputElement>('#openai-api-key')!.value === input.value).toBe(true);
+    expect(next.querySelector('#options-status')?.textContent).toContain('OpenAI: 保存済み');
+    const select = next.querySelector<HTMLSelectElement>('#llm-model-select')!;
+    expect(select.value).toBe('claude-opus-5-5');
+    expect(Array.from(select.querySelectorAll<HTMLOptionElement>('optgroup[label="OpenAI"] option'), o => o.value))
+      .toEqual(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol']);
+    hostPermissions.request.mockClear();
+    select.value = 'gpt-6.3-astra';
+    select.dispatchEvent(new Event('change'));
+    expect(store['llm.selectedModel']).toBe('gpt-6.3-astra');
+    expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
   });
 
   test('選択が空のとき、空 ID の一覧外モデルを追加しない', async () => {
@@ -178,7 +211,7 @@ describe('startOptions', () => {
     );
     expect((doc.getElementById('ncbi-api-key') as HTMLInputElement).value).toBe('ncbi-existing');
     expect(doc.getElementById('options-status')?.textContent).toBe(
-      'Gemini: 保存済み / OpenRouter: 保存済み / Anthropic: 未設定 / NCBI: 保存済み'
+      'Gemini: 保存済み / OpenRouter: 保存済み / Anthropic: 未設定 / OpenAI: 未設定 / NCBI: 保存済み'
     );
   });
 
@@ -956,8 +989,8 @@ test.each([false, true])('Options の保存クリックで送信許可を求め�
   };
   await startOptions(doc, deps);
   expect(hostPermissions.request).not.toHaveBeenCalled();
-  expect(doc.querySelectorAll('button.options__button')).toHaveLength(2);
-  expect(doc.querySelectorAll('p.llm-permission__status[role="status"]')).toHaveLength(2);
+  expect(doc.querySelectorAll('button.options__button')).toHaveLength(3);
+  expect(doc.querySelectorAll('p.llm-permission__status[role="status"]')).toHaveLength(3);
   doc.querySelector<HTMLButtonElement>('#save-keys')!.click();
   expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.anthropic.com/*'] });
   await new Promise((resolve) => setTimeout(resolve, 0));

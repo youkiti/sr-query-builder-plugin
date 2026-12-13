@@ -67,6 +67,7 @@
               OpenRouter の任意のモデルIDを追加できます（例: meta-llama/llama-3.3-70b）。
               Claude のモデルIDも追加できます（例: claude-opus-5-5）。
               Gemini モデルIDも追加できます（例: gemini-3.5-pro）。
+              OpenAI のモデルIDも追加できます（例: gpt-6.1-sol）。
             </p>
             <div class="options__field-row">
               <label class="options__field">
@@ -92,6 +93,19 @@
           <label class="options__field">
             <span data-i18n="options.apiKey">API キー</span>
             <input type="password" id="anthropic-api-key" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="options__provider-card" id="openai-card">
+          <h3 class="options__provider-title">
+            OpenAI
+            <a href="https://platform.openai.com/api-keys" target="_blank"
+              rel="noreferrer" class="options__provider-link" data-i18n="options.getKey">APIキーを取得 ↗</a>
+          </h3>
+          <p class="options__muted" data-i18n="options.openaiHint">GPT モデルを利用できます。キーを保存しただけでは切り替わりません。「使用モデル」で GPT のモデルを選んでください。</p>
+          <label class="options__field">
+            <span data-i18n="options.apiKey">API キー</span>
+            <input type="password" id="openai-api-key" autocomplete="off" />
           </label>
         </div>
 

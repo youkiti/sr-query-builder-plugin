@@ -6,8 +6,8 @@
 
 ## 単一用途（Single purpose）
 
-- **JA**: 本拡張の単一の用途は、研究プロトコル（リサーチクエスチョン・PICO 等）から PubMed 検索式を生成・検証し、他データベース（CENTRAL / Embase(Dialog) / ClinicalTrials.gov / ICTRP）向けに変換する作業の支援です。ユーザーが入力した研究プロトコルをもとに、ユーザー自身の API キー（BYOK）で生成 AI（Gemini / OpenRouter / Anthropic）が検索式ドラフトを作成し、NCBI E-utilities を用いてヒット数・シード論文の捕捉率・MeSH 用語を検証、最終的な検索式を各データベース向けの構文へ変換して出力します。すべての機能（プロトコル入力、検索式ブロック承認、シード論文登録、検索式ドラフト生成・検証、各 DB への変換・エクスポート）はこの単一のワークフローを構成する段階であり、これ以外の用途（ブラウジング支援、他サイトの改変等）はありません。
-- **EN**: The single purpose of this extension is to support generating and validating a PubMed search strategy from a research protocol (research question, PICO, etc.), and converting it for other databases (CENTRAL / Embase(Dialog) / ClinicalTrials.gov / ICTRP). Based on the protocol the user enters, a generative AI (Gemini / OpenRouter / Anthropic), called with the user's own API key (BYOK), drafts a search strategy; NCBI E-utilities are used to validate line-by-line hit counts, seed-paper capture rate, and MeSH terms; the finalized strategy is then converted into the syntax of each target database and exported. Every feature (protocol input, search-block approval, seed-paper registration, draft generation and validation, per-database conversion and export) is a stage of this single workflow; the extension does nothing else (no browsing assistance, no modification of other sites).
+- **JA**: 本拡張の単一の用途は、研究プロトコル（リサーチクエスチョン・PICO 等）から PubMed 検索式を生成・検証し、他データベース（CENTRAL / Embase(Dialog) / ClinicalTrials.gov / ICTRP）向けに変換する作業の支援です。ユーザーが入力した研究プロトコルをもとに、ユーザー自身の API キー（BYOK）で生成 AI（Gemini / OpenRouter / Anthropic / OpenAI）が検索式ドラフトを作成し、NCBI E-utilities を用いてヒット数・シード論文の捕捉率・MeSH 用語を検証、最終的な検索式を各データベース向けの構文へ変換して出力します。すべての機能（プロトコル入力、検索式ブロック承認、シード論文登録、検索式ドラフト生成・検証、各 DB への変換・エクスポート）はこの単一のワークフローを構成する段階であり、これ以外の用途（ブラウジング支援、他サイトの改変等）はありません。
+- **EN**: The single purpose of this extension is to support generating and validating a PubMed search strategy from a research protocol (research question, PICO, etc.), and converting it for other databases (CENTRAL / Embase(Dialog) / ClinicalTrials.gov / ICTRP). Based on the protocol the user enters, a generative AI (Gemini / OpenRouter / Anthropic / OpenAI), called with the user's own API key (BYOK), drafts a search strategy; NCBI E-utilities are used to validate line-by-line hit counts, seed-paper capture rate, and MeSH terms; the finalized strategy is then converted into the syntax of each target database and exported. Every feature (protocol input, search-block approval, seed-paper registration, draft generation and validation, per-database conversion and export) is a stage of this single workflow; the extension does nothing else (no browsing assistance, no modification of other sites).
 
 ## リモートコード使用の申告
 
@@ -26,8 +26,8 @@
 
 ### `storage`
 
-- **JA**: ユーザーの API キー（Gemini・OpenRouter・Anthropic・NCBI、BYOK）や同意記録などのアプリ設定を、ブラウザローカル（`chrome.storage`）に保存するために使用します。API キーは chrome.storage.local に暗号化せず保存し、開発者には送りません。各キーは対応する API 提供元への認証に送信します。OAuth トークンは Chrome 自身が管理し、拡張は保存しません。
-- **EN**: Used to store application settings in the browser's local storage (`chrome.storage`), such as the user's API keys (Gemini, OpenRouter, Anthropic, NCBI; BYOK) and consent records. API keys are stored without encryption in chrome.storage.local and sent only to their respective API provider for authentication, never to the developer. Chrome manages OAuth tokens; the extension does not store them.
+- **JA**: ユーザーの API キー（Gemini・OpenRouter・Anthropic・OpenAI・NCBI、BYOK）や同意記録などのアプリ設定を、ブラウザローカル（`chrome.storage`）に保存するために使用します。API キーは chrome.storage.local に暗号化せず保存し、開発者には送りません。各キーは対応する API 提供元への認証に送信します。OAuth トークンは Chrome 自身が管理し、拡張は保存しません。
+- **EN**: Used to store application settings in the browser's local storage (`chrome.storage`), such as the user's API keys (Gemini, OpenRouter, Anthropic, OpenAI, NCBI; BYOK) and consent records. API keys are stored without encryption in chrome.storage.local and sent only to their respective API provider for authentication, never to the developer. Chrome manages OAuth tokens; the extension does not store them.
 
 ## host_permissions
 
@@ -63,7 +63,7 @@
 
 ## optional_host_permissions
 
-### `https://openrouter.ai/*` / `https://api.anthropic.com/*`
+### `https://openrouter.ai/*` / `https://api.anthropic.com/*` / `https://api.openai.com/*`
 
-- **JA**: OpenRouter / Anthropic を選んだ場合に、利用者自身のキーで研究プロトコル本文・ブロック定義・検索式・PubMed の書誌（タイトル・抄録）・シードと判定を送り、下書き生成・解釈補助に使います。OpenRouter は選んだモデルの提供元に転送します。使うときに設定の保存操作から Chrome に許可を求めます。拒否時も設定は保存できますが、許可するまで送信しません。
-- **EN**: When selected, OpenRouter / Anthropic receive protocol text, blocks, queries, PubMed titles and abstracts, seeds and decisions with the user’s own API key for drafting and interpretation. OpenRouter forwards to the selected model provider. Chrome requests optional host permission through the save operation when used. Settings can be saved after refusal, but no data is sent until permission is granted.
+- **JA**: OpenRouter / Anthropic / OpenAI を選んだ場合に、利用者自身のキーで研究プロトコル本文・ブロック定義・検索式・PubMed の書誌（タイトル・抄録）・シードと判定を送り、下書き生成・解釈補助に使います。OpenAI には Responses API で直接送ります。OpenRouter は選んだモデルの提供元に転送します。使うときに設定の保存操作から Chrome に許可を求めます。拒否時も設定は保存できますが、許可するまで送信しません。
+- **EN**: When selected, OpenRouter / Anthropic / OpenAI receive protocol text, blocks, queries, PubMed titles and abstracts, seeds and decisions with the user’s own API key for drafting and interpretation. The extension sends requests directly to OpenAI through the Responses API. OpenRouter forwards to the selected model provider. Chrome requests optional host permission through the save operation when used. Settings can be saved after refusal, but no data is sent until permission is granted.

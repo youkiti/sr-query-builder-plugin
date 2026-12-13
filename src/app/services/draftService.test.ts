@@ -734,10 +734,10 @@ describe('道具による生成', () => {
     return { ...base, deps, input, chatWithTools, chat, forPurpose };
   }
 
-  test('OpenRouter の Qwen4 は道具で初期式を作る', async () => {
+  test.each([
+    ['openrouter', 'qwen/qwen4-35b-a3b'], ['openai', 'gpt-6.3-astra'], ['openai', 'gpt-6.2-sol'],
+  ] as const)('%s の %s は道具で初期式を作る', async (providerId, model) => {
     const s = setup();
-    const model = 'qwen/qwen4-35b-a3b';
-    const providerId = 'openrouter' as const;
     const forPurpose = jest.fn(() => ({ providerId, model, chat: s.chat, chatWithTools: s.chatWithTools }));
     const result = await generateDraftFormula(s.input, { ...s.deps, llmFactory: { providerId, model, forPurpose } });
     expect(forPurpose.mock.calls).toEqual([['draft_agent']]);

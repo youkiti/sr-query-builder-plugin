@@ -1,4 +1,4 @@
-import { ensureLlmHostPermission, type LlmHostPermissions } from '@/lib/llm/hostPermissions';
+import { PROVIDER_NAMES, ensureLlmHostPermission, type LlmHostPermissions } from '@/lib/llm/hostPermissions';
 import { getPromptVersion } from '@/features/formula/skills/promptVersions';
 import type { LlmApiLogEntry, LlmPurpose, LlmProviderId } from '@/domain/llmApiLog';
 import type { LlmRequestState, RetryOptions } from '@/lib/llm/retry';
@@ -25,7 +25,7 @@ import {
  * LLM プロバイダ生成サービス。
  *
  * - chrome.storage から選択モデルのプロバイダの API キーを取得
- * - Gemini / OpenRouter / Anthropic のプロバイダを生成
+ * - Gemini / OpenRouter / Anthropic / OpenAI のプロバイダを生成
  * - withLogging で Drive へ prompt/response を保存し、LLMApiLog に行追記
  * - withRetry で 429/5xx の一時的エラーを指数バックオフで自動再試行
  *
@@ -36,6 +36,7 @@ import {
 export const STORAGE_KEY_GEMINI = 'apiKeys.gemini';
 export const STORAGE_KEY_OPENROUTER = 'apiKeys.openrouter';
 export const STORAGE_KEY_ANTHROPIC = 'apiKeys.anthropic';
+export const STORAGE_KEY_OPENAI = 'apiKeys.openai';
 export const STORAGE_KEY_LLM_MODEL = 'llm.selectedModel';
 const LLM_LOG_HEADER = SHEET_HEADERS.LLMApiLog;
 
@@ -107,11 +108,20 @@ export async function getAnthropicApiKey(store: ProjectStoreDeps): Promise<strin
   return value === undefined || value === '' ? null : value;
 }
 
+export async function getOpenAIApiKey(store: ProjectStoreDeps): Promise<string | null> {
+  const value = await store.read<string>(STORAGE_KEY_OPENAI);
+  return value?.trim() ? value : null;
+}
+
+const readApiKey = {
+  gemini: getGeminiApiKey, openrouter: getOpenRouterApiKey, anthropic: getAnthropicApiKey, openai: getOpenAIApiKey,
+};
+
 /** 保存済みモデルと登録済みキーから、選択モデルのプロバイダと API キーを解決する。 */
 export async function resolveSelectedModelKey(store: ProjectStoreDeps): Promise<{
   model: string;
   providerId: LlmProviderId;
-  providerName: 'Gemini' | 'OpenRouter' | 'Anthropic';
+  providerName: (typeof PROVIDER_NAMES)[LlmProviderId];
   apiKey: string | null;
 }> {
   const model = resolveEffectiveModel(await store.read<string>(STORAGE_KEY_LLM_MODEL), {
@@ -119,14 +129,8 @@ export async function resolveSelectedModelKey(store: ProjectStoreDeps): Promise<
     gemini: await getGeminiApiKey(store),
   });
   const providerId = resolveProviderId(model);
-  const apiKey =
-    providerId === 'openrouter'
-      ? await getOpenRouterApiKey(store)
-      : providerId === 'anthropic'
-        ? await getAnthropicApiKey(store)
-        : await getGeminiApiKey(store);
-  const providerName = providerId === 'openrouter' ? 'OpenRouter'
-    : providerId === 'anthropic' ? 'Anthropic' : 'Gemini';
+  const apiKey = await readApiKey[providerId](store);
+  const providerName = PROVIDER_NAMES[providerId];
   return { model, providerId, providerName, apiKey };
 }
 
@@ -145,17 +149,13 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
       gemini: await getGeminiApiKey(deps.store),
     });
   const providerId = resolveProviderId(selectedModel);
-  const apiKey =
-    providerId === 'openrouter'
-      ? await getOpenRouterApiKey(deps.store)
-      : providerId === 'anthropic'
-        ? await getAnthropicApiKey(deps.store)
-        : await getGeminiApiKey(deps.store);
-  if (apiKey === null) {
-    const providerName = providerId === 'openrouter' ? 'OpenRouter'
-      : providerId === 'anthropic' ? 'Anthropic' : 'Gemini';
-    throw new LlmApiKeyMissingError(providerName);
-  }
+  const apiKey = await readApiKey[providerId](deps.store);
+  if (apiKey === null) throw new LlmApiKeyMissingError(PROVIDER_NAMES[providerId]);
+  const ensureAllowed = async () => {
+    await ensureLlmHostPermission(providerId, deps.hostPermissions);
+    if (providerId === 'openai' && !deps.ensureAiConsent) throw new Error('OpenAI への送信の同意を確認できません');
+    await deps.ensureAiConsent?.(providerId);
+  };
   const baseProvider = createProvider({
     apiKey,
     model: selectedModel,
@@ -208,13 +208,11 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
         providerId: provider.providerId,
         model: provider.model,
         chat: async (messages, options) => {
-          await ensureLlmHostPermission(providerId, deps.hostPermissions);
-          await deps.ensureAiConsent?.(providerId);
+          await ensureAllowed();
           return provider.chat(messages, options);
         },
         ...(provider.chatWithTools ? { chatWithTools: async (...args: Parameters<NonNullable<LLMProvider['chatWithTools']>>) => {
-          await ensureLlmHostPermission(providerId, deps.hostPermissions);
-          await deps.ensureAiConsent?.(providerId);
+          await ensureAllowed();
           return provider.chatWithTools!(...args);
         } } : {}),
       };

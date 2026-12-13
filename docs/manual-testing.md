@@ -3,7 +3,7 @@
 - **位置付け**: jest（jsdom）+ Playwright（LLM / Google / NCBI をすべて stub）ではカバーできない
   「本物の Chrome 拡張ランタイム + 本物の Google / Gemini / NCBI API」の結合部を、実機で通し確認するためのチェックリスト。
 - **実体**: [tools/selenium/manualCheck.mjs](../tools/selenium/manualCheck.mjs)。操作・検証を自動化し、
-  人にしかできない **Google ログイン / OAuth 同意 / API キー入力 / AI 送信の同意 / Anthropic・OpenRouter への送信の許可** だけコンソールで一時停止する。
+  人にしかできない **Google ログイン / OAuth 同意 / API キー入力 / AI 送信の同意 / Anthropic・OpenRouter・OpenAI への送信の許可** だけコンソールで一時停止する。
   CI では実行しない（`npm run manual:check`）。
 - **使い方**: 該当シーンを実行 → 出力の ✔ / ✘ を確認 → NG があれば「結果メモ」に症状を書き残す。
 
@@ -65,7 +65,8 @@ Selenium 制御下の Chrome で対話ログインを踏むと Google が
 `options` シーンは Options 画面を開き、次を順に確かめる（キー本体はログに出さない）。事前に手で入れておいても可。
 
 1. 同意の枠（「AI へ送る前に確認してください」）が出ていれば、送り先をログに出して待つ。枠の文面を読み「同意して続ける」を押すのは本人で、**スクリプトは押さない**。
-2. 保存済みモデルが Anthropic か OpenRouter のとき、送信の許可が無ければスクリプトが「〇〇への送信を許可する」を押す。Chrome の確認が出るので、**「許可」を押すのは本人**。許可済みなら何も出ない。
+   OpenAI に直接つなぐ場合は、OpenAI のキーを保存し、「使用モデル」で GPT-6.3 Astra または GPT-6.2 Sol を選ぶ。キーだけでは切り替わらない。
+2. 保存済みモデルが Anthropic、OpenRouter、OpenAI のいずれかのとき、送信の許可が無ければスクリプトが「〇〇への送信を許可する」を押す。Chrome の確認が出るので、**「許可」を押すのは本人**。許可済みなら何も出ない。
 3. どちらも結果を ✔ / ✘ で出す。
 
 アプリ側の各シーン（`protocol`・`draft`・`full`）でも、プロバイダごとに最初の LLM 送信の前に同じ枠が出る。同じく本人が押す。枠を待つ間は LLM の待ち上限（15 分）に数えない（本人の操作待ちの上限は 30 分）。
@@ -100,13 +101,13 @@ npm run manual:check -- draft export --keep        # 失敗しなくても終了
 | `prepare` | 専用プロファイルへ拡張を手動読込 + Google ログイン（初回のみ） | — |
 | `login` | Popup ログイン（OAuth 同意は手動） | — |
 | `project` | 新規プロジェクト作成（Sheets タブ + Drive フォルダ）→ メインビュー表示 | — |
-| `options` | API キー保存・AI 送信の同意（本人が押す）・Anthropic / OpenRouter への送信の許可（本人が Chrome の確認で押す）+ 使用モデル確認 | — |
+| `options` | API キー保存・AI 送信の同意（本人が押す）・Anthropic / OpenRouter / OpenAI への送信の許可（本人が Chrome の確認で押す）+ 使用モデル確認 | — |
 | `protocol` | サンプルプロトコル手入力 → `extract-protocol`（LLM）でブロック抽出（最初の送信の前に同意の枠が出たら本人が押す） | — |
 | `blocks` | 抽出ブロックの承認 | — |
 | `draft` | 目安100件・反復上限1回に設定 →「検索式を作成・自動調整する」→ 最終レビュー →「採用して保存」（最終レビューが「要確認」等なら「保存前の確認」の枠が出る。本人が最終式を確かめて押し、スクリプトは押さない）→「最初から作り直す」（LLM でブロック展開 + ヒット数（NCBI）+ 捕捉率・MeSH 検証）（最初の送信の前に同意の枠が出たら本人が押す） | — |
 | `export` | **Methods 文案にモデル ID + version が埋まる / コピー成功** | 手順1・手順2 |
 | `reload` | export を再読み込み → モデル ID が Sheets（FormulaVersions.model）から復元される | 手順3 |
-| `modelswitch` | Options でモデル変更 → 文案は**生成時のまま**（切替後にならない）。切替先のモデルが Anthropic / OpenRouter なら送信の許可も確かめる | **手順4（肝）** |
+| `modelswitch` | Options でモデル変更 → 文案は**生成時のまま**（切替後にならない）。切替先のモデルが Anthropic / OpenRouter / OpenAI なら送信の許可も確かめる | **手順4（肝）** |
 | `editmodel` | `#/edit` で手編集して保存 → モデル ID が元ドラフトのまま引き継がれる | 手順5 |
 
 `full` の新規作成通し確認も、同じ自動調整・採用保存・生成・検証の共通処理を使う。

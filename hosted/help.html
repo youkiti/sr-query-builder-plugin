@@ -3,7 +3,7 @@
      正典はこのファイル（master の hosted/）。デプロイ手順は hosted/README.md を参照。
      内容はワークフローレベルに留める（画面細部はアプリ内のリード文が担う）。
      文言は ja / en を両方持ち、表示は lang.js + CSS が片方だけに絞る（併記しない）。
-     version: 2026-10-20 -->
+     version: 2026-12-13 -->
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
@@ -53,8 +53,8 @@
           <span class="en" lang="en">User guide</span>
         </h1>
         <p class="last-updated">
-          <span class="ja" lang="ja">最終更新: 2026-10-20 / 対象バージョン: v<span data-app-version>__APP_VERSION__</span></span>
-          <span class="en" lang="en">Last updated: 2026-10-20 / Covers v<span data-app-version>__APP_VERSION__</span></span>
+          <span class="ja" lang="ja">最終更新: 2026-12-13 / 対象バージョン: v<span data-app-version>__APP_VERSION__</span></span>
+          <span class="en" lang="en">Last updated: 2026-12-13 / Covers v<span data-app-version>__APP_VERSION__</span></span>
         </p>
         <section id="responsible-use">
           <h2>
@@ -583,6 +583,7 @@
               >拡張アイコンを右クリック →「オプション」で設定画面を開き、ご自身の API キーを保存します（BYOK = Bring
               Your Own Key）。検索式ドラフトの生成には LLM プロバイダの API キーが必須です。既定のモデルは Anthropic の Claude Opus 5.5 で、Anthropic の API キーが必要です。
               設定画面の「使用モデル」で Gemini のモデルを選んだ場合は Gemini の API キー、OpenRouter 系のモデルを選んだ場合は OpenRouter の API キーが必要です。
+              OpenAI に直接つなぐには OpenAI の API キーを保存し、「使用モデル」で GPT のモデルを選びます。キーを保存しただけでは切り替わりません。
               モデルを選ばずに Gemini の API キーだけを保存した場合は、Gemini 3.5 Flash Lite で動きます。NCBI API キーは任意で、NCBI E-utilities
               のレート制限を緩和したい場合に設定します。</span
             >
@@ -591,6 +592,7 @@
               (BYOK = Bring Your Own Key). Drafting the search strategy requires an API key for whichever LLM
               provider is selected. The default model is Claude Opus 5.5 from Anthropic, which requires an Anthropic API key.
               Selecting a Gemini model in “Model” on the settings screen requires a Gemini API key; selecting an OpenRouter model requires an OpenRouter API key.
+              To connect directly to OpenAI, save your OpenAI API key and choose a GPT model under “Model”. Saving the key alone does not switch models.
               If you save only a Gemini API key without selecting a model, Gemini 3.5 Flash Lite is used. An NCBI API key is optional and eases the rate limit on NCBI E-utilities.</span
             >
           </p>
@@ -612,16 +614,16 @@
           </p>
           <p>
             <span class="ja" lang="ja"
-              >Anthropic のモデルと Qwen4 35B-A3B は、件数と MeSH を調べながら検索式を作ります。ほかのモデルは 1 問 1 答で作ります。</span
+              >Anthropic のモデル、OpenRouter の Qwen4 35B-A3B、OpenAI に直接つないだ GPT-6.3 Astra と GPT-6.2 Sol は、件数と MeSH を調べながら検索式を作ります。OpenRouter の ID（openai/...）で追加した GPT を含め、ほかのモデルは 1 問 1 答で作ります。Astra と Sol の成績は OpenRouter 経由で測った値で、アプリの直接連携では測っていません。</span
             >
             <span class="en" lang="en"
-              >Anthropic models and Qwen4 35B-A3B can check result counts and look up MeSH terms while drafting a query. Other models use a single request and response for each step.</span
+              >Anthropic models, Qwen4 35B-A3B via OpenRouter, and GPT-6.3 Astra and GPT-6.2 Sol connected directly to OpenAI can check result counts and look up MeSH terms while drafting a query. Other models, including GPT models added with an OpenRouter ID (openai/...), use a single request and response for each step. The benchmarks for Astra and Sol used OpenRouter. We have not measured them with the app’s direct OpenAI connection.</span
             >
           </p>
           <div class="note">
             <p>
               <span class="ja" lang="ja"
-                >研究プロトコルの本文が外部へ送信されるのは、選択した LLM プロバイダ（既定は Anthropic の Claude。Gemini・OpenRouter
+                >研究プロトコルの本文が外部へ送信されるのは、選択した LLM プロバイダ（既定は Anthropic の Claude。Gemini・OpenRouter・OpenAI
                 も選択可）への AI リクエストです。NCBI E-utilities へは検索式・PMID などを送ります。開発者が運用するサーバーは存在しません（<a
                   href="privacy-policy.html"
                   >プライバシーポリシー</a
@@ -629,7 +631,7 @@
               >
               <span class="en" lang="en"
                 >Your protocol text leaves your browser only in drafting requests to your selected LLM provider
-                (Anthropic's Claude by default; Gemini or OpenRouter can also be selected). NCBI E-utilities receives queries, PMIDs and related validation parameters.
+                (Anthropic's Claude by default; Gemini, OpenRouter, or OpenAI can also be selected). NCBI E-utilities receives queries, PMIDs and related validation parameters.
                 There is no developer-operated server (see the <a href="privacy-policy.html">privacy policy</a>).</span
               >
             </p>
@@ -1211,11 +1213,11 @@
             <p>
               <span class="ja" lang="ja"
                 >Bring Your Own Key の略で、利用者自身が契約・取得した API キーを Options 画面に保存して使う方式です。検索式ドラフトの生成には選択した
-                LLM プロバイダ（既定は Anthropic の Claude。Gemini・OpenRouter への切替も可）のキーが必要で、NCBI API キーは任意です。キーはブラウザ内にのみ保存され、開発者へ送信されることはありません。</span
+                LLM プロバイダ（既定は Anthropic の Claude。Gemini・OpenRouter・OpenAI への切替も可）のキーが必要で、NCBI API キーは任意です。キーはブラウザ内にのみ保存され、開発者へ送信されることはありません。</span
               >
               <span class="en" lang="en"
                 >BYOK stands for Bring Your Own Key: you save the API keys you obtained yourself in the Options
-                screen. Drafting the search strategy needs a key for whichever LLM provider is selected (Anthropic's Claude by default; you can switch to Gemini or OpenRouter), and an NCBI API key is optional. Keys stay in your browser
+                screen. Drafting the search strategy needs a key for whichever LLM provider is selected (Anthropic's Claude by default; you can switch to Gemini, OpenRouter, or OpenAI), and an NCBI API key is optional. Keys stay in your browser
                 and are never sent to the developer.</span
               >
             </p>
@@ -1361,11 +1363,11 @@
             <span class="ja" lang="ja"
               >本ツールの開発は JSPS 科研費（JP25K13585）と AMED（課題管理番号
               26rea522132h0001「大規模言語モデルによる予防・健康づくり領域のシステマティックレビュー民主化」）の助成を受けています。開発者は
-              AI サービスの提供元（Anthropic、Google、OpenRouter）から報酬を受けていません。</span
+              AI サービスの提供元（Anthropic、Google、OpenRouter、OpenAI）から報酬を受けていません。</span
             ><span class="en" lang="en"
               >Development is supported by JSPS KAKENHI Grant Number JP25K13585 and AMED under Grant Number
               JP26rea522132. The developer receives no compensation from the AI service providers
-              (Anthropic, Google, OpenRouter).</span
+              (Anthropic, Google, OpenRouter, OpenAI).</span
             >
           </p>
         </section>      </div>

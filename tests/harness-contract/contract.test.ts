@@ -173,7 +173,7 @@ describe('harness contract > #/draft', () => {
   contractTest('draft.block-hits.generation-only', async () => {
     const originalFetch = globalThis.fetch;
     const data: Record<string, unknown> = { aiConsent: Object.fromEntries(
-      ['gemini', 'anthropic', 'openrouter'].map((provider) => [provider, { version: AI_CONSENT_VERSION, acceptedAt: '2026-10-20T00:00:00Z' }])
+      ['gemini', 'anthropic', 'openrouter', 'openai'].map((provider) => [provider, { version: AI_CONSENT_VERSION, acceptedAt: '2026-10-20T00:00:00Z' }])
     ) };
     const storageGet = jest.spyOn(chrome.storage.local, 'get').mockImplementation(async () => data);
     const storageSet = jest.spyOn(chrome.storage.local, 'set').mockImplementation(async (items) => {
@@ -366,6 +366,7 @@ describe('harness contract > options', () => {
     const deps = buildOptionsDeps();
     await startOptions(doc, deps);
     expect(doc.getElementById('gemini-card')).not.toBeNull();
+    expect(doc.getElementById('openai-card')).not.toBeNull();
     expect(doc.getElementById('openrouter-card')).not.toBeNull();
     const select = doc.getElementById('llm-model-select') as HTMLSelectElement;
     expect(select.options.length).toBeGreaterThanOrEqual(1);
@@ -385,6 +386,10 @@ describe('harness contract > options', () => {
       Array.from(doc.querySelectorAll('button')).filter(
         (b) => (b.textContent ?? '').replace(/\s+/g, ' ').trim() === text
       );
+    const openai = buttonOf('OpenAI への送信を許可する');
+    expect(openai).toHaveLength(1);
+    openai[0]!.click();
+    expect(request).toHaveBeenLastCalledWith({ origins: ['https://api.openai.com/*'] });
     const anthropic = buttonOf('Anthropic への送信を許可する');
     const openrouter = buttonOf('OpenRouter への送信を許可する');
     expect(anthropic).toHaveLength(1);
@@ -437,10 +442,11 @@ describe('harness contract > consent / provider', () => {
   }
 
   const buttonsIn = (modal: Element): HTMLButtonElement[] => Array.from(modal.querySelectorAll('button'));
-  const labelOf: Record<'anthropic' | 'gemini' | 'openrouter', string> = {
+  const labelOf: Record<'anthropic' | 'gemini' | 'openrouter' | 'openai', string> = {
     anthropic: 'Anthropic',
     gemini: 'Gemini',
     openrouter: 'OpenRouter',
+    openai: 'OpenAI',
   };
 
   contractTest('consent.confirmation-modal-structure', async () => {
@@ -479,7 +485,7 @@ describe('harness contract > consent / provider', () => {
       expect(data['aiConsent']).toBeUndefined();
     }
     // 送り先の行にプロバイダ名が入る（ハーネスが送り先の文字列でプロバイダを見分ける）
-    for (const provider of ['gemini', 'openrouter'] as const) {
+    for (const provider of ['gemini', 'openrouter', 'openai'] as const) {
       const doc = buildConsentDoc();
       const { store } = memoryStore();
       void createEnsureAiConsent(doc, store)(provider);
@@ -492,8 +498,11 @@ describe('harness contract > consent / provider', () => {
 
   contractTest('llm.provider-rule-for-harness', () => {
     // manualCheck.mjs の providerOfModel と同じ規則
-    const harnessRule = (id: string): 'openrouter' | 'anthropic' | 'gemini' =>
-      id.includes('/') ? 'openrouter' : id.startsWith('claude-') ? 'anthropic' : 'gemini';
+    const harnessRule = (id: string): 'openrouter' | 'anthropic' | 'openai' | 'gemini' =>
+      id.includes('/') ? 'openrouter' : id.startsWith('claude-') ? 'anthropic' : id.startsWith('gpt-') ? 'openai' : 'gemini';
+    for (const id of ['gpt-6.1-sol', 'openai/gpt-6.3-astra', 'gpt-org/custom']) {
+      expect(harnessRule(id)).toBe(resolveProviderId(id));
+    }
     expect(BUILTIN_MODELS.length).toBeGreaterThan(0);
     for (const model of BUILTIN_MODELS) {
       expect(harnessRule(model.id)).toBe(resolveProviderId(model.id));
@@ -542,6 +551,7 @@ describe('harness contract > #/settings', () => {
       'settings-gemini-key',
       'settings-gemini-tier-badge',
       'settings-openrouter-card',
+      'settings-openai-card',
       'settings-llm-model',
       'settings-ncbi-key',
       'settings-save',

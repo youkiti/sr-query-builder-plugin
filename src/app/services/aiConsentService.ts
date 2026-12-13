@@ -14,6 +14,11 @@ export class AiConsentDeclinedError extends Error {
 type ConsentRecords = Partial<Record<LlmProviderId, { version: string; acceptedAt: string }>>;
 
 const disclosures = {
+  openai: {
+    destination: 'OpenAI（api.openai.com）',
+    text: 'OpenAI の説明では、API に送ったデータは、明示して同意しない限りモデルの学習に使わないとされています。不正利用の監視の記録は、既定で最長 30 日保持されるとされています（法令上の必要などの例外があります）。',
+    links: ['https://developers.openai.com/api/docs/guides/your-data'],
+  },
   anthropic: {
     destination: 'Anthropic（api.anthropic.com）',
     text: 'Anthropic の説明では、API の入力と出力は、既定ではモデルの学習に使わないとされています。保持期間などは Anthropic の説明を確かめてください。',
@@ -41,7 +46,6 @@ export function createEnsureAiConsent(doc: Document, store: ProjectStoreDeps): (
     const request = queue.then(async () => {
       const records = await store.read<ConsentRecords>(AI_CONSENT_KEY) ?? {};
       if (records[provider]?.version === AI_CONSENT_VERSION) return;
-      if (provider === 'openai') throw new Error('この送り先の同意文は未対応です');
       const disclosure = disclosures[provider];
       const content = doc.createElement('div');
       const paragraph = (text: string): void => {
@@ -85,6 +89,7 @@ export const HELP_CONSULT_CONSENT_VERSION = 'help-consult-v1';
 /** プロトコル送信の同意を尊重し、相談だけの同意は独立して保存する。 */
 export function createEnsureHelpConsultConsent(doc: Document, store: ProjectStoreDeps): (provider: LlmProviderId) => Promise<void> {
   return async provider => {
+    if (provider === 'openai') throw new Error('Unsupported provider');
     const existing = await store.read<ConsentRecords>(AI_CONSENT_KEY);
     if (existing?.[provider]?.version === AI_CONSENT_VERSION) {
       return;
@@ -92,9 +97,6 @@ export function createEnsureHelpConsultConsent(doc: Document, store: ProjectStor
     const records = await store.read<ConsentRecords>(HELP_CONSULT_CONSENT_KEY) ?? {};
     if (records[provider]?.version === HELP_CONSULT_CONSENT_VERSION) {
       return;
-    }
-    if (provider === 'openai') {
-      throw new Error('Unsupported provider');
     }
     const disclosure = disclosures[provider];
     const content = doc.createElement('div');

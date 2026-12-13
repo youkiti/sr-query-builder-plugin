@@ -197,3 +197,10 @@ test.each([['RCTfilter', ['RCTfilter']], ['unknown', []], [null, []]])(
     expect(result.suggestedFilterIds).toEqual(expected);
   }
 );
+
+test.each(['gpt-6.3-astra', 'gpt-6.2-sol'])('直接接続の %s は Anthropic と同じ抽出要求を送る', async model => {
+  const chat = jest.fn().mockResolvedValue({ text: JSON.stringify({ blocks: [{}] }) });
+  await extractProtocol('本文', { providerId: 'anthropic', model: 'claude-foo', chat });
+  await extractProtocol('本文', { providerId: 'openai', model, chat });
+  expect(chat.mock.calls[1]).toEqual(chat.mock.calls[0]);
+});

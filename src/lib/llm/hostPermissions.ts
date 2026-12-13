@@ -1,6 +1,11 @@
 import type { LlmProviderId } from '@/domain/llmApiLog';
 
+export const PROVIDER_NAMES = {
+  gemini: 'Gemini', openrouter: 'OpenRouter', anthropic: 'Anthropic', openai: 'OpenAI',
+} as const;
+
 const origins = {
+  openai: 'https://api.openai.com/*',
   openrouter: 'https://openrouter.ai/*',
   anthropic: 'https://api.anthropic.com/*',
 };
@@ -11,9 +16,9 @@ export interface LlmHostPermissions {
 export function chromeLlmHostPermissions(): LlmHostPermissions {
   return {
     contains: (permissions) => typeof chrome !== 'undefined' && chrome.permissions
-      ? chrome.permissions.contains(permissions) : Promise.resolve(true),
+      ? chrome.permissions.contains(permissions) : Promise.resolve(!permissions.origins.includes(origins.openai)),
     request: (permissions) => typeof chrome !== 'undefined' && chrome.permissions
-      ? chrome.permissions.request(permissions) : Promise.resolve(true),
+      ? chrome.permissions.request(permissions) : Promise.resolve(!permissions.origins.includes(origins.openai)),
   };
 }
 export function providerOrigins(providers: LlmProviderId[]): string[] {
@@ -22,7 +27,7 @@ export function providerOrigins(providers: LlmProviderId[]): string[] {
 }
 export class LlmHostPermissionMissingError extends Error {
   constructor(provider: LlmProviderId) {
-    super(`設定画面で ${provider === 'anthropic' ? 'Anthropic' : 'OpenRouter'} への送信を許可してください`);
+    super(`設定画面で ${PROVIDER_NAMES[provider]} への送信を許可してください`);
     this.name = 'LlmHostPermissionMissingError';
   }
 }
@@ -41,11 +46,11 @@ export function requestLlmHosts(providers: LlmProviderId[], permissions = chrome
 export const HOST_PERMISSION_DENIED = '許可がないため、このプロバイダには送信できません';
 
 export function addLlmPermissionButtons(parent: HTMLElement, permissions = chromeLlmHostPermissions(), buttonClassName = ''): void {
-  for (const provider of ['openrouter', 'anthropic'] as const) {
+  for (const provider of ['openrouter', 'anthropic', 'openai'] as const) {
     const button = parent.ownerDocument.createElement('button');
     button.type = 'button';
     button.className = buttonClassName;
-    button.textContent = `${provider === 'anthropic' ? 'Anthropic' : 'OpenRouter'} への送信を許可する`;
+    button.textContent = `${PROVIDER_NAMES[provider]} への送信を許可する`;
     const notice = parent.ownerDocument.createElement('p');
     notice.className = 'llm-permission__status';
     notice.setAttribute('role', 'status');

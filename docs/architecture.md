@@ -171,6 +171,9 @@ src/
 │   ├── llm/
 │   │   ├── LLMProvider.ts         # interface
 │   │   ├── GeminiProvider.ts      # MVP 実装
+│   │   ├── OpenRouterProvider.ts
+│   │   ├── AnthropicProvider.ts
+│   │   ├── OpenAIProvider.ts      # Responses API
 │   │   ├── providerFactory.ts
 │   │   └── apiLogger.ts           # LLMApiLog + Drive 保存
 │   ├── storage/

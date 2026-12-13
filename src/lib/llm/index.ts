@@ -14,6 +14,7 @@ export {
 } from './LLMProvider';
 export { AnthropicProvider, type AnthropicProviderOptions, type AnthropicEffort } from './AnthropicProvider';
 export { GeminiProvider, type GeminiProviderOptions } from './GeminiProvider';
+export { OpenAIProvider, type OpenAIProviderOptions } from './OpenAIProvider';
 export { OpenRouterProvider, type OpenRouterProviderOptions } from './OpenRouterProvider';
 export {
   BUILTIN_MODELS,
