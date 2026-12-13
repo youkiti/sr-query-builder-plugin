@@ -62,7 +62,7 @@ test('purpose ごとのプロンプト雛形の変更時は版を上げること
 test('抽出の版は指示の種類に合わせる', () => {
   expect(getPromptVersion('extract_protocol', 'openrouter', 'qwen/qwen4-35b-a3b')).toBe('1.0.0+anthropic');
   expect(getPromptVersion('extract_protocol', 'openrouter', 'qwen/qwen4-35b-a3b:tee')).toBe('1.0.0+standard');
-  expect(getPromptVersion('draft_agent', 'openrouter', 'qwen/qwen4-35b-a3b')).toBe('1.0.0');
+  expect(getPromptVersion('draft_agent', 'openrouter', 'qwen/qwen4-35b-a3b')).toBe('1.1.0');
 });
 
 test.each(['gpt-6.3-astra', 'gpt-6.2-sol'])('直接接続と OpenRouter の抽出版を区別する %s', model => {

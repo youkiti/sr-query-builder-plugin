@@ -4,6 +4,10 @@ import { join } from 'node:path';
 import { procedureBody } from './leakCheck';
 import { loadConditions, validateConditions } from './conditions';
 
+test('v1app2 の実行条件は版名を除いて v1app と一致する', () => {
+  expect(loadConditions('v1app2')).toEqual({ ...loadConditions('v1app'), version: 'v1app2' });
+});
+
 test.each([['v1appgl', 'gemini-3.5-flash-lite']])(
   'アプリの Gemini 版を読み込む: %s', (version, model) => {
     expect(loadConditions(version)).toMatchObject({ version, model, runner: 'app-gemini', tools: ['submit'],

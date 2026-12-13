@@ -494,7 +494,7 @@ test.each([0.5, 0, null])('Qwen4 は送信許可と同意を確認し、道具�
   expect(order).toEqual(['許可', '同意 openrouter', '送信']);
   expect(contains).toHaveBeenCalledWith({ origins: ['https://openrouter.ai/*'] });
   expect(rows[0]).toMatchObject({ provider: 'openrouter', model, model_reported: 'reported', purpose: 'draft_agent',
-    prompt_version: '1.0.0', executed_by: 'tester', cost_estimate_usd: cost ?? 0.06 });
+    prompt_version: '1.1.0', executed_by: 'tester', cost_estimate_usd: cost ?? 0.06 });
   expect(onCostAccumulate.mock.calls).toEqual([[cost ?? 0.06]]);
   const day = String(rows[0]!.timestamp).slice(0, 10);
   expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -544,7 +544,7 @@ test('Astra は送信許可、同意の順で確認し、費用を記録する',
   expect(contains).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
   expect(rows[0]?.cost_estimate_usd).toBeCloseTo(0.04, 10);
   expect(rows[0]).toMatchObject({ provider: 'openai', model, model_reported: 'reported', purpose: 'draft_agent',
-    prompt_version: '1.0.0', executed_by: 'tester' });
+    prompt_version: '1.1.0', executed_by: 'tester' });
   expect(onCostAccumulate.mock.calls[0]![0]).toBeCloseTo(0.04, 10);
   const day = String(rows[0]!.timestamp).slice(0, 10);
   expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
