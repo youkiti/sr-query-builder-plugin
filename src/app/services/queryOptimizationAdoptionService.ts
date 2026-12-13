@@ -98,12 +98,15 @@ async function performOptimizationAdoption(deps: EditServiceDeps, selection: Ado
           missedPmids: log.missedPmids?.join(',') ?? null, detailRef, executedAt: log.executedAt,
         }, deps.google);
       }
+      const model = run.formulaModel === undefined ? run.inputSnapshot?.model ?? state.currentFormulaModel : run.formulaModel;
       version = {
         versionId, parentVersionId: state.currentFormulaVersionId, ...protocol,
         formulaMd: serializePubmedFormulaMd(selection.formula), createdBy: 'auto_optimize', createdAt,
         note: `自動調整 run: ${run.runId}${selection.noteSuffix}\n実行ログ・最終検証: ${detailRef}`,
-        model: run.inputSnapshot?.model ?? state.currentFormulaModel,
-        modelsUsed: run.inputSnapshot?.model ?? state.currentFormulaModel,
+        model,
+        modelsUsed: run.aiUsage ? run.aiUsage.models.join(';') || null : model,
+        aiFirstUsedOn: run.aiUsage?.firstUsedOn ?? null,
+        aiLastUsedOn: run.aiUsage?.lastUsedOn ?? null,
         appVersion: getExtensionVersion(),
         savedBy: await deps.getSavedBy?.().catch(() => null) ?? null,
       };
@@ -116,7 +119,10 @@ async function performOptimizationAdoption(deps: EditServiceDeps, selection: Ado
       ...(s.currentFormulaVersionId === state.currentFormulaVersionId ? {
         currentFormulaVersionId: saved.versionId, currentFormulaMarkdown: saved.formulaMd,
         currentFormulaCreatedBy: saved.createdBy, currentFormulaModel: saved.model,
-        currentFormulaModelsUsed: saved.modelsUsed ?? null, currentFormulaAppVersion: saved.appVersion ?? null,
+        currentFormulaModelsUsed: saved.modelsUsed ?? null,
+        currentFormulaAiFirstUsedOn: saved.aiFirstUsedOn ?? null,
+        currentFormulaAiLastUsedOn: saved.aiLastUsedOn ?? null,
+        currentFormulaAppVersion: saved.appVersion ?? null,
       } : {}),
       queryOptimizationRun: { ...s.queryOptimizationRun!, save: withTarget({ formulaVersionId: saved.versionId, status: 'saved', error: null }) },
     }));
@@ -196,7 +202,9 @@ export function editQueryOptimization(store: AppStore): boolean {
   if (!best || run?.projectId !== state.project?.projectId || run.status === 'running' || run.save?.status === 'saving') return false;
   store.setState((s) => ({ ...s,
     formulaEditDraft: { formulaVersionId: s.currentFormulaVersionId, markdown: serializePubmedFormulaMd(best.formula),
-      optimizationOrigin: { projectId: run.projectId, runId: run.runId, model: run.inputSnapshot?.model ?? s.currentFormulaModel },
+      optimizationOrigin: { projectId: run.projectId, runId: run.runId,
+        model: run.formulaModel === undefined ? run.inputSnapshot?.model ?? s.currentFormulaModel : run.formulaModel,
+        aiUsage: run.aiUsage },
     },
     formulaSave: null, blockImprovement: null,
   }));

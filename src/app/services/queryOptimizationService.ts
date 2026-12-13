@@ -1,3 +1,4 @@
+import type { AiUsage } from '@/domain/aiUsage';
 import { formatLocalized, translate, type LocalizedText } from '@/lib/i18n';
 import { waitWithSignal } from '@/utils/abort';
 import { annotateLostSample, type AnnotateLostSampleInput } from '@/features/formula/skills/annotateLostSample';
@@ -113,6 +114,7 @@ export interface QueryOptimizationDeps {
   /** 注入ファクトリの LLM 監査ログ保存は許容する。サービス自身は Sheets/Drive を書かない。 */
   llmFactory: LlmProviderFactory;
   checkpoint: ProjectStoreDeps;
+  getAiUsage?: () => AiUsage;
   /**
    * 指定された descriptor / 枝の周辺を取得し、実際に確認できたノードだけを返す。
    * 1 回の追加取得を通信予算の 1 単位として数える。内部の通信・再試行は取得側で制限する。
@@ -524,6 +526,7 @@ export async function runQueryOptimization(
   }
   function checkpointOptions() {
     return { projectId: fixed.projectId, runId: fixed.runId, maxHits: fixed.maxHits, trials, blockDiagnosis,
+      aiUsage: deps.getAiUsage?.(),
       now: () => new Date(now()).toISOString(),
       resume: { bestFormula: best?.formula ?? (fixed.resumeBudget ? fixed.initialFormula : null),
         inputIdentity: fixed.inputIdentity ?? '', limits,

@@ -12,6 +12,8 @@ export interface MethodsTextInput {
   /** 下書きを支援した LLM モデル ID（例: 'gemini-3.5-flash'）。不明なら null */
   model: string | null;
   modelsUsed?: string | null;
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
   appVersion?: string | null;
   /** 拡張機能のバージョン（manifest.json の version）。取得できなければ null */
   version: string | null;
@@ -28,6 +30,8 @@ export const MODEL_PLACEHOLDER_EN = '{AI model}';
 export const MODEL_PLACEHOLDER_JA = '{AI モデル名}';
 /** version が取得できないとき文中に残すプレースホルダ */
 export const VERSION_PLACEHOLDER = '{version}';
+export const DATE_PLACEHOLDER_EN = '{date}';
+export const DATE_PLACEHOLDER_JA = '{使用日}';
 
 export function buildMethodsTexts(input: MethodsTextInput): MethodsTexts {
   const version = input.appVersion ?? input.version ?? VERSION_PLACEHOLDER;
@@ -35,14 +39,20 @@ export function buildMethodsTexts(input: MethodsTextInput): MethodsTexts {
   const modelEn = models?.length ? models.join(', ') : input.model ?? MODEL_PLACEHOLDER_EN;
   const modelPhrase = models && models.length > 1 ? 'generative AI models' : 'a generative AI model';
   const modelJa = models?.length ? models.join('、') : input.model ?? MODEL_PLACEHOLDER_JA;
+  const first = input.aiFirstUsedOn ?? null;
+  const last = input.aiLastUsedOn ?? null;
+  const dateEn = first === last ? `used on ${first ?? DATE_PLACEHOLDER_EN}`
+    : `used between ${first ?? DATE_PLACEHOLDER_EN} and ${last ?? DATE_PLACEHOLDER_EN}`;
+  const dateJa = first === last ? first ?? DATE_PLACEHOLDER_JA
+    : `${first ?? DATE_PLACEHOLDER_JA}〜${last ?? DATE_PLACEHOLDER_JA}`;
   return {
     en:
-      `The PubMed search strategy was drafted with the assistance of ${modelPhrase} (${modelEn}) ` +
+      `The PubMed search strategy was drafted with the assistance of ${modelPhrase} (${modelEn}, ${dateEn}) ` +
       `using sr-query-builder-plugin (version ${version}), an open-source browser extension for developing ` +
       'systematic review search strategies. [Describe how the authors checked and revised the AI-generated drafts.]',
     ja:
       `PubMed 検索式の下書きは、オープンソースのブラウザ拡張 sr-query-builder-plugin（バージョン ${version}）上で` +
-      `生成 AI（${modelJa}）の支援を受けて作成した。［著者が AI の下書きをどう確かめ、直したかを記入］`,
+      `生成 AI（${modelJa}、使用日 ${dateJa}）の支援を受けて作成した。［著者が AI の下書きをどう確かめ、直したかを記入］`,
   };
 }
 

@@ -1,3 +1,4 @@
+import { formulaAiUsage, mergeAiUsage } from '@/domain/aiUsage';
 import { getExtensionVersion } from '@/utils/extensionVersion';
 import {
   appendFormulaVersion,
@@ -13,7 +14,7 @@ import type { GoogleApiDeps } from '@/lib/google';
 import { nowIso } from '@/utils/iso8601';
 import { newUuid } from '@/utils/uuid';
 import type { LlmProviderFactory } from './llmProviderService';
-import type { AppState, AppStore } from '../store';
+import { currentFormulaAiUsage, type AppState, type AppStore } from '../store';
 
 /**
  * /edit 画面で手編集された formula_md を新しい FormulaVersion として保存するサービス。
@@ -33,7 +34,11 @@ export interface EditServiceDeps {
 }
 
 export interface SaveEditedFormulaInput {
+  /** 保存版に直接フィルタを足す場合は未保存の編集下書きを参照しない。 */
+  fromSavedFormula?: boolean;
   modelsUsed?: string[];
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
   /** 編集後の formula_md 全文（`## PubMed/MEDLINE` セクションを含む） */
   formulaMd: string;
   /** ユーザー記入の編集メモ。空文字なら null 保存 */
@@ -64,14 +69,21 @@ export async function saveEditedFormula(
   const createdAt = (deps.now ?? nowIso)();
   const parentVersionId = state.currentFormulaVersionId;
   const protocolContext = await resolveProtocolContext(deps);
-  const draft = state.formulaEditDraft;
+  const draft = input.fromSavedFormula ? null : state.formulaEditDraft;
   const origin = draft?.formulaVersionId === state.currentFormulaVersionId
     && draft.optimizationOrigin?.projectId === state.project.projectId ? draft.optimizationOrigin : null;
-  const model = origin?.model ?? state.currentFormulaModel;
-  const modelsUsed = [...new Set([...(parentVersionId ? (state.currentFormulaModelsUsed ?? state.currentFormulaModel ?? '').split(';') : []),
-    ...(origin?.model ? [origin.model] : []),
-    ...(draft?.formulaVersionId === parentVersionId ? draft.modelsUsed ?? [] : []),
-    ...(input.modelsUsed ?? [])].filter(Boolean))].join(';') || null;
+  // 利用履歴のある調整結果には初期式の分も含まれる。現在の保存版は別の式かもしれない。
+  const model = origin?.aiUsage ? origin.model : origin?.model ?? state.currentFormulaModel;
+  const baseUsage = origin?.aiUsage ?? mergeAiUsage(
+    parentVersionId ? currentFormulaAiUsage(state) : mergeAiUsage(),
+    formulaAiUsage({ model: origin?.model })
+  );
+  const usage = mergeAiUsage(
+    baseUsage,
+    draft?.formulaVersionId === parentVersionId ? formulaAiUsage(draft) : mergeAiUsage(),
+    formulaAiUsage(input)
+  );
+  const modelsUsed = usage.models.join(';') || null;
   const appVersion = getExtensionVersion();
   const savedBy = await deps.getSavedBy?.().catch(() => null) ?? null;
   const note = [input.note.trim(), ...(origin ? [`自動調整 run: ${origin.runId} から編集`] : [])]
@@ -90,6 +102,7 @@ export async function saveEditedFormula(
       note: note || null,
       // 自動調整由来ならそのモデル、それ以外は元の保存版を支援したモデルを引き継ぐ。
       model, modelsUsed, appVersion, savedBy,
+      aiFirstUsedOn: usage.firstUsedOn, aiLastUsedOn: usage.lastUsedOn,
     },
     deps.google
   );
@@ -101,6 +114,8 @@ export async function saveEditedFormula(
     currentFormulaCreatedBy: 'user_edit',
     currentFormulaModel: model,
     currentFormulaModelsUsed: modelsUsed,
+    currentFormulaAiFirstUsedOn: usage.firstUsedOn,
+    currentFormulaAiLastUsedOn: usage.lastUsedOn,
     currentFormulaAppVersion: appVersion,
   }));
 
@@ -331,6 +346,8 @@ function collectValidationContext(store: AppStore): ValidationContext | null {
 
 export interface BlockImprovementResult {
   modelUsed?: string;
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
   blockId: string;
   /** 改善前の expression（formula_md から抽出したもの） */
   currentExpression: string;
@@ -400,9 +417,11 @@ export async function requestBlockImprovement(
     },
     provider
   );
+  const dates = deps.llmFactory.usedOn?.();
   return {
     blockId: input.blockId,
     currentExpression: context.currentExpression,
+    ...(dates ? { aiFirstUsedOn: dates.first, aiLastUsedOn: dates.last } : {}),
     modelUsed: deps.llmFactory.model,
     proposedExpression: proposal.proposedExpression,
     rationale: proposal.rationale,

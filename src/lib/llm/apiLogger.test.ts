@@ -264,3 +264,11 @@ test('送信設定・版・実行者と応答モデル版を JSON と行へ記�
   expect(JSON.parse(recorded.uploads[1]!.content)).toMatchObject({ model_reported: 'actual', raw: { modelVersion: 'actual' } });
   expect(recorded.entries[0]).toMatchObject({ modelReported: 'actual', promptVersion: 'injected-version', executedBy: 'me@example.com' });
 });
+
+test('成功通知にログと同じ試行開始時刻を渡す', async () => {
+  const { deps, recorded } = makeDeps('2026-12-12T23:59:59.999Z');
+  const onResponse = jest.fn();
+  const response = { text: 'ok', tokensIn: 1, tokensOut: 1, raw: {} };
+  await withLogging(makeProvider(async () => response), 'draft_block', { ...deps, onResponse }).chat([]);
+  expect(onResponse).toHaveBeenCalledWith(response, recorded.entries[0]!.timestamp);
+});

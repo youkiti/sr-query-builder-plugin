@@ -22,7 +22,7 @@ export interface ApiLoggerDeps {
   promptVersion?: string | null;
   /** Drive に JSON ファイルをアップロードして webViewLink を返す */
   executedBy?: string | null;
-  onResponse?: (response: ChatResponse) => void;
+  onResponse?: (response: ChatResponse, startedAt: string) => void;
   uploadJson: (params: {
     filename: string;
     content: string;
@@ -73,7 +73,7 @@ export function withLogging(
     try {
       const result = await call((sent) => { metadata.current = sent; });
       response = result;
-      try { deps.onResponse?.(result); } catch { console.warn('LLM の費用通知に失敗しました'); }
+      try { deps.onResponse?.(result, startedAt); } catch { console.warn('LLM の費用通知に失敗しました'); }
       return result;
     } catch (err) {
       errorMessage = formatError(err);

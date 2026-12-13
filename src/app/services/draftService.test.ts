@@ -825,3 +825,14 @@ test.each(['gemini', 'openrouter'] as const)('従来プロバイダの生成呼�
     seedContext: { titles: [], samples: [], meshSummary: { seedCount: 0, concepts: [], checkTags: [] } } }, deps);
   expect(purposes).toEqual(['draft_block', 'suggest_mesh', 'expand_freeword', 'draft_block', 'suggest_mesh', 'expand_freeword']);
 });
+
+test('下書きは親の使用日を引き継がず生成に使った期間を記録する', async () => {
+  const { store, deps, fetchMock } = setupDeps();
+  store.setState((s) => ({ ...s, currentFormulaVersionId: 'old', currentFormulaModel: 'old',
+    currentFormulaAiFirstUsedOn: '2026-01-01', currentFormulaAiLastUsedOn: '2026-01-02' }));
+  deps.llmFactory.usedOn = () => ({ first: '2026-12-10', last: '2026-12-13' });
+  await generateDraft(deps);
+  const append = fetchMock.mock.calls.find(([url]) => url.includes('FormulaVersions') && url.includes(':append'))!;
+  expect(JSON.parse(append[1].body).values[0].slice(-3)).toEqual(['gemini-test', '2026-12-10', '2026-12-13']);
+  expect(store.getState()).toMatchObject({ currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-13' });
+});

@@ -1,3 +1,4 @@
+import type { AiUsage } from '@/domain/aiUsage';
 import type { ProjectStoreDeps } from '@/features/project';
 import type { OptimizationTrial, PreviousOptimizationRejection } from '@/features/formula/skills/optimizeQuery';
 import type { PubmedFormula } from '@/lib/search-formula-md';
@@ -116,6 +117,7 @@ export interface QueryOptimizationCompletion {
 }
 
 export interface QueryOptimizationCheckpoint {
+  aiUsage?: AiUsage;
   blockDiagnosis?: QueryOptimizationResult['blockDiagnosis'];
   projectId: string;
   runId: string;
@@ -147,6 +149,7 @@ export interface CompletedQueryOptimization extends QueryOptimizationCheckpoint 
 }
 
 interface SaveCheckpointOptions {
+  aiUsage?: AiUsage;
   blockDiagnosis?: QueryOptimizationResult['blockDiagnosis'];
   projectId: string;
   runId: string;
@@ -159,7 +162,7 @@ interface SaveCheckpointOptions {
 
 /** 最新キーに要約を残す。測定全体やシード書誌・ツリーは保存しない。 */
 export async function saveQueryOptimizationCheckpoint(
-  { projectId, runId, maxHits, trials, resume, now = nowIso, completion, blockDiagnosis }: SaveCheckpointOptions,
+  { projectId, runId, maxHits, trials, resume, now = nowIso, completion, blockDiagnosis, aiUsage }: SaveCheckpointOptions,
   deps: ProjectStoreDeps
 ): Promise<QueryOptimizationCheckpoint> {
   return serializeCheckpointUpdate(async () => {
@@ -170,6 +173,7 @@ export async function saveQueryOptimizationCheckpoint(
         ...(previous.runId === runId && previous.heldRejections ? { heldRejections: previous.heldRejections } : {}),
       } : {}),
       projectId, runId, maxHits, savedAt: now(),
+      ...(aiUsage ? { aiUsage } : {}),
       ...(blockDiagnosis ? { blockDiagnosis: JSON.parse(JSON.stringify(blockDiagnosis)) as NonNullable<QueryOptimizationResult['blockDiagnosis']> } : {}),
       resume: JSON.parse(JSON.stringify(resume)) as OptimizationResumeData,
       ...(completion ? { completion: {

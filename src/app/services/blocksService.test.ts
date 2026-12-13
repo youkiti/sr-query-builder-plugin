@@ -154,6 +154,7 @@ describe('approveBlocks', () => {
       ...s,
       currentFormulaVersionId: 'F-9',
       currentFormulaMarkdown: '# 旧検索式',
+      currentFormulaModelsUsed: 'old', currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-13',
       currentFormulaCreatedBy: 'ai_draft',
       validationResult: {
         formulaVersionId: 'F-9',
@@ -176,6 +177,9 @@ describe('approveBlocks', () => {
     expect(state.currentFormulaVersionId).toBeNull();
     expect(state.currentFormulaMarkdown).toBeNull();
     expect(state.currentFormulaCreatedBy).toBeNull();
+    expect(state.currentFormulaModelsUsed).toBeNull();
+    expect(state.currentFormulaAiFirstUsedOn).toBeNull();
+    expect(state.currentFormulaAiLastUsedOn).toBeNull();
     expect(state.validationResult).toBeNull();
     expect(state.missedAnalysis).toBeNull();
   });

@@ -186,6 +186,7 @@ export async function generateDraft(deps: DraftServiceDeps, options: DraftGenera
   const createdAt = (deps.now ?? nowIso)();
   // 生成に実際に使ったモデル ID を版に記録する（export 画面の Methods 文案用）
   const model = deps.llmFactory.model;
+  const dates = deps.llmFactory.usedOn?.();
   await appendFormulaVersion(
     project.spreadsheetId,
     {
@@ -208,6 +209,8 @@ export async function generateDraft(deps: DraftServiceDeps, options: DraftGenera
       ].filter(Boolean).join('／').slice(0, generated.agentNote ? 500 : undefined) || null,
       model,
       modelsUsed: model,
+      aiFirstUsedOn: dates?.first ?? null,
+      aiLastUsedOn: dates?.last ?? null,
       appVersion: getExtensionVersion(),
       savedBy: deps.llmFactory.executedBy ?? null,
     },
@@ -220,6 +223,8 @@ export async function generateDraft(deps: DraftServiceDeps, options: DraftGenera
     currentFormulaMarkdown: generated.markdown,
     currentFormulaModel: model,
     currentFormulaModelsUsed: model,
+    currentFormulaAiFirstUsedOn: dates?.first ?? null,
+    currentFormulaAiLastUsedOn: dates?.last ?? null,
     currentFormulaAppVersion: getExtensionVersion(),
     currentFormulaCreatedBy: 'ai_draft',
   }));

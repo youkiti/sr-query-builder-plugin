@@ -71,6 +71,8 @@ export interface LlmFactoryDeps {
 export type LlmAttemptOptions = Pick<RetryOptions, 'beforeAttempt' | 'createSignal' | 'sleep'>;
 
 export interface LlmProviderFactory {
+  /** 応答を受け取った試行の開始日（UTC）。未応答なら null。 */
+  usedOn?: () => { first: string; last: string } | null;
   executedBy?: string | null;
   providerId?: LlmProviderId;
   /** 指定 purpose 用のロガー付きプロバイダを返す */
@@ -163,7 +165,9 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
   // withLogging を内側にして「再試行 1 回ごとに LLMApiLog へ 1 行」残す
   // （503 等の失敗試行も監査ログに見える状態を保つ）。
   // 期限の層はログより内側に置き、ログ保存の待ちを期限に含めない。
+  let dates: { first: string; last: string } | null = null;
   return {
+    usedOn: () => dates,
     model: selectedModel,
     executedBy,
     providerId,
@@ -172,7 +176,12 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
         withLogging(withSignalDeadline(baseProvider), purpose, {
           executedBy,
           promptVersion: getPromptVersion(purpose, providerId),
-          onResponse: (response) => {
+          onResponse: (response, startedAt) => {
+            const day = startedAt.slice(0, 10);
+            dates = {
+              first: dates && dates.first < day ? dates.first : day,
+              last: dates && dates.last > day ? dates.last : day,
+            };
             const cost = estimateCostUsd(selectedModel, response.tokensIn, response.tokensOut);
             if (cost !== null) deps.onCostAccumulate?.(cost);
           },

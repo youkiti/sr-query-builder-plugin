@@ -102,6 +102,8 @@ function toRow(v: FormulaVersionRow): (string | number | boolean | null)[] {
     saved_by: v.savedBy ?? null,
     app_version: v.appVersion ?? null,
     models_used: v.modelsUsed ?? null,
+    ai_first_used_on: v.aiFirstUsedOn ?? null,
+    ai_last_used_on: v.aiLastUsedOn ?? null,
   };
   return HEADER.map((key) => map[key] ?? null);
 }
@@ -133,5 +135,7 @@ function fromRow(row: readonly string[]): FormulaVersion {
     savedBy: cell('saved_by') || null,
     appVersion: cell('app_version') || null,
     modelsUsed: cell('models_used') || null,
+    aiFirstUsedOn: cell('ai_first_used_on') || null,
+    aiLastUsedOn: cell('ai_last_used_on') || null,
   };
 }

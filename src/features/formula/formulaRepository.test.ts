@@ -320,3 +320,21 @@ test.each(['GET', 'PUT'])('見出しの %s 失敗でも検索式の版を追記�
     expect(warn).toHaveBeenCalledTimes(1);
   } finally { warn.mockRestore(); }
 });
+
+test('モデル一覧までの見出しを補い、使用日を往復し、旧行と空セルは不明として読む', async () => {
+  const header = SHEET_HEADERS.FormulaVersions;
+  const d = deps({ values: [header.slice(0, -2)] });
+  const dates = { aiFirstUsedOn: '2026-12-10', aiLastUsedOn: '2026-12-13' };
+  await appendFormulaVersion('s', { ...fixture, model: 'a', modelsUsed: 'a;b', ...dates }, d);
+  const put = d.fetch.mock.calls.find(([, init]) => init.method === 'PUT')!;
+  expect(JSON.parse(put[1].body).values[0]).toEqual(header);
+  const append = d.fetch.mock.calls.find(([url]) => url.includes(':append'))!;
+  const row = JSON.parse(append[1].body).values[0] as string[];
+  expect(row.slice(-3)).toEqual(['a;b', '2026-12-10', '2026-12-13']);
+  await expect(getLatestFormulaVersion('s', deps({ values: [header, row] }))).resolves.toMatchObject(dates);
+  for (const old of [row.slice(0, -2), [...row.slice(0, -2), '', '']]) {
+    await expect(getLatestFormulaVersion('s', deps({ values: [header, old] }))).resolves.toMatchObject({
+      modelsUsed: 'a;b', aiFirstUsedOn: null, aiLastUsedOn: null,
+    });
+  }
+});
