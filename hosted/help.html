@@ -132,7 +132,7 @@
             <ul>
               <li><span class="ja" lang="ja">このツールが RAISE のどの推奨にどう対応しているか知りたい</span><span class="en" lang="en">I want to know how this tool addresses the RAISE recommendations.</span></li>
               <li><span class="ja" lang="ja">RAISE に沿って AI を使うために、自分が何をすればよいか知りたい</span><span class="en" lang="en">I want to know what I need to do to use AI in line with RAISE.</span></li>
-              <li><span class="ja" lang="ja">このツールがまだ満たしていない推奨を知りたい</span><span class="en" lang="en">I want to know which recommendations this tool does not yet meet.</span></li>
+              <li><span class="ja" lang="ja">第三者による検証のように、このツールがまだ満たしていない推奨を知りたい</span><span class="en" lang="en">I want to know which recommendations this tool does not yet meet, such as independent validation.</span></li>
             </ul>
           </div>
           <p>
@@ -234,12 +234,12 @@
             <li>
               <span class="ja" lang="ja"
                 ><strong>性能の変化の監視（RAISE 1 の 2.24）：</strong>「Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.」<br />
-                このツール：選べるモデルは ID を固定し、API が返したモデル名を呼び出しごとに記録します。成績を定期的に測り直す仕組みは<strong>未対応</strong>です。<br />
-                あなたがすること：シード論文の捕捉率で、自分のレビューでの式の働きを確かめてください。</span
+                このツール：選べるモデルは ID を固定し、API が返したモデル名を呼び出しごとに記録します。既定のモデル（Claude Opus 5.5 と Gemini 3.5 Flash Lite）は、3 か月ごとと、既定のモデルや式を作る手順を変えるリリースの前に、同じ 20 件のレビューで成績を測り直し、<a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">記録</a>に足します。この 20 件は開発中に繰り返し使ったレビューなので、記録は成績の変化に気づくためだけに使い、ほかのレビューでの成績の見積もりには使いません。既定以外のモデルは測り直しません。<br />
+                あなたがすること：測り直しで分かるのは、その 20 件での変化だけです。シード論文の捕捉率で、自分のレビューでの式の働きを確かめてください。</span
               ><span class="en" lang="en"
                 ><strong>Monitoring changes in performance (RAISE 1, 2.24):</strong> “Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.”<br />
-                This tool: The selectable models use fixed IDs, and the model name returned by the API is recorded with each call. Regular re-measurement of performance is <strong>not yet addressed</strong>.<br />
-                What you do: Check how the query performs in your review with the seed-paper capture rate.</span
+                This tool: The selectable models use fixed IDs, and the model name returned by the API is recorded with each call. The default models (Claude Opus 5.5 and Gemini 3.5 Flash Lite) are re-measured on the same 20 reviews every three months and before any release that changes a default model or the drafting procedure, and the results are added to the <a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">record</a>. These 20 reviews were used repeatedly during development, so the record serves only to detect changes, not to estimate performance on other reviews. Models other than the defaults are not re-measured.<br />
+                What you do: Re-measurement shows changes only on those 20 reviews. Check how the query performs in your review with the seed-paper capture rate.</span
               >
             </li>
             <li>

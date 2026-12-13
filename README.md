@@ -65,7 +65,7 @@ Haiku の推論の強さは、アプリでは medium で送ります。表は実
 - 既知の研究を拾えたことは、未知の適格研究を漏らさないことを保証しません。
 - 評価は開発者自身によるもので、第三者による独立した検証はまだありません。第三者による検証を歓迎します。下の実験の記録と集計の出力、このリポジトリのソース（MIT ライセンス）を使えます。結果や質問は [Issues](https://github.com/youkiti/sr-query-builder-plugin/issues) か、アプリの「?」メニューの「相談する」で知らせてください。
 
-条件・数え方・信頼区間・ほかの比較は、[実験の記録](experiments/protocol-to-formula-loop/log.md)（第 4〜6 ラウンドと「アプリの生成経路での確認」の 2 節）と [集計の出力](experiments/protocol-to-formula-loop/reports/) にあります。
+条件・数え方・信頼区間・ほかの比較は、[実験の記録](experiments/protocol-to-formula-loop/log.md)（第 4〜6 ラウンドと「アプリの生成経路での確認」の 2 節）と [集計の出力](experiments/protocol-to-formula-loop/reports/) にあります。既定の 2 モデルは 3 か月ごとに測り直し、[再測定の記録](experiments/protocol-to-formula-loop/remeasurements.md)に足します（[決まり](experiments/protocol-to-formula-loop/plan-remeasure.md)）。
 
 ## 開発する人向け
 

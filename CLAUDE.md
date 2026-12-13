@@ -128,6 +128,7 @@ npm run pack:release                     # 既存 dist-release/ だけをパッ�
 
 - API 提出は [tools/release/storeApi.mjs](tools/release/storeApi.mjs)、詳細は [tools/release/README.md](tools/release/README.md)。`-Submit` は版上げ前にストアの認証と提出可否を確認し、`-NoPush` / `-IncludeKeyPem` とは併用不可。upload / publish は自動再試行せず、結果不明は終了コード 3。jest は `tools/` を拾わないため `npm run test:tools` と CI の別ステップで検証する。
 - version は **`src/manifest.json` / `package.json` / `package-lock.json` の 3 箇所を揃える運用**。`release.ps1` が 3 箇所同時にバンプし、`pack.ps1` が不一致を検出して停止する
+- **既定モデル・手順書（`src/features/formula/agentDraft/procedure.ts`）・`promptVersions.ts` を変えるリリースの前に、`npm run p2f:remeasure` で成績を測り直す**（流し方と判定の規則は [plan-remeasure.md](experiments/protocol-to-formula-loop/plan-remeasure.md)。従量課金の API を使い、3 か月ごとの定時の測定と同じ条件・同じ本数で流す）
 - `key.pem`（リポジトリルート直下・gitignore 対象）は**初回ストアアップロードのときだけ** `-IncludeKeyPem` で zip に同梱する。以後の更新提出では同梱しない（Store がアイテムの拡張 ID を既に固定しているため）
 - `src/manifest.json` の `key` フィールドは常に保持する（dev の unpacked 読込で拡張 ID を固定するため）。production ビルド（`dist-release/`）からの除去は webpack.config.js の CopyPlugin transform が自動で行い、`pack.ps1` はその除去が起きたことを確認するだけで、削除そのものはしない
 - **CI チェックは 2026-08-09 から発火する**: `release.ps1` は `.github/workflows/` にファイルが 1 つでもあれば `gh run list` で `origin/master` の HEAD に対する run を見る。公開ページのデプロイ workflow（`deploy-pages.yml`）を追加したため、オートスキップ（`CI 未配置のためスキップ`）は終了した。実務上の挙動は次のとおり:
