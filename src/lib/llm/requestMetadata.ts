@@ -3,7 +3,7 @@ import type { RequestMetadata } from './LLMProvider';
 /** 本文から会話・道具・スキーマ本体を除き、送信設定だけを取り出す。 */
 export function requestMetadata(body: Record<string, unknown>): RequestMetadata {
   const settings = JSON.parse(JSON.stringify(body)) as Record<string, unknown>;
-  for (const key of ['input', 'instructions', 'messages', 'system', 'tools', 'contents', 'systemInstruction']) delete settings[key];
+  for (const key of ['input', 'messages', 'system', 'tools', 'contents', 'systemInstruction']) delete settings[key];
   const config = settings['generationConfig'] as Record<string, unknown> | undefined;
   const responseSchemaSent = config?.['responseSchema'];
   if (config) delete config['responseSchema'];

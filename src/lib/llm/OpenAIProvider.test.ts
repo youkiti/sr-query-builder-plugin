@@ -28,8 +28,8 @@ test('指示をまとめ、構造化出力と推論を指定し、送信設定�
   expect(JSON.stringify(body()).includes(apiKey)).toBe(false);
   const settings = { model, store: false, max_output_tokens: 16000, reasoning: { effort: 'medium' } };
   const format = { type: 'json_schema', name: 'response', strict: true };
-  expect(body()).toEqual({ ...settings, input: [user, { role: 'assistant', content: '回答' }],
-    instructions: '指示\n\n続き', text: { format: { ...format, schema } } });
+  expect(body()).toEqual({ ...settings, input: [{ role: 'developer', content: '指示\n\n続き' }, user,
+    { role: 'assistant', content: '回答' }], text: { format: { ...format, schema } } });
   expect(onRequestSent.mock.calls).toEqual([[{ generationSettingsSent: { ...settings, text: { format } } }]]);
   expect(reply).toMatchObject({ text: '前後', finishReason: 'completed', modelReported: 'reported',
     tokensIn: null, tokensOut: null, costUsd: null });
@@ -54,8 +54,8 @@ test('道具の結果の前に推論を含む応答全体を順番どおり戻�
   fetch.mockResolvedValueOnce(response({ output: [message('完了')], status: 'completed' }));
   const second = await provider.chatWithTools('指示', [user, { role: 'assistant', content: first.content },
     { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'c', content: '50' }] }], tools, { maxOutputTokens: 123 });
-  expect(body(1)).toEqual({ model, store: false, instructions: '指示', reasoning: { effort: 'medium' },
-    max_output_tokens: 123, input: [user, ...output, { type: 'function_call_output', call_id: 'c', output: '50' }],
+  expect(body(1)).toEqual({ model, store: false, parallel_tool_calls: false, reasoning: { effort: 'medium' },
+    max_output_tokens: 123, input: [{ role: 'developer', content: '指示' }, user, ...output, { type: 'function_call_output', call_id: 'c', output: '50' }],
     tools: [{ type: 'function', name: 'tool', description: '測定', parameters: schema, strict: false }] });
   expect(second).toMatchObject({ text: '完了', stopReason: 'completed', toolCalls: [] });
 });

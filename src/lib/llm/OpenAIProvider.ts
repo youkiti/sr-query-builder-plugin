@@ -35,6 +35,9 @@ function history({ role, content }: ToolChatMessage): Obj[] {
   });
 }
 
+/** 指示は入力の先頭に置く。GPT-6.2 以降は instructions を入力の後ろに足し、毎回キャッシュなしの単価で数えるため。 */
+const developer = (content: string): Obj => ({ role: 'developer', content });
+
 /** OpenAI Responses API への直接接続。履歴は保存せず、推論項目も次の入力へ戻す。 */
 export class OpenAIProvider implements LLMProvider {
   readonly providerId = 'openai' as const;
@@ -47,11 +50,13 @@ export class OpenAIProvider implements LLMProvider {
   async chat(messages: readonly ChatMessage[], options: ChatOptions = {}): Promise<ChatResponse> {
     const system = messages.filter((m) => m.role === 'system');
     const body: Obj = {
-      input: messages.filter((m) => m.role !== 'system').map(({ role, content }) => ({
-        role: role === 'model' ? 'assistant' : role, content,
-      })),
+      input: [
+        ...(system.length ? [developer(system.map((m) => m.content).join('\n\n'))] : []),
+        ...messages.filter((m) => m.role !== 'system').map(({ role, content }) => ({
+          role: role === 'model' ? 'assistant' : role, content,
+        })),
+      ],
     };
-    if (system.length) body.instructions = system.map((m) => m.content).join('\n\n');
     if (options.responseSchema) {
       body.text = { format: { type: 'json_schema', name: 'response', strict: true, schema: options.responseSchema } };
     } else if (options.responseFormat === 'json') {
@@ -63,7 +68,9 @@ export class OpenAIProvider implements LLMProvider {
   async chatWithTools(system: string, messages: readonly ToolChatMessage[], tools: readonly ToolDefinition[],
     options: ToolChatOptions = {}): Promise<ToolChatResponse> {
     const { reply, content, toolCalls } = await this.request({
-      instructions: system, input: messages.flatMap(history),
+      input: [developer(system), ...messages.flatMap(history)],
+      // 手順書の「関数は 1 回の応答で 1 つずつ」に合わせる。
+      parallel_tool_calls: false,
       tools: tools.map(({ name, description, inputSchema }) => ({
         type: 'function', name, description, parameters: inputSchema, strict: false,
       })),

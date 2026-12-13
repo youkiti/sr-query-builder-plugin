@@ -505,10 +505,12 @@ describe('設定画面の Anthropic 設定', () => {
       container.querySelector<HTMLButtonElement>('#settings-save')!.click();
       await flush();
       expect(store['apiKeys.anthropic']).toBe('updated-key');
-      container.querySelector<HTMLInputElement>('#settings-custom-model-id')!.value = 'claude-custom';
-      container.querySelector<HTMLButtonElement>('.settings__custom-model-form button')!.click();
-      await flush();
-      expect(container.querySelector('optgroup[label="Anthropic"] option[value="claude-custom"]')).not.toBeNull();
+      for (const [id, group] of [['claude-custom', 'Anthropic'], ['gpt-custom', 'OpenAI']] as const) {
+        container.querySelector<HTMLInputElement>('#settings-custom-model-id')!.value = id;
+        container.querySelector<HTMLButtonElement>('.settings__custom-model-form button')!.click();
+        await flush();
+        expect(container.querySelector(`optgroup[label="${group}"] option[value="${id}"]`)).not.toBeNull();
+      }
       createSettingsView(deps)(container, ctx);
       await flush();
       expect(container.querySelector<HTMLInputElement>('#settings-anthropic-key')!.value).toBe('updated-key');

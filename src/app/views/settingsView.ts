@@ -596,7 +596,7 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
       void (async () => {
         const id = customModelIdInput.value.trim();
         const label = customModelLabelInput.value.trim();
-        if (!id.includes('/') && !id.startsWith('claude-')) {
+        if (!id.includes('/') && !id.startsWith('claude-') && !id.startsWith('gpt-')) {
           status.textContent = t('settings.invalidId');
           return;
         }
