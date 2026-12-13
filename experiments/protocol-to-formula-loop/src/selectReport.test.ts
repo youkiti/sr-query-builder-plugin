@@ -1,12 +1,14 @@
 /** @jest-environment node */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConditions } from './conditions';
 import { runPath } from './runDir';
 import { createSelectLedger } from './selectLedger';
 import { decide, main } from './selectReport';
+import { hashInputs } from './selectRun';
 import { splitReviews } from './split';
+import { targetReviews } from './startRuns';
 import { fixture, record, review, writeJson, writeLines } from './testFixtures';
 
 const opus = { version: 'v1selopus', studyRecall: 0.8, failures: 3, medianHits: 100, confidenceInterval: null, costPerRun: 1, knownCostPerRun: 1 };
@@ -45,6 +47,17 @@ test('検証群全体で欠損と別日の採点を拒否し、そろえば集�
   const split = splitReviews(rows);
   const reviews = rows.filter((row) => split.get(row.pmcid) === 'validation');
   expect(reviews).toHaveLength(74);
+  const run = () => main(['--runs', root], runtime);
+  expect(run).toThrow('select-manifest.json');
+  for (const { pmcid } of reviews) {
+    mkdirSync(join(root, pmcid));
+    writeFileSync(join(root, pmcid, 'protocol.md'), '合成プロトコル');
+  }
+  const targets = targetReviews({ root, version: opus.version, subset: 'validation', openTestSet: false, runsPerReview: 3 }, runtime);
+  const inputs = hashInputs(targets.reverse(), runtime);
+  expect(inputs).toMatch(/^[a-f0-9]{64}$/);
+  expect(hashInputs(targets.map((row) => ({ ...row, excludedStudies: row.excludedStudies + 1 })), runtime)).not.toBe(inputs);
+  writeJson(join(root, 'select-manifest.json'), { inputs });
   const ledger = createSelectLedger(root, 100);
   const first = reviews[0]!.pmcid;
   const score = { status: 'scored', failed: true, failure: 'no_submission', allCaptured: false, hits: 0,
@@ -57,14 +70,22 @@ test('検証群全体で欠損と別日の採点を拒否し、そろえば集�
       ledger.reserve(job, 0.01);
       if (version === opus.version && pmcid === first && runIndex === 1) continue;
       writeJson(join(dir, 'run.json'), { ...job, cutoffDate, conditions });
-      writeJson(join(dir, 'agent.json'), { status: 'no_submission', respondedModels: [conditions.model], extractionCalls: 1, generationCalls: 2,
+      const respondedProviders = conditions.provider ? ['Feather-less'] : undefined;
+      writeJson(join(dir, 'agent.json'), { status: 'no_submission', respondedModels: [conditions.model], respondedProviders, extractionCalls: 1, generationCalls: 2,
         promptTokens: 10, outputTokens: 2, startedAt: '2026-12-12T12:00:00Z', finishedAt: '2026-12-12T12:00:20Z' });
       writeJson(join(dir, 'score.json'), score);
     }
   }
-  const run = () => main(['--runs', root], runtime);
   const report = join(root, 'select-default-validation.json');
-  expect(run).toThrow('v1selopus 1 本');
+  const providers = [undefined, [], ['Featherless', '別の提供元']];
+  const agents = providers.map((respondedProviders, i) => {
+    const path = join(runPath(root, 'v1selq35', first, i + 1), 'agent.json');
+    const agent = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+    writeJson(path, { ...agent, respondedProviders });
+    return { path, agent };
+  });
+  expect(run).toThrow(/v1selopus 1 本.*v1selq35 3 本/);
+  for (const { path, agent } of agents) writeJson(path, agent);
   const dir = runPath(root, opus.version, first, 1);
   writeJson(join(dir, 'run.json'), { version: opus.version, pmcid: first, runIndex: 1,
     cutoffDate: reviews[0]!.cutoffDate, conditions: loadConditions(opus.version) });

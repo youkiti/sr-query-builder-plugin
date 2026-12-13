@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { config } from 'dotenv';
@@ -38,12 +39,23 @@ function parse(args: string[]) {
   return { root, versions, concurrency, runsPerReview: positive('--runs-per-review'), reviews: flags.has('--reviews') ? positive('--reviews') : undefined };
 }
 
-function manifest({ root, versions, runsPerReview }: ReturnType<typeof parse>, args: string[], runtime: Runtime) {
+const byPmcid = (a: { pmcid: string }, b: { pmcid: string }) => a.pmcid < b.pmcid ? -1 : a.pmcid > b.pmcid ? 1 : 0;
+
+export function hashInputs(reviews: ReturnType<typeof targetReviews>, runtime: RunRuntime) {
+  const hash = createHash('sha256');
+  for (const review of [...reviews].sort(byPmcid)) {
+    const protocol = readFileSync(join(runtime.casesDir ?? casesDir(), review.pmcid, 'protocol.md'));
+    hash.update(JSON.stringify(review)).update(`:${protocol.length}:`).update(protocol);
+  }
+  return hash.digest('hex');
+}
+
+function manifest({ root, versions, runsPerReview }: ReturnType<typeof parse>, args: string[], runtime: Runtime, inputs: string) {
   const git = runtime.git ?? gitCommand;
   if (git('status', '--porcelain')) throw new Error('作業ツリーに変更があります');
   const commit = git('rev-parse', 'HEAD'), at = runtime.now().toISOString();
   const experiment = 'experiments/protocol-to-formula-loop';
-  const hashes = { src: git('rev-parse', 'HEAD:src'), harness: git('rev-parse', `HEAD:${experiment}/harness`),
+  const hashes = { inputs, src: git('rev-parse', 'HEAD:src'), harness: git('rev-parse', `HEAD:${experiment}/harness`),
     appRun: git('rev-parse', `HEAD:${experiment}/src/appRun.ts`), meteredFetch: git('rev-parse', `HEAD:${experiment}/src/meteredFetch.ts`) };
   const start = { at, commit, args };
   const initial = { commit, startedAt: at, versions, runsPerReview, ...hashes, starts: [start] };
@@ -105,13 +117,13 @@ async function execute(args: string[], runtime: Runtime) {
       counts: { completed: 0, no_submission: 0, extraction_failed: 0, error: 0 } };
   });
   if (!runtime.env.NCBI_API_KEY?.trim()) throw new Error('NCBI_API_KEY が必要です');
-  const reviews = targetReviews({ root, version: versions[0]!, runsPerReview, subset: 'validation', openTestSet: false }, runtime)
-    .sort((a, b) => a.pmcid < b.pmcid ? -1 : a.pmcid > b.pmcid ? 1 : 0).slice(0, options.reviews);
+  const allReviews = targetReviews({ root, version: versions[0]!, runsPerReview, subset: 'validation', openTestSet: false }, runtime);
+  const reviews = allReviews.sort(byPmcid).slice(0, options.reviews);
   const jobs = Array.from({ length: runsPerReview }, (_, i) =>
     reviews.flatMap((review) => states.map((state) => ({ review, state, runIndex: i + 1 })))).flat();
   const toolRuntime = { ...runtime, rateLimiter: new TokenBucket({ ratePerSecond: ncbiRate(runtime.env), capacity: 1,
     now: () => runtime.now().getTime(), sleep: runtime.sleep }) };
-  manifest(options, args, runtime);
+  manifest(options, args, runtime, hashInputs(allReviews, runtime));
   const ledger = createSelectLedger(root, limit, runtime.now);
   const control: SelectRun = { ledger };
   const log = (line: string) => runtime.stdout(safeText(runtime, line) + '\n');

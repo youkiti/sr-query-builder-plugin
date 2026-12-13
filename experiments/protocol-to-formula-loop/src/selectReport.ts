@@ -1,16 +1,16 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { config } from 'dotenv';
 import type { Agent } from './appRun';
 import { comparePaired } from './compare';
 import { loadConditions } from './conditions';
-import { matchesModel } from './meteredFetch';
+import { matchesModel, matchesProvider } from './meteredFetch';
 import type { ScoredRun } from './metrics';
 import { readRun, runPath, writeJson } from './runDir';
 import { readSubmissionState, scoreMatchesSubmission, type StoredScore } from './scoreRuns';
-import { readSelectLedger } from './selectLedger';
-import { countBackups, finished } from './selectRun';
+import { budgetStopPath, readSelectLedger } from './selectLedger';
+import { countBackups, finished, hashInputs } from './selectRun';
 import { targetReviews, type RunRuntime } from './startRuns';
 import { defaultRuntime } from './tool';
 
@@ -39,6 +39,7 @@ export function decide<T extends Metrics>(results: T[]) {
 
 function collect(root: string, version: string, reviews: ReturnType<typeof targetReviews>, runtime: RunRuntime) {
   const conditions = loadConditions(version, runtime.harnessDir);
+  const { provider } = conditions;
   const agents: Agent[] = [], days = new Set<string>();
   let missing = 0;
   const perReview = reviews.map(({ pmcid, tier, cutoffDate }) => {
@@ -52,6 +53,8 @@ function collect(root: string, version: string, reviews: ReturnType<typeof targe
         if (run.version !== version || run.pmcid !== pmcid || run.runIndex !== runIndex || run.cutoffDate !== cutoffDate
           || !isDeepStrictEqual(run.conditions, conditions) || !finished(agent.status)
           || !Array.isArray(agent.respondedModels) || !agent.respondedModels.length || !agent.respondedModels.every((m) => matchesModel(conditions.model, m))
+          || (provider !== undefined && (!Array.isArray(agent.respondedProviders) || !agent.respondedProviders.length
+            || !agent.respondedProviders.every((p) => matchesProvider(provider, p))))
           || score.status !== 'scored' || !scoreMatchesSubmission(score, readSubmissionState(dir))
           || typeof score.measuredAt !== 'string' || typeof score.failed !== 'boolean' || typeof score.allCaptured !== 'boolean'
           || ![score.hits, score.studyRecall, score.missedStudies].every(Number.isFinite)) {
@@ -104,7 +107,12 @@ function summarize(root: string, data: ReturnType<typeof collect>, reference: Re
 export function main(args: string[], runtime: RunRuntime = defaultRuntime()): number {
   const root = args[1];
   if (args.length !== 2 || args[0] !== '--runs' || !root || root.startsWith('--')) throw new Error('--runs に実行の根が必要です');
+  if (existsSync(budgetStopPath(root))) throw new Error('費用の上限で止まったため判定しない');
+  const path = join(root, 'select-manifest.json');
+  if (!existsSync(path)) throw new Error('select-manifest.json がありません');
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as { inputs?: string };
   const reviews = targetReviews({ root, version: base, subset: 'validation', openTestSet: false, runsPerReview }, runtime);
+  if (manifest.inputs !== hashInputs(reviews, runtime)) throw new Error('inputs が最初の実行と異なります');
   if (reviews.length !== reviewCount) throw new Error(`検証群が 74 件ではありません（${reviews.length} 件）`);
   const data = versions.map((version) => collect(root, version, reviews, runtime));
   const days = new Set(data.flatMap((row) => [...row.days]));

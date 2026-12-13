@@ -78,7 +78,7 @@
 ## 疎通と本番
 
 - 疎通: 検証群のうち PMCID の順で最初の 3 件を、4 モデルで 1 本ずつ（12 本）。応答したモデル、提供元、道具の呼び出し、費用の記録を確かめる。
-- **生成の条件を変えずに済めば、この 12 本を本番の 1 本目に数える。** 生成に効く修正をしたときは、4 モデルとも捨てて流し直し、捨てた本数と費用を書く。捨てた費用も 140 ドルに入れる。
+- **生成の条件を変えずに済めば、この 12 本を本番の 1 本目に数える。** 生成に効く修正をしたときは、4 モデルとも捨てて流し直し、捨てた本数と費用を書く。捨てた費用も 140 ドルに入れる。捨てるときは、版のフォルダと `select-manifest.json` を `<根>/discarded-<時刻>/` に移し、費用の台帳は根に残して続きを書く。
 - 疎通のあとで採点はしない。採点は 888 本がそろってから、同じ日（UTC）に行う。
 - 疎通の費用から見積もった合計が 140 ドルを超えるときは、本番を流す前に依頼者に聞く。
 
@@ -93,7 +93,10 @@
 生成は、コミット済みで変更の無い作業ツリーから行う。途中で止まったら、同じコマンドをもう一度流す（済んだ分は飛ばす）。アプリのコードと版の条件が最初の生成のときから変わっていれば、続きからは流せない。
 
 ```bash
-flock -n <根>/.lock npm run p2f:select -- --runs <根> --versions v1selopus,v1selast,v1selsol,v1selq35 --runs-per-review 3 --concurrency 12 [--reviews 3]
+# 疎通（12 本）
+flock -n <根>/.lock npm run p2f:select -- --runs <根> --versions v1selopus,v1selast,v1selsol,v1selq35 --runs-per-review 1 --reviews 3 --concurrency 12
+# 本番（疎通の 12 本は 1 本目として飛ばす）
+flock -n <根>/.lock npm run p2f:select -- --runs <根> --versions v1selopus,v1selast,v1selsol,v1selq35 --runs-per-review 3 --concurrency 12
 npm run p2f:score -- --runs <根> --version <版> --subset validation --runs-per-review 3
 npm run p2f:compare -- --runs <根> --base v1selopus --candidate <版> --subset validation --runs-per-review 3
 npm run p2f:select-report -- --runs <根>

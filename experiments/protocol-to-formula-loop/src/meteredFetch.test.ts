@@ -2,7 +2,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { meteredFetch } from './meteredFetch';
+import { meteredFetch, ResponseMismatch } from './meteredFetch';
 import { FatalRunError } from './openrouterAppProvider';
 import { createSelectLedger, readSelectLedger, type Charge } from './selectLedger';
 
@@ -31,16 +31,18 @@ test('要求はそのまま送り、Anthropic の読み出しと二種類の書�
   expect(response.headers.has('content-encoding')).toBe(false);
   expect(s.rows()[0]).toMatchObject({ cost: 188 / 1e6, promptTokens: 37, completionTokens: 5, reasoningTokens: 2, cacheWriteTokens: 7 });
   expect(s.rows()[0]!.listCost).toBeCloseTo(248 / 1e6, 12);
-  expect(s.rows()[0]!.reserve).toBe((Buffer.byteLength(init.body) / 2 * 5 + 2000) / 1e6);
+  expect(s.rows()[0]!.reserve).toBe(((Buffer.byteLength(init.body) + 4096) * 5 + 2000) / 1e6);
 });
 
 test('OpenAI の日付付き応答でキャッシュを差し引き、長い要求の予約に高い単価を使う', async () => {
   const s = setup(astra, async () => json({ model: astra + '-2026-12-13', usage: { input_tokens: 100, output_tokens: 10,
     input_tokens_details: { cached_tokens: 20, cache_write_tokens: 5 }, output_tokens_details: { reasoning_tokens: 3 } } }));
-  const body = JSON.stringify({ text: 'a'.repeat(545000), max_output_tokens: 20 });
+  const body = JSON.stringify({ max_output_tokens: 20 }).padEnd(272_000 - 4096);
   await s.request(url, { body });
+  await s.request(url, { body: body + ' ' });
   expect(s.rows()[0]!.cost).toBeCloseTo(1058 / 1e6, 12);
-  expect(s.rows()[0]).toMatchObject({ cachedTokens: 20, cacheWriteTokens: 5, reasoningTokens: 3, reserve: (body.length / 2 * 20 + 1200) / 1e6 });
+  expect(s.rows()[0]).toMatchObject({ cachedTokens: 20, cacheWriteTokens: 5, reasoningTokens: 3, reserve: (272_000 * 10 + 20 * 40) / 1e6 });
+  expect(s.rows()[1]!.reserve).toBe((272_001 * 20 + 20 * 60) / 1e6);
 });
 
 test('OpenRouter の上流の費用を足す', async () => {
@@ -59,6 +61,17 @@ test.each([[astra, astra + '-mini', ''], [opus, opus + '-2026', ''], [qwen, qwen
     expect(s.data()).not.toContain('FAKE_SECRET');
     expect(s.rows()[0]!.unknown).toBe(false);
   });
+
+test.each([
+  { model: opus, raw: { content: [{}] } },
+  { model: astra, raw: { model: 1, output: [{}] } },
+  { model: qwen, raw: { model: qwen, choices: [{}] } },
+])('中身がある応答でモデルか提供元が欠ければ終了行を残して停止する: $model', async ({ model, raw }) => {
+  const s = setup(model, async () => json({ ...raw, usage: { input_tokens: 1, output_tokens: 1, cost: 0.01 } }));
+  await expect(s.request(url, init)).rejects.toThrow(ResponseMismatch);
+  expect(s.data()).toContain('"type":"end"');
+  expect(s.rows()[0]!.unknown).toBe(false);
+});
 
 test('HTTP エラーの応答をそのまま返し費用を解放する', async () => {
   const response = new Response('', { status: 429 });
@@ -87,7 +100,9 @@ test('本文の受信失敗は費用不明の 502 にする', async () => {
   expect(s.rows()[0]!.unknown).toBe(true);
 });
 
-test.each(['{', '{}', '{"model":"別名","status":"failed"}'])('利用量のない本文も接続側に返す: %s', async (body) => {
+test.each([
+  '{', '{}', '{"output":[]}', '{"error":{},"output":[{}]}', '{"model":"別名","status":"failed","output":[{}]}',
+])('利用量のない本文も接続側に返す: %s', async (body) => {
   const s = setup(astra, async () => new Response(body));
   expect(await (await s.request(url, init)).text()).toBe(body);
   expect(s.charges[0]).toMatchObject({ outcome: 'invalid', cost: null });

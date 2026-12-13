@@ -100,6 +100,8 @@ export async function runAgent(dir: string, runtime: RunRuntime, router?: Router
             model: run.conditions.model, effort: 'medium', fetch: runtime.fetchImpl });
     const retried = withRetry(original, {
       createSignal: () => AbortSignal.timeout(300_000), sleep: runtime.sleep, maxAttempts: 6,
+      ...(select ? { isRetryable: (error: unknown) => error instanceof LlmProviderError && error.status !== null
+        && (error.status === 429 || (error.status >= 500 && error.status <= 599)) } : {}),
     });
     const counted = async <T extends ChatResponse>(call: () => Promise<T>): Promise<T> => {
       if (extracting) agent.extractionCalls++; else agent.generationCalls++;

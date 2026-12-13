@@ -2,9 +2,11 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { main as appMain } from './appRun';
 import { loadConditions } from './conditions';
 import { runPath } from './runDir';
 import { readSelectLedger } from './selectLedger';
+import { main as report } from './selectReport';
 import { main } from './selectRun';
 import { splitReviews } from './split';
 import type { RunRuntime } from './startRuns';
@@ -122,11 +124,28 @@ test.each([401, 402, 403])('HTTP %i で後続の版も止める', async (status)
   expect(existsSync(s.dir(opus))).toBe(false);
 });
 
+test('524 の送信は select では初回込みで 6 回、app-anthropic では 1 回に限る', async () => {
+  const s = setup();
+  s.failures.set(loadConditions(opus).model, 524);
+  expect(await s.run()).toBe(1);
+  expect(s.fetchImpl).toHaveBeenCalledTimes(6);
+  const app = setup(['v1app']);
+  app.failures.set(loadConditions('v1app').model, 524);
+  const rows = Array.from({ length: 16 }, (_, i) => review(16 - i));
+  const development = rows.find((row) => splitReviews(rows).get(row.pmcid) === 'development');
+  writeJson(join(app.runtime.casesDir!, 'subsets.json'), { fixed: [development!.pmcid] });
+  expect(await appMain(['--runs', app.root, '--version', 'v1app', '--subset', 'fixed', '--runs-per-review', '1'], app.runtime)).toBe(1);
+  expect(app.fetchImpl).toHaveBeenCalledTimes(1);
+});
+
 test('費用上限なら通信せず終了コード 5 を返す', async () => {
   const s = setup();
   s.runtime.env.P2F_COST_LIMIT_USD = '0.001';
   expect(await s.run()).toBe(5);
   expect(s.fetchImpl).not.toHaveBeenCalled();
+  s.runtime.env.P2F_COST_LIMIT_USD = '10';
+  expect(await s.run()).toBe(0);
+  expect(() => report(['--runs', s.root], s.runtime)).toThrow('費用の上限で止まったため判定しない');
 });
 
 test('道具を使わないモデルや作業ツリーの変更は実行フォルダ作成前に拒否する', async () => {
@@ -148,6 +167,18 @@ test('開始時から src が変われば通信前に止める', async () => {
   s.git.mockImplementation((cmd, arg) => cmd === 'status' ? '' : arg === 'HEAD:src' ? '変更' : arg);
   await expect(s.run()).rejects.toThrow('src');
   expect(s.fetchImpl).not.toHaveBeenCalled();
+});
+
+test('--reviews の範囲外のプロトコルが 1 字変わっても通信と判定の前に止める', async () => {
+  const s = setup();
+  s.failures.set(loadConditions(opus).model, 400);
+  expect(await s.run()).toBe(1);
+  s.failures.clear();
+  s.fetchImpl.mockClear();
+  writeFileSync(join(s.runtime.casesDir!, s.ids[1]!, 'protocol.md'), '合成プロトコル改');
+  await expect(s.run()).rejects.toThrow('inputs');
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  expect(() => report(['--runs', s.root], s.runtime)).toThrow('inputs');
 });
 
 test('提出後でも別モデルの応答は作り直しの対象に残す', async () => {

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, truncateSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FatalRunError, type Attempt } from './openrouterAppProvider';
 
@@ -9,6 +9,8 @@ interface Start extends Job { type: 'start'; id: string; at: string; reserve: nu
 interface End extends Charge { type: 'end'; id: string; at: string }
 const amount = (value: number) => Number.isFinite(value) && value >= 0;
 const ledgerPath = (root: string) => join(root, 'select-ledger.jsonl');
+
+export const budgetStopPath = (root: string) => join(root, 'select-budget-stop.json');
 
 function load(path: string, repair: boolean) {
   const starts = new Map<string, Start>(), ends = new Map<string, End>();
@@ -77,6 +79,14 @@ export function createSelectLedger(root: string, limit: number, now = () => new 
       if (!amount(reserve)) throw new FatalRunError('予約額が不正です');
       if (total + reserve > limit) {
         limitReached = true;
+        try {
+          writeFileSync(budgetStopPath(root), JSON.stringify({ at: now().toISOString(), limit, total }) + '\n', { flag: 'wx' });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+            failed = true;
+            throw new FatalRunError('費用台帳に記録できません');
+          }
+        }
         throw new FatalRunError('費用の上限を超えるため送信できません');
       }
       const id = randomUUID();

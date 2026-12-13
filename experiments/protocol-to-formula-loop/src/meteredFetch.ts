@@ -19,10 +19,14 @@ export function matchesModel(model: string, reported: unknown): boolean {
     && reported.startsWith(model + '-') && /^\d/.test(reported.slice(model.length + 1))));
 }
 
+export function matchesProvider(provider: string, reported: unknown): boolean {
+  return typeof reported === 'string' && normalize(reported) === normalize(provider.split('/')[0]!);
+}
+
 function reservation(model: string, body: unknown) {
   if (typeof body !== 'string') throw new FatalRunError('要求本文を計測できません');
   const data = fields(JSON.parse(body));
-  const input = Buffer.byteLength(body) / 2;
+  const input = Buffer.byteLength(body) + 4096;
   const output = tokens(data.max_tokens ?? data.max_output_tokens) ?? 16000;
   const price = MODEL_PRICING[model];
   // Anthropic のキャッシュの単価は Opus 5.5 の分しか持っていない。
@@ -110,8 +114,11 @@ export function meteredFetch(options: Options): typeof fetch {
       charge.provider = typeof raw.provider === 'string' ? redact(raw.provider, secrets) : id === 'openrouter' ? null : id;
       if (object(raw.usage)) measure(model, raw.usage, charge);
       if (raw.error == null && raw.status !== 'failed') {
-        if (typeof raw.model === 'string' && !matchesModel(model, raw.model)) throw new ResponseMismatch('応答したモデルが指定と異なります');
-        if (id === 'openrouter' && typeof raw.provider === 'string' && normalize(raw.provider) !== normalize(provider!.split('/')[0]!)) {
+        const hasContent = [raw.content, raw.output, raw.choices].some((value) => Array.isArray(value) && value.length > 0);
+        if ((hasContent || typeof raw.model === 'string') && !matchesModel(model, raw.model)) {
+          throw new ResponseMismatch('応答したモデルが指定と異なります');
+        }
+        if (id === 'openrouter' && (hasContent || typeof raw.provider === 'string') && !matchesProvider(provider!, raw.provider)) {
           throw new ResponseMismatch('応答した提供元が指定と異なります');
         }
       }

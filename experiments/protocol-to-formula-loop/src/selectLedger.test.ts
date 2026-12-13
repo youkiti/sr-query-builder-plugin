@@ -22,9 +22,14 @@ test('待機中と強制終了の予約を含め、上限超過なら追記し�
   const before = readFileSync(path, 'utf8');
   expect(() => ledger.reserve(job, 0.1)).toThrow(FatalRunError);
   expect(readFileSync(path, 'utf8')).toBe(before);
+  const stop = join(root, 'select-budget-stop.json');
+  const saved = readFileSync(stop, 'utf8');
+  expect(JSON.parse(saved)).toEqual({ at: expect.any(String), limit: 1, total: 1 });
   finish(end);
   const resumed = createSelectLedger(root, 1);
   expect(resumed.total).toBeCloseTo(0.6);
+  expect(() => resumed.reserve(job, 0.5)).toThrow(FatalRunError);
+  expect(readFileSync(stop, 'utf8')).toBe(saved);
   expect(resumed.unknownCostCalls).toBe(1);
   expect(readSelectLedger(root)).toMatchObject([{ ...job, unknown: true, cost: 0.5 }, { ...job, unknown: false, cost: 0.1, promptTokens: 10 }]);
 });
