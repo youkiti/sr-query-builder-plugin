@@ -6,7 +6,7 @@ import { loadConditions } from './conditions';
 import { applyEvaluable } from './evaluable';
 import { scoreSubmission } from './metrics';
 import { caseSetSha256, decide, main, parseOptions, type Runtime, type Settings } from './remeasure';
-import { createRun, runPath } from './runDir';
+import { createRun, readRun, runPath } from './runDir';
 import { main as scoreRuns, readSubmissionState } from './scoreRuns';
 import { splitReviews } from './split';
 import { fixture, pmids, record, review, writeJson, writeLines } from './testFixtures';
@@ -33,7 +33,7 @@ function setup(below = false) {
   const protocolPath = join(cases, pmcid, 'protocol.md');
   writeFileSync(protocolPath, '合成の手順');
   const settings = JSON.parse(text(join(__dirname, '../remeasure.json'))) as Settings;
-  Object.assign(settings, { reviews: 1, runsPerReview: 2, maxAttemptsPerTarget: 2, bootstrap: { seed: 7, resamples: 100 },
+  Object.assign(settings, { ruleConfirmedOn: id, reviews: 1, runsPerReview: 2, maxAttemptsPerTarget: 2, bootstrap: { seed: 7, resamples: 100 },
     caseSetSha256: caseSetSha256([applyEvaluable(selected, record(selected))], cases) });
   const now = () => new Date('2028-02-29T10:00:00Z');
   function submitted(path: string) {
@@ -43,11 +43,15 @@ function setup(below = false) {
     writeJson(join(path, 'score.json'), { ...scoreSubmission(selected.studies, pmids, outcome), outcome,
       measuredAt: now().toISOString(), submission: readSubmissionState(path).fingerprint, submitAttempts: 1 });
   }
-  const baseline = (version: string) => runPath(join(root, 'baseline'), version, pmcid, 1);
+  const baselineRoot = join(root, 'baseline');
+  const baseline = (version: string, i = 1) => runPath(baselineRoot, version, pmcid, i);
   for (const t of settings.targets) {
-    writeJson(join(harness, t.version, 'conditions.json'), loadConditions(t.version));
+    const conditions = loadConditions(t.version);
+    writeJson(join(harness, t.version, 'conditions.json'), conditions);
     Object.assign(t.baseline, { studyRecall: 1, allCapturedRate: 1, missedStudies: 0 });
-    for (const i of [1, 2]) submitted(runPath(join(root, 'baseline'), t.version, pmcid, i));
+    for (const runIndex of [1, 2]) {
+      submitted(createRun({ root: baselineRoot, version: t.version, pmcid, cutoffDate, runIndex, protocolPath, conditions, now }));
+    }
   }
   const runs = join(dir, 'runs');
   const run = (version: string, i = 1) => runPath(runs, version, pmcid, i);
@@ -124,8 +128,81 @@ test.each(['未設定', '手順の変更', '基準値の差', '捕捉の差', '�
     if (reason === '既定モデルの差') expect(f.stderr).toHaveBeenCalledWith(expect.stringContaining('既定モデルが変わっている'));
   });
 
+test('規則の確認待ちでは出力先を作らず、確認日だけを変えれば同じ対象集合で生成できる', async () => {
+  const f = setup();
+  f.settings.ruleConfirmedOn = null;
+  expect(await f.start()).toBe(2);
+  expect(f.stderr).toHaveBeenCalledWith(expect.stringContaining('判定の規則が確認待ち'));
+  expect(existsSync(f.dir)).toBe(false);
+  expect(f.generate).not.toHaveBeenCalled();
+  f.settings.ruleConfirmedOn = id;
+  expect(await f.start()).toBe(0);
+});
+
+test.each(['2027-02-29', '2028-2-29', ''])('規則の確認日が不正なら出力しない（%s）', async (date) => {
+  const f = setup();
+  f.settings.ruleConfirmedOn = date;
+  expect(await f.start()).toBe(2);
+  expect(existsSync(f.dir)).toBe(false);
+  expect(f.generate).not.toHaveBeenCalled();
+});
+
+test.each([{ commit: null, dirty: false }, { commit: 'abcdef12345', dirty: true }, { commit: 'abcdef12345', dirty: null }])(
+  'コミットや変更の有無を確認できないか変更があれば新規も再開も生成しない（%j）', async (revision) => {
+    const f = setup();
+    const clean = f.runtime.revision;
+    f.runtime.revision = revision;
+    expect(await f.start()).toBe(2);
+    expect(existsSync(f.dir)).toBe(false);
+    expect(f.generate).not.toHaveBeenCalled();
+    f.runtime.revision = clean;
+    f.generate.mockRejectedValueOnce(new Error('中断'));
+    expect(await f.start()).toBe(1);
+    const manifest = join(f.dir, 'manifest.json');
+    const previous = text(manifest);
+    f.generate.mockClear();
+    f.runtime.revision = revision;
+    expect(await f.start('--allow-extra-attempts', '1')).toBe(2);
+    expect(text(manifest)).toBe(previous);
+    expect(f.generate).not.toHaveBeenCalled();
+  });
+
+test.each(['version', 'pmcid', 'runIndex', 'cutoffDate', 'model', 'runner', '欠落'])(
+  '基準の実行記録が合わなければレビューの ID を出さず版を示す（%s）', async (field) => {
+    const f = setup();
+    const version = f.settings.targets[1]!.version;
+    const path = join(f.baseline(version, 2), 'run.json');
+    const run = readRun(f.baseline(version, 2));
+    switch (field) {
+      case 'version': run.version = run.conditions.version = 'other'; break;
+      case 'pmcid': run.pmcid = 'PMC9999999'; break;
+      case 'runIndex': run.runIndex = 1; break;
+      case 'cutoffDate': run.cutoffDate = '2021-01-01'; break;
+      case 'model': run.conditions.model = 'other-model'; break;
+      case 'runner': run.conditions.runner = 'app-anthropic'; break;
+    }
+    if (field === '欠落') rmSync(path);
+    else writeJson(path, run);
+    expect(await f.start()).toBe(2);
+    expect(f.generate).not.toHaveBeenCalled();
+    const message = f.stderr.mock.calls.flat().join('');
+    expect(message).toContain(version);
+    expect(message).not.toMatch(/PMC\d+/);
+  });
+
+test('基準の条件のうちモデルと実行役以外の差は許す', async () => {
+  const f = setup();
+  const path = join(f.baseline('v1app'), 'run.json');
+  const run = readRun(f.baseline('v1app'));
+  run.conditions.generationSettings = '測定時の説明';
+  writeJson(path, run);
+  expect(await f.start('--check-only')).toBe(0);
+});
+
 test('検査だけならキーも出力先も不要で基準の区間を示す', async () => {
   const f = setup();
+  f.settings.ruleConfirmedOn = null;
+  f.runtime.revision = { commit: null, dirty: null };
   f.runtime.env = { COCHRANE_BENCH_DIR: f.runtime.env.COCHRANE_BENCH_DIR };
   expect(await f.start('--check-only')).toBe(0);
   expect(f.stdout).toHaveBeenCalledWith(expect.stringContaining('95% 信頼区間 1〜1'));
@@ -133,21 +210,36 @@ test('検査だけならキーも出力先も不要で基準の区間を示す',
   expect(existsSync(f.dir)).toBe(false);
 });
 
-test('応答前の失敗とその退避先を枠に含めず、生成と採点を別々に再試行する', async () => {
-  const f = setup();
-  f.generate.mockImplementationOnce(async () => {
-    writeJson(join(f.run('v1app'), 'agent.json'), { status: 'error', promptTokens: 0, outputTokens: 0 });
-    return 1;
+test.each(['TypeError: fetch failed', 'Gemini API failed: HTTP 429', 'Anthropic API failed: HTTP 503'])(
+  '接続・HTTP の失敗と退避先を枠に含めず生成と採点を別々に再試行する（%s）', async (note) => {
+    const f = setup();
+    f.generate.mockImplementationOnce(async () => {
+      writeJson(join(f.run('v1app'), 'agent.json'), { status: 'error', promptTokens: 0, outputTokens: 0, note });
+      return 1;
+    });
+    f.score.mockResolvedValueOnce(1).mockResolvedValueOnce(1);
+    expect(await f.start()).toBe(0);
+    expect(f.sleep.mock.calls).toEqual([[60000], [60000], [300000]]);
+    expect(f.generate).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(text(f.result)).targets[0]).toMatchObject({ attempts: 2, started: 3, promptTokens: 18,
+      outputTokens: 6, respondedModels: ['合成モデル'], baselineInterval: [1, 1], confidenceInterval: [0, 0] });
+    expect(existsSync(join(f.dir, 'issue-body.md'))).toBe(false);
+    expect(existsSync(join(f.dir, 'issue-title.txt'))).toBe(false);
   });
-  f.score.mockResolvedValueOnce(1).mockResolvedValueOnce(1);
-  expect(await f.start()).toBe(0);
-  expect(f.sleep.mock.calls).toEqual([[60000], [60000], [300000]]);
-  expect(f.generate).toHaveBeenCalledTimes(3);
-  expect(JSON.parse(text(f.result)).targets[0]).toMatchObject({ attempts: 2, started: 3, promptTokens: 18,
-    outputTokens: 6, respondedModels: ['合成モデル'], baselineInterval: [1, 1], confidenceInterval: [0, 0] });
-  expect(existsSync(join(f.dir, 'issue-body.md'))).toBe(false);
-  expect(existsSync(join(f.dir, 'issue-title.txt'))).toBe(false);
-});
+
+test.each(['TimeoutError: The operation was aborted due to timeout', 'TIMEOUT', 'AbortError: The operation was aborted', undefined, 42])(
+  'トークンがゼロでも時間切れ・中断・理由不明の失敗は枠に含める（%p）', async (note) => {
+    const f = setup();
+    f.generate.mockImplementationOnce(async () => {
+      writeJson(join(f.run('v1app'), 'agent.json'), { status: 'error', promptTokens: 0, outputTokens: 0, note });
+      return 1;
+    });
+    expect(await f.start()).toBe(4);
+    expect(f.generate).toHaveBeenCalledTimes(2);
+    expect(f.sleep).not.toHaveBeenCalled();
+    expect(await f.start('--allow-extra-attempts', '1')).toBe(0);
+    expect(JSON.parse(text(f.result)).targets[0].attempts).toBe(3);
+  });
 
 test.each(['応答あり', '記録なし', '破損', '退避直後'])('上限を超える生成は初回も再開時も呼び直さない（%s）', async (kind) => {
   const f = setup();
@@ -201,6 +293,7 @@ test('完了後は別のコミットでも記録と低下時の文面を復元�
   }
   rmSync(body); rmSync(f.report); rmSync(f.table);
   f.runtime.revision = { commit: '別の版', dirty: true };
+  f.settings.ruleConfirmedOn = null;
   f.runtime.env = {};
   // 測り終えた後に設定が進んでも、測定時の規則のまま記録だけを足す。
   f.settings.rule = 'baseline_interval';

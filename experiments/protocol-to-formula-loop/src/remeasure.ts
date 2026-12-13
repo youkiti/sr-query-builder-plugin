@@ -8,11 +8,11 @@ import { resolveEffectiveModel } from '../../../src/lib/llm/modelRegistry';
 import { redact } from '../../query-optimization-bench/ncbiEval';
 import { main as appRun } from './appRun';
 import { bootstrap, comparePaired, mulberry32 } from './compare';
-import { loadConditions } from './conditions';
+import { loadConditions, type Conditions } from './conditions';
 import type { EvaluableReview } from './evaluable';
 import { aggregateVersion, scoreSubmission, type ReviewRuns, type SubmissionOutcome } from './metrics';
 import { ncbiRate } from './ncbi';
-import { runPath } from './runDir';
+import { readRun, runPath } from './runDir';
 import { main as scoreRuns, readSubmissionState, scoreMatchesSubmission, type StoredScore } from './scoreRuns';
 import { targetReviews, type RunRuntime } from './startRuns';
 import { defaultRuntime } from './tool';
@@ -33,7 +33,7 @@ interface Target {
 }
 export interface Settings {
   subset: 'fixed'; reviews: number; runsPerReview: number; maxAttemptsPerTarget: number;
-  bootstrap: { resamples: number; seed: number }; caseSetSha256: string; rule: Rule; targets: Target[];
+  bootstrap: { resamples: number; seed: number }; caseSetSha256: string; rule: Rule; ruleConfirmedOn: string | null; targets: Target[];
 }
 interface Revision { commit: string | null; dirty: boolean | null }
 export interface Runtime extends RunRuntime {
@@ -86,6 +86,9 @@ type Options = ReturnType<typeof parseOptions>;
 
 function settingsFor(runtime: Runtime): Settings {
   const s = runtime.settings ?? read<Settings>(join(experiment, 'remeasure.json'));
+  if (s.ruleConfirmedOn !== null && (typeof s.ruleConfirmedOn !== 'string' || !validDate(s.ruleConfirmedOn))) {
+    throw new Error('判定の規則の確認日が不正です');
+  }
   if (s.subset !== 'fixed' || !Object.keys(rules).includes(s.rule)
     || ![s.reviews, s.runsPerReview, s.maxAttemptsPerTarget, s.bootstrap.resamples].every((n) => Number.isSafeInteger(n) && n > 0)
     || !Number.isSafeInteger(s.bootstrap.seed) || s.reviews * s.runsPerReview > s.maxAttemptsPerTarget || s.maxAttemptsPerTarget > 60
@@ -120,11 +123,18 @@ function fixedReviews(s: Settings, runtime: Runtime) {
   return reviews;
 }
 
-function loadScores(root: string, version: string, reviews: EvaluableReview[], count: number) {
+function loadScores(root: string, version: string, reviews: EvaluableReview[], count: number, baseline?: Conditions) {
   const dates: string[] = [];
   const rows: ReviewRuns[] = reviews.map((review) => {
     const runs = Array.from({ length: count }, (_, i) => {
       const dir = runPath(root, version, review.pmcid, i + 1);
+      if (baseline) {
+        const error = new Error(`${version} の基準の実行記録が不正です`);
+        let run: ReturnType<typeof readRun>;
+        try { run = readRun(dir); } catch { throw error; }
+        if (run.version !== version || run.pmcid !== review.pmcid || run.runIndex !== i + 1 || run.cutoffDate !== review.cutoffDate
+          || run.conditions.model !== baseline.model || run.conditions.runner !== baseline.runner) throw error;
+      }
       const saved = read<StoredScore & { outcome: SubmissionOutcome }>(join(dir, 'score.json'));
       const state = readSubmissionState(dir);
       const { outcome } = saved;
@@ -152,11 +162,12 @@ function preflight(options: Options, s: Settings, runtime: Runtime) {
   const reviews = fixedReviews(s, runtime);
   const targets = s.targets.map((target) => {
     const { version, defaultFor, baseline } = target;
-    const { model, runner } = loadConditions(version, runtime.harnessDir);
+    const conditions = loadConditions(version, runtime.harnessDir);
+    const { model, runner } = conditions;
     if (runner !== `app-${defaultFor}` || resolveEffectiveModel(null, { [defaultFor]: '有効' }) !== model) {
       throw new Error('既定モデルが変わっている。新しい版の harness と基準の測定が要る');
     }
-    const base = loadScores(join(options.data, 'baseline'), version, reviews, s.runsPerReview);
+    const base = loadScores(join(options.data, 'baseline'), version, reviews, s.runsPerReview, conditions);
     for (const key of ['studyRecall', 'allCapturedRate', 'missedStudies'] as const) {
       if (Math.abs(base.summary[key]! - baseline[key]) > 1e-9) throw new Error(`${version} の基準値が一致しません（${key}）`);
     }
@@ -172,7 +183,7 @@ function preflight(options: Options, s: Settings, runtime: Runtime) {
   return targets;
 }
 
-interface Agent { status: string; promptTokens: number; outputTokens: number; respondedModels?: string[] }
+interface Agent { status: string; promptTokens: number; outputTokens: number; respondedModels?: string[]; note?: unknown }
 function inventory(root: string, version: string, reviews: EvaluableReview[], count: number, runtime: Runtime) {
   const pending = new Set(reviews.flatMap(({ pmcid }) =>
     Array.from({ length: count }, (_, i) => runPath(root, version, pmcid, i + 1))));
@@ -189,7 +200,9 @@ function inventory(root: string, version: string, reviews: EvaluableReview[], co
       started++;
       let agent: Agent | null;
       try { agent = read<Agent>(join(dir, 'agent.json')); } catch { agent = null; }
-      if (agent?.status !== 'error' || agent.promptTokens !== 0 || agent.outputTokens !== 0) attempts++;
+      // 時間切れ・中断や理由の欠落時は、提供元で生成済みの可能性がある。
+      if (agent?.status !== 'error' || agent.promptTokens !== 0 || agent.outputTokens !== 0
+        || typeof agent.note !== 'string' || /timeout|abort/i.test(agent.note)) attempts++;
       if (!agent) continue;
       if (['completed', 'no_submission', 'extraction_failed'].includes(agent.status)) pending.delete(dir);
       if (Number.isSafeInteger(agent.promptTokens)) promptTokens += agent.promptTokens;
@@ -340,7 +353,7 @@ async function withMeasurementLock(dir: string, action: () => Promise<number>): 
   } finally { unlinkSync(path); }
 }
 
-async function execute(options: Options, runtime: Runtime, s: Settings, current: Revision): Promise<number> {
+async function execute(options: Options, runtime: Runtime, s: Settings, current: Revision | null): Promise<number> {
   const { dir, id, trigger } = options;
   const repo = runtime.experimentDir ?? experiment;
   const manifestPath = join(dir, 'manifest.json'), resultPath = join(dir, 'result.json');
@@ -359,6 +372,7 @@ async function execute(options: Options, runtime: Runtime, s: Settings, current:
     runtime.stdout(`全体の判定 ${decisions[result.overall]}\n`);
     return publish(repo, dir, result);
   }
+  if (!current) throw new Error('復元する測定結果がありません');
   if (previous && (previous.appVersion !== appVersion || !isDeepStrictEqual(previous.settings, s))) {
     throw new Error('前回の測定条件と一致しません');
   }
@@ -368,8 +382,7 @@ async function execute(options: Options, runtime: Runtime, s: Settings, current:
   const targets = preflight(options, s, runtime);
   // 追加枠は今回指定された分だけ許可し、記録には再開を通じた最大の指定値を残す。
   const allowExtraAttempts = Math.max(previous?.allowExtraAttempts ?? 0, options.allowExtraAttempts);
-  const manifest: Manifest = { id, trigger, settings: s, appVersion, ...current, allowExtraAttempts,
-    dirty: previous?.dirty === true ? true : current.dirty };
+  const manifest: Manifest = { id, trigger, settings: s, appVersion, ...current, allowExtraAttempts };
   atomic(manifestPath, json(manifest));
   const completed: Measurement[] = [];
   let failure = 0;
@@ -398,7 +411,14 @@ export async function main(args: string[], runtime: Runtime = defaultRuntime()):
     const settings = settingsFor(runtime);
     const run = { ...runtime, casesDir: join(options.data, 'cases'), reportsDir: join(options.dir, 'reports') };
     if (options.checkOnly) { preflight(options, settings, run); return 0; }
+    if (existsSync(join(options.dir, 'result.json'))) {
+      return await withMeasurementLock(options.dir, () => execute(options, run, settings, null));
+    }
+    if (settings.ruleConfirmedOn === null) throw new Error('判定の規則が確認待ちです');
     const revisionInfo = runtime.revision ?? revision();
+    if (revisionInfo.commit === null || revisionInfo.dirty !== false) {
+      throw new Error('生成にはコミットが特定でき、未コミットの変更がない作業ツリーが必要です');
+    }
     return await withMeasurementLock(options.dir, () => execute(options, run, settings, revisionInfo));
   } catch (error) {
     runtime.stderr(safe(runtime, error) + '\n');
