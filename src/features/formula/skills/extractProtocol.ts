@@ -74,7 +74,7 @@ export const EXTRACT_PROTOCOL_USER_PROMPT_TEMPLATE = `
 `.trim();
 
 interface RawExtracted {
-  suggested_filter_ids?: string[];
+  suggested_filter_ids?: string[] | string;
   framework_type?: string;
   research_question?: string;
   inclusion_criteria?: string;
@@ -165,7 +165,8 @@ export async function extractProtocol(
   const raw = parseSkillJson<RawExtracted>(response.text, SKILL_NAME);
   const draft = validateAndNormalize(raw, response.text);
   if (agent) {
-    draft.suggestedFilterIds = [...new Set((raw.suggested_filter_ids ?? []).filter((id) => FILTER_IDS.includes(id)))];
+    // スキーマを強制しない提供元では、1 件のときに配列でなく文字列で返ることがある。
+    draft.suggestedFilterIds = [...new Set([raw.suggested_filter_ids ?? []].flat().filter((id) => FILTER_IDS.includes(id)))];
   }
   return draft;
 }

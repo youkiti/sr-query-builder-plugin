@@ -97,7 +97,7 @@ function readCalls(message: Obj, messages: Obj[]) {
     try { input = JSON.parse(args); } catch { input = null; }
     if (!object(input)) { input = {}; args = '{}'; }
     toolCalls.push({ id, name, input });
-    return { ...call, id, function: { ...fn, name, arguments: args } };
+    return { ...call, id, type: 'function', function: { ...fn, name, arguments: args } };
   });
   return { message: { ...message, tool_calls: calls }, toolCalls };
 }
@@ -204,9 +204,8 @@ export class OpenRouterProvider implements LLMProvider {
       // 報告されたモデル名や提供元を含め、ログと次の会話に残る文字列からキーを除く。
       if (object(raw) && this.apiKey) {
         const encoded = JSON.stringify(raw);
-        if (encoded.includes(JSON.stringify(this.apiKey).slice(1, -1))) {
-          raw = JSON.parse(encoded, (_key, value: unknown) => typeof value === 'string' ? this.redact(value) : value);
-        }
+        const key = JSON.stringify(this.apiKey).slice(1, -1);
+        if (encoded.includes(key)) raw = JSON.parse(encoded.split(key).join('[REDACTED]'));
       }
     } catch (error) {
       if (signal?.aborted) throw error;

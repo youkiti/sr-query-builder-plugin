@@ -273,7 +273,7 @@ test('補う ID は過去と後続の ID を避け、壊れた引数は履歴で
   const second = await provider.chatWithTools('', [{ role: 'assistant', content: first.content }], []);
   expect(second.toolCalls[0]?.id).toBe('call_3');
   expect(JSON.parse(fetch.mock.calls[1]![1].body).messages[1].tool_calls).toEqual(
-    ['call_2', 'call_1'].map((id) => ({ id, function: { name: 'tool', arguments: '{}' } })));
+    ['call_2', 'call_1'].map((id) => ({ id, type: 'function', function: { name: 'tool', arguments: '{}' } })));
 });
 
 test.each([
@@ -321,7 +321,7 @@ test.each([
 test('HTTP 200 でもエラーとログ用の応答にキーを残さない', async () => {
   const fetch = jest.fn()
     .mockResolvedValueOnce(jsonResponse({ error: { code: 429, message: configured.apiKey } }))
-    .mockResolvedValueOnce(jsonResponse({ ...chatCompletion('完了'), provider: configured.apiKey }));
+    .mockResolvedValueOnce(jsonResponse({ ...chatCompletion('完了'), provider: configured.apiKey, [configured.apiKey]: 1 }));
   const provider = new OpenRouterProvider({ ...configured, fetch });
   const error = await provider.chat([]).catch((e: unknown) => e);
   expect(error instanceof LlmProviderError && error.responseBody.includes('[REDACTED]')).toBe(true);

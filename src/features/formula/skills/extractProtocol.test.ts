@@ -189,3 +189,11 @@ test('Qwen4 の抽出要求は Anthropic と同じで、ほかの OpenRouter は
   expect(chat.mock.calls[1]).toEqual(chat.mock.calls[0]);
   expect(chat.mock.calls[2]).toEqual(chat.mock.calls[3]);
 });
+
+test.each([['RCTfilter', ['RCTfilter']], ['unknown', []], [null, []]])(
+  '提案フィルタが配列でなく %s で返っても抽出を続ける', async (value, expected) => {
+    const chat = jest.fn().mockResolvedValue({ text: JSON.stringify({ blocks: [{}], suggested_filter_ids: value }) });
+    const result = await extractProtocol('本文', { providerId: 'openrouter', model: 'qwen/qwen4-35b-a3b', chat });
+    expect(result.suggestedFilterIds).toEqual(expected);
+  }
+);
