@@ -1,3 +1,4 @@
+import { usesAgentDraft } from '@/lib/llm/modelRegistry';
 import { formulaAiUsage, mergeAiUsage } from '@/domain/aiUsage';
 import { getUiLanguage, localizeDom, onUiLanguageChange, t, translate } from '@/lib/i18n';
 import { appendOptimizationLog, type OptimizationLogEvent } from '@/features/optimization/optimizationLogRepository';
@@ -1376,9 +1377,9 @@ export async function runOptimizeQuery(
         seedContext: { titles: seeds.flatMap((seed) => seed.title ? [seed.title] : []).slice(0, 30),
           samples: [], meshSummary: { seedCount: 0, concepts: [], checkTags: [] } },
       }, { llmFactory: factory, onProgress: () => check(),
-        // 件数の測定は、モデルが道具を呼ぶ経路（Anthropic）だけに渡す。従来の経路に渡すと、
+        // 件数の測定は、モデルが道具を呼ぶ経路だけに渡す。従来の経路に渡すと、
         // ブロックごとの件数の前倒し計測が始まり、自動調整の通信が増える。
-        ...(factory.providerId === 'anthropic' ? {
+        ...(usesAgentDraft(factory.providerId, factory.model) ? {
           countBlockHits: async (expression: string) => (await esearch(expression, { ...eutils, strictCounts: true }, { retmax: 0 })).count,
         } : {}),
         fetchMeshTreeNumbers: (descriptors) => fetchMeshTreeNumbers(descriptors, eutils),
@@ -2036,9 +2037,9 @@ async function runGenerateDraft(
     onBlockCounted,
     fetchMeshTreeNumbers: (descriptors) => fetchMeshTreeNumbers(descriptors, eutils),
     resolveMeshDescriptors: (descriptors) => resolveMeshDescriptors(descriptors, eutils),
-    // 概念ブロックは葉式なのでそのまま esearch count に投げられる
+    // 道具を使う経路では件数の取得失敗を 0 件として扱わない。
     countBlockHits: async (expression) =>
-      (await esearch(expression, factory.providerId === 'anthropic' ? { ...eutils, strictCounts: true } : eutils, { retmax: 0 })).count,
+      (await esearch(expression, usesAgentDraft(factory.providerId, factory.model) ? { ...eutils, strictCounts: true } : eutils, { retmax: 0 })).count,
   }, { targetHits });
 }
 

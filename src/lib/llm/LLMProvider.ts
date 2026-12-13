@@ -51,6 +51,8 @@ export interface ChatResponse {
   tokensOut: number | null;
   /** プロバイダ生レスポンス（apiLogger が Drive へそのまま保存する） */
   raw: unknown;
+  /** 提供元が応答で報告した費用（USD） */
+  costUsd?: number | null;
   modelReported?: string | null;
   providerReported?: string | null;
   finishReason?: string | null;

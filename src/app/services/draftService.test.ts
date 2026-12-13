@@ -711,7 +711,7 @@ test.each([true, false])('括弧補完を記録し保存する（複数語: %s�
   else expect(note).not.toContain('括弧で囲みました');
 });
 
-describe('Anthropic の道具による生成', () => {
+describe('道具による生成', () => {
   const content = '## PubMed/MEDLINE\n\n```\n#1 disease[tiab]\n#2 treatment[tiab]\n```';
   const reply = (name?: string, input: unknown = {}, text = '') => ({
     text, content: [], tokensIn: null, tokensOut: null, raw: {}, stopReason: null,
@@ -733,6 +733,18 @@ describe('Anthropic の道具による生成', () => {
       seedContext: { titles: ['使わないシード'], samples: [], meshSummary: { seedCount: 0, concepts: [], checkTags: [] } }, targetHits: 12345 };
     return { ...base, deps, input, chatWithTools, chat, forPurpose };
   }
+
+  test('OpenRouter の Qwen4 は道具で初期式を作る', async () => {
+    const s = setup();
+    const model = 'qwen/qwen4-35b-a3b';
+    const providerId = 'openrouter' as const;
+    const forPurpose = jest.fn(() => ({ providerId, model, chat: s.chat, chatWithTools: s.chatWithTools }));
+    const result = await generateDraftFormula(s.input, { ...s.deps, llmFactory: { providerId, model, forPurpose } });
+    expect(forPurpose.mock.calls).toEqual([['draft_agent']]);
+    expect(s.chatWithTools).toHaveBeenCalledTimes(3);
+    expect(s.chat).not.toHaveBeenCalled();
+    expect(result.markdown).toContain('disease[tiab]');
+  });
 
   test('承認済みフィルタ・正規化した結合式を足し、道具ごとに通知する', async () => {
     const s = setup([reply('write_formula', { content }), ...['check', 'count', 'mesh', 'submit'].map((command) =>
@@ -835,4 +847,14 @@ test('下書きは親の使用日を引き継がず生成に使った期間を�
   const append = fetchMock.mock.calls.find(([url]) => url.includes('FormulaVersions') && url.includes(':append'))!;
   expect(JSON.parse(append[1].body).values[0].slice(-3)).toEqual(['gemini-test', '2026-12-10', '2026-12-13']);
   expect(store.getState()).toMatchObject({ currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-13' });
+});
+
+test('OpenRouter の別モデルは従来のブロック生成から始める', async () => {
+  const { deps, purposes, store } = setupDeps();
+  deps.llmFactory.providerId = 'openrouter';
+  deps.llmFactory.model = 'qwen/qwen3-235b-a22b-2507';
+  const state = store.getState();
+  await generateDraftFormula({ protocol: state.protocolDraft!, blocks: state.blocksDraft!,
+    seedContext: { titles: [], samples: [], meshSummary: { seedCount: 0, concepts: [], checkTags: [] } } }, deps);
+  expect(purposes[0]).toBe('draft_block');
 });

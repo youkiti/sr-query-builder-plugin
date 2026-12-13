@@ -58,3 +58,9 @@ test('purpose ごとのプロンプト雛形の変更時は版を上げること
     throw new Error('プロンプト雛形が変わりました。版を上げること。対応する固定 SHA-256 も更新してください。\n' + JSON.stringify(actual, null, 2));
   }
 });
+
+test('抽出の版は指示の種類に合わせる', () => {
+  expect(getPromptVersion('extract_protocol', 'openrouter', 'qwen/qwen4-35b-a3b')).toBe('1.0.0+anthropic');
+  expect(getPromptVersion('extract_protocol', 'openrouter', 'qwen/qwen4-35b-a3b:tee')).toBe('1.0.0+standard');
+  expect(getPromptVersion('draft_agent', 'openrouter', 'qwen/qwen4-35b-a3b')).toBe('1.0.0');
+});

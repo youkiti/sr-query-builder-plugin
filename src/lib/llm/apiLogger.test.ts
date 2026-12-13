@@ -272,3 +272,10 @@ test('成功通知にログと同じ試行開始時刻を渡す', async () => {
   await withLogging(makeProvider(async () => response), 'draft_block', { ...deps, onResponse }).chat([]);
   expect(onResponse).toHaveBeenCalledWith(response, recorded.entries[0]!.timestamp);
 });
+
+test.each([0.5, 0, null])('ログの費用は報告額 %s が無いときだけ概算する', async (costUsd) => {
+  const { deps, recorded } = makeDeps();
+  const provider = makeProvider(async () => ({ text: '', raw: {}, tokensIn: 1_000_000, tokensOut: 0, costUsd }));
+  await withLogging(provider, 'draft_block', deps).chat([]);
+  expect(recorded.entries[0]?.costEstimateUsd).toBe(costUsd ?? 1.25);
+});

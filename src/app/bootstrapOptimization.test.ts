@@ -316,16 +316,24 @@ test('シードなし・式なしは保存なし生成を経て実行する', as
   expect(fixture.store.getState().currentFormulaMarkdown).toBeNull();
 });
 
-test.each(['anthropic', 'gemini', 'openrouter'] as const)(
-  '初期式生成の件数測定は Anthropic だけに渡し、件数欠落を失敗にする: %s', async (providerId) => {
+const countCases = [
+  { providerId: 'anthropic', model: 'fake', strict: true },
+  { providerId: 'gemini', model: 'fake', strict: false },
+  { providerId: 'openrouter', model: 'fake', strict: false },
+  { providerId: 'openrouter', model: 'qwen/qwen4-35b-a3b', strict: true },
+  { providerId: 'openrouter', model: 'deepseek/deepseek-v4-flash', strict: false },
+] as const;
+
+test.each(countCases)(
+  '初期式生成の件数測定は道具を使う経路だけに渡し、件数欠落を失敗にする: $providerId $model', async ({ providerId, model, strict }) => {
     const f = setup();
     f.store.setState((s) => ({ ...s, currentFormulaMarkdown: null }));
-    f.buildFactory.mockResolvedValue({ providerId, model: 'fake', forPurpose: jest.fn() });
+    f.buildFactory.mockResolvedValue({ providerId, model, forPurpose: jest.fn() });
     const generate = jest.spyOn(draft, 'generateDraftFormula').mockRejectedValue(new Error('生成をここで停止'));
     await f.invoke();
     expect(generate).toHaveBeenCalledTimes(1);
     const count = generate.mock.calls[0]![1].countBlockHits;
-    if (providerId !== 'anthropic') {
+    if (!strict) {
       expect(count).toBeUndefined();
       return;
     }
@@ -337,10 +345,10 @@ test.each(['anthropic', 'gemini', 'openrouter'] as const)(
   }
 );
 
-test.each(['anthropic', 'gemini', 'openrouter'] as const)(
-  'draft の件数測定は Anthropic だけ件数欠落を失敗にする: %s', async (providerId) => {
+test.each(countCases)(
+  'draft の件数測定は道具を使う経路だけ件数欠落を失敗にする: $providerId $model', async ({ providerId, model, strict }) => {
     const f = setup();
-    f.buildFactory.mockResolvedValue({ providerId, model: 'fake', forPurpose: jest.fn() });
+    f.buildFactory.mockResolvedValue({ providerId, model, forPurpose: jest.fn() });
     const generate = jest.spyOn(draft, 'generateDraft').mockRejectedValue(new Error('生成をここで停止'));
     const doc = document.implementation.createHTMLDocument('生成');
     doc.body.innerHTML = '<section id="app-content"></section>';
@@ -356,7 +364,7 @@ test.each(['anthropic', 'gemini', 'openrouter'] as const)(
     jest.mocked(f.runtime.google.fetch).mockResolvedValue({ ok: true, status: 200,
       json: async () => ({ esearchresult: {} }),
     } as Response);
-    if (providerId === 'anthropic') {
+    if (strict) {
       await expect(deps.countBlockHits!('a[tiab]')).rejects.toThrow('esearch の件数が欠落しているか、不正な値です');
     } else {
       await expect(deps.countBlockHits!('a[tiab]')).resolves.toBe(0);

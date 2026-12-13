@@ -78,3 +78,11 @@ test.each([undefined, 'anthropic'] as const)('Anthropic の解決と effort の�
   await result.chat([]);
   expect(JSON.parse(fetch.mock.calls[0][1].body).output_config).toEqual({ effort: 'max' });
 });
+
+test.each(['qwen/qwen4-35b-a3b', 'qwen/qwen4-35b-a3b:tee'])('許可モデルだけ提供元と推論を指定する %s', async (model) => {
+  const fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: {} }] }) });
+  await createProvider({ model, apiKey: 'fake', fetch }).chat([]);
+  const body = JSON.parse(fetch.mock.calls[0]![1].body);
+  if (model.endsWith(':tee')) expect(body).toEqual({ model, messages: [] });
+  else expect(body).toMatchObject({ provider: { only: ['featherless/bf16'] }, reasoning: { effort: 'medium' } });
+});

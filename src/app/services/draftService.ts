@@ -1,3 +1,4 @@
+import { usesAgentDraft } from '@/lib/llm/modelRegistry';
 import { getExtensionVersion } from '@/utils/extensionVersion';
 import type { AppStore, ProtocolDraft, BlocksDraft } from '../store';
 import type { MeshResolution } from '@/lib/ncbi/mesh';
@@ -238,7 +239,7 @@ export async function generateDraftFormula(
   input: DraftGenerationInput,
   deps: DraftGenerationDeps
 ): Promise<DraftGeneration> {
-  if (deps.llmFactory.providerId === 'anthropic') return generateAgentDraftFormula(input, deps);
+  if (usesAgentDraft(deps.llmFactory.providerId, deps.llmFactory.model)) return generateAgentDraftFormula(input, deps);
   const { protocol, blocks, seedContext } = input;
   if (blocks.blocks.length === 0) {
     throw new Error('blocksDraft が未設定です。ブロック承認を先に行ってください');
@@ -404,7 +405,7 @@ export async function generateDraftFormula(
   };
 }
 
-/** Anthropic の初期式生成では seedContext と targetHits を使わず、承認済みの構造から作る。 */
+/** 道具を使う初期式生成では seedContext と targetHits を使わず、承認済みの構造から作る。 */
 async function generateAgentDraftFormula(input: DraftGenerationInput, deps: DraftGenerationDeps): Promise<DraftGeneration> {
   const { protocol, blocks } = input;
   const blockCount = blocks.blocks.length;

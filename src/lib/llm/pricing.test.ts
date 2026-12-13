@@ -1,4 +1,4 @@
-import { estimateCostUsd, MODEL_PRICING } from './pricing';
+import { estimateCostUsd, responseCostUsd, MODEL_PRICING } from './pricing';
 
 describe('estimateCostUsd', () => {
   test('Haiku の長いプロンプトは入力・出力とも段階単価を使う', () => {
@@ -59,4 +59,11 @@ test.each([
   ['claude-opus-5-5', 24], ['claude-sonnet-5-5', 12], ['claude-haiku-5-5', 0.6],
 ] as const)('Anthropic の単価: %s', (model, cost) => {
   expect(estimateCostUsd(model, 1000, 1000)).toBeCloseTo(cost / 1000);
+});
+
+test('報告額が 0 でも優先し、不明なら Featherless の単価で概算する', () => {
+  const usage = { tokensIn: 1_000_000, tokensOut: 500_000 };
+  for (const costUsd of [0, 0.1, null, undefined]) {
+    expect(responseCostUsd('qwen/qwen4-35b-a3b', { ...usage, costUsd })).toBeCloseTo(costUsd ?? 0.24);
+  }
 });

@@ -145,7 +145,7 @@ describe('extractProtocol', () => {
   });
 });
 
-test('Anthropic 専用の指示と strict スキーマで抽出し、不明 ID と重複を除く', async () => {
+test('道具を使う経路の指示と strict スキーマで抽出し、不明 ID と重複を除く', async () => {
   const chat = jest.fn().mockResolvedValue({ text: JSON.stringify({ blocks: [{ block_label: 'P', description: '対象' }], suggested_filter_ids: ['RCTfilter', 'unknown', 'RCTfilter', 'SRfilter'] }) });
   const result = await extractProtocol('本文', { providerId: 'anthropic', model: 'fake', chat });
   expect(result.suggestedFilterIds).toEqual(['RCTfilter', 'SRfilter']);
@@ -159,7 +159,7 @@ test('Anthropic 専用の指示と strict スキーマで抽出し、不明 ID �
   expect(options.responseSchema.required).toContain('suggested_filter_ids');
 });
 
-test('Gemini と OpenRouter の要求は同一で、提案フィールドを足さない', async () => {
+test('Gemini と許可リスト外の OpenRouter の要求は同一で、提案フィールドを足さない', async () => {
   const requests: unknown[] = [];
   for (const providerId of ['gemini', 'openrouter'] as const) {
     const chat = jest.fn().mockResolvedValue({ text: JSON.stringify({ blocks: [{}], suggested_filter_ids: ['RCTfilter'] }) });
@@ -178,4 +178,14 @@ test('Anthropic の空本文は呼び出しも提案フィールドも無い', a
   const chat = jest.fn();
   expect(await extractProtocol('', { providerId: 'anthropic', model: 'fake', chat })).not.toHaveProperty('suggestedFilterIds');
   expect(chat).not.toHaveBeenCalled();
+});
+
+test('Qwen4 の抽出要求は Anthropic と同じで、ほかの OpenRouter は標準のまま', async () => {
+  const chat = jest.fn().mockResolvedValue({ text: JSON.stringify({ blocks: [{}] }) });
+  await extractProtocol('本文', { providerId: 'anthropic', model: 'claude-foo', chat });
+  await extractProtocol('本文', { providerId: 'openrouter', model: 'qwen/qwen4-35b-a3b', chat });
+  await extractProtocol('本文', { providerId: 'openrouter', model: 'deepseek/deepseek-v4-flash', chat });
+  await extractProtocol('本文', { providerId: 'gemini', model: 'gemini-3.6-flash', chat });
+  expect(chat.mock.calls[1]).toEqual(chat.mock.calls[0]);
+  expect(chat.mock.calls[2]).toEqual(chat.mock.calls[3]);
 });

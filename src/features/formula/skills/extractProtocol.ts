@@ -1,3 +1,4 @@
+import { usesAgentDraft } from '@/lib/llm/modelRegistry';
 import type { JsonSchema, LLMProvider } from '@/lib/llm';
 import { parseSkillJson, SkillResponseError } from './parseSkillJson';
 import { renderPromptTemplate } from './renderPromptTemplate';
@@ -150,7 +151,7 @@ export async function extractProtocol(
   }
   // renderPromptTemplate を使う理由は improveBlock.ts と同じ（issue #92 C-1。
   // ユーザーが貼り付けたプロトコル本文に $ 系の特殊パターンが含まれてもテンプレートが壊れない）。
-  const agent = provider.providerId === 'anthropic';
+  const agent = usesAgentDraft(provider.providerId, provider.model);
   const userPrompt = renderPromptTemplate(agent ? EXTRACT_PROTOCOL_AGENT_USER_PROMPT_TEMPLATE : EXTRACT_PROTOCOL_USER_PROMPT_TEMPLATE, {
     PROTOCOL: protocolText,
   });
