@@ -56,8 +56,7 @@ function collect(root: string, version: string, ids: string[], runs: number) {
     completed: count('completed'), noSubmission: count('no_submission'), extractionFailed: count('extraction_failed'),
     medianCalls: median(agents.map((a) => a.extractionCalls + a.generationCalls)),
     promptTokens: sum((a) => a.promptTokens), outputTokens: sum((a) => a.outputTokens),
-    reasoningTokens: sum((a) => a.reasoningTokens ?? 0), cost: sum((a) => a.cost ?? 0),
-    unknownCostCalls: sum((a) => a.unknownCostCalls ?? 0),
+    reasoningTokens: sum((a) => a.reasoningTokens ?? 0),
     medianMinutes: median(agents.map((a) => (Date.parse(a.finishedAt) - Date.parse(a.startedAt)) / 60000)),
     respondedModels: [...new Set(agents.flatMap((a) => a.respondedModels))],
     respondedProviders: [...new Set(agents.flatMap((a) => a.respondedProviders ?? []))], backups,
@@ -105,8 +104,8 @@ export function main(args: string[], runtime: Pick<RunRuntime, 'casesDir' | 'rep
   });
   writeJson(join(reports, `app-models-${subset}.json`), { base, subset, rows });
   const headers = ['版', '基準再現率', '候補再現率', '差', '95%信頼区間', '区分', '全捕捉率', '取りこぼし研究数', '件数中央値', '失敗率',
-    '完了', '提出なし', '抽出失敗', '呼び出し中央値', '入力トークン', '出力トークン', '推論トークン', '判明分の費用（USD）', '費用不明',
-    '時間中央値（分）', '応答モデル', '応答提供元', '退避', '台帳合計（推定込み、USD）', '台帳の費用不明'];
+    '完了', '提出なし', '抽出失敗', '呼び出し中央値', '入力トークン', '出力トークン', '推論トークン',
+    '時間中央値（分）', '応答モデル', '応答提供元', '退避', '費用（台帳の合計、USD）', '費用不明の送信'];
   const line = (values: unknown[]) => '| ' + values.map((v) => String(v ?? '').replace(/[|\r\n]/g, ' ')).join(' | ') + ' |';
   runtime.stdout([`基準 ${base}（${subset}）`, '', line(headers), line(headers.map(() => '---')),
     ...rows.map((row) => line(Object.values(row)))].join('\n') + '\n');

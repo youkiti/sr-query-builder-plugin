@@ -22,6 +22,14 @@ interface Options {
 type Obj = Record<string, unknown>;
 const object = (value: unknown): value is Obj => !!value && typeof value === 'object' && !Array.isArray(value);
 const tokens = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0;
+const amount = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+// OpenRouter に登録した自分のキーで動いたとき（is_byok）は、cost に手数料だけが載り、提供元から請求される額は別の欄に入る。
+function usageCost(usage: Obj) {
+  const cost = amount(usage.cost);
+  if (usage.is_byok !== true || cost === null) return cost;
+  const upstream = object(usage.cost_details) ? amount(usage.cost_details.upstream_inference_cost) : null;
+  return upstream === null ? null : cost + upstream;
+}
 const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
 const failure = (status: number) => new LlmProviderError(`OpenRouter の要求に失敗しました（${status}）`, 'openrouter', status, '');
 
@@ -105,7 +113,7 @@ export function createOpenRouterAppProvider(options: Options): LLMProvider {
       const usage: Obj = object(raw.usage) ? raw.usage : {};
       attempt.model = reported(raw.model);
       attempt.provider = reported(raw.provider);
-      attempt.cost = typeof usage.cost === 'number' && Number.isFinite(usage.cost) && usage.cost >= 0 ? usage.cost : null;
+      attempt.cost = usageCost(usage);
       attempt.promptTokens = tokens(usage.prompt_tokens);
       attempt.completionTokens = tokens(usage.completion_tokens);
       attempt.reasoningTokens = object(usage.completion_tokens_details) ? tokens(usage.completion_tokens_details.reasoning_tokens) : 0;

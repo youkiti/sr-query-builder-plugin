@@ -36,6 +36,16 @@ test('抽出の設定と応答の利用量を変換し、温度は送らない',
     cost: 0.1, promptTokens: 4, completionTokens: 3, reasoningTokens: 2, cachedTokens: 1 }]);
 });
 
+test.each([
+  ['自分のキーなら手数料と提供元の請求額を足す', { cost: 0.01, is_byok: true, cost_details: { upstream_inference_cost: 0.2 } }, 0.21, 'ok'],
+  ['自分のキーで請求額が無ければ費用不明にする', { cost: 0, is_byok: true }, null, 'unknown'],
+  ['自分のキーでなければ提供元の額を足さない', { cost: 0.2, is_byok: false, cost_details: { upstream_inference_cost: 0.2 } }, 0.2, 'ok'],
+])('%s', async (_name, usage, cost, outcome) => {
+  const s = setup([json({ choices: [{ message: { content: '結果' } }], usage })]);
+  await s.llm.chat([{ role: 'user', content: '依頼' }]);
+  expect(s.attempts).toEqual([expect.objectContaining({ cost, outcome })]);
+});
+
 test('署名と複数の道具呼び出しを保ち、結果を一件ずつ送る', async () => {
   const message = { role: 'assistant', reasoning_details: [{ signature: '署名' }], content: null,
     tool_calls: ['a', 'b'].map((id) => ({ id, type: 'function', function: { name: 'tool', arguments: '{"x":1}' } })) };

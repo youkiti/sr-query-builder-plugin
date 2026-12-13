@@ -44,7 +44,7 @@ test('比較結果と現行の実行だけを集計し、退避分を含む費�
   const output = readFileSync(join(root, 'app-models-fixed.json'), 'utf8');
   expect(JSON.parse(output).rows).toMatchObject([{ version, classification: 'above', baseRecall: 0.8, candidateRecall: 0.85,
     completed: 1, extractionFailed: 1, noSubmission: 1, backups: 1, medianMinutes: 2, medianCalls: 2,
-    promptTokens: 9, outputTokens: 6, reasoningTokens: 3, cost: 0.75, unknownCostCalls: 3, ledgerCost: 1.75,
+    promptTokens: 9, outputTokens: 6, reasoningTokens: 3, ledgerCost: 1.75,
     respondedModels: ['モデル'], respondedProviders: ['提供元'] }]);
   expect(runtime.stdout).toHaveBeenCalledWith(expect.stringContaining('| v1appast |'));
   expect(output + JSON.stringify(runtime.stdout.mock.calls)).not.toMatch(/PMC|PMID|秘密の式/);
