@@ -1412,6 +1412,18 @@ test('MeSH の原タグ・NoExp・qualifier を保持して計測し、同じ語
   expect(chat.mock.calls[0]![0][1].content).toContain('Disease/therapy');
 });
 
+test('自動調整では AND 群の語の Δ だけを未計測とし、近接の語の純増を渡す', async () => {
+  const { input, deps } = setup();
+  input.initialFormula.blocks[0]!.expression = '"alpha beta"[tiab:~3] OR (alpha[tiab] AND gamma[tiab])';
+  input.maxIterations = 1;
+  const optimize = jest.spyOn(skill, 'optimizeQuery');
+  await runQueryOptimization(input, deps);
+  const terms = optimize.mock.calls[0]![0].measurement?.terms;
+  expect(terms?.find((term) => term.query === 'alpha[tiab]')).toMatchObject({ hits: 200, delta: null });
+  expect(terms?.find((term) => term.query === 'gamma[tiab]')).toMatchObject({ hits: 200, delta: null });
+  expect(terms?.find((term) => term.query === '"alpha beta"[tiab:~3]')).toMatchObject({ hits: 200, delta: 200 });
+});
+
 test.each(['failure', 'clamped'])('異常系: 語の %s（通信失敗／不整合な OR 件数の注入）を 0 件・寄与なしとして AI に渡さない', async (kind) => {
   const { input, deps, fetch, chat } = setup({ a: { pmids: papers(200, ['11', '22']) } }, ['a[tiab]']);
   input.initialFormula.blocks[0]!.expression = 'a[tiab] OR broken[tiab]';

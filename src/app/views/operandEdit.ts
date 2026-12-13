@@ -136,16 +136,21 @@ export function removeOperandAt(expression: string, index: number): string {
  * - 該当が operand でなければ原文のまま。
  */
 export function setOperandTerm(expression: string, index: number, newTerm: string): string {
-  const term = newTerm.trim();
+  let term = newTerm.trim();
   const tokens = tokenizeOperands(expression);
   const token = tokens[index];
   if (!token || !token.isOperand) {
     return expression;
   }
+  const { tag } = analyzeOperand(token.text);
+  if (tag !== null && /:~\d+$/.test(tag)) {
+    const phrase = term.replace(/"/g, '').trim();
+    if (phrase === '') return removeOperandAt(expression, index);
+    if (!/^".*"$/.test(term)) term = `"${phrase}"`;
+  }
   if (term === '') {
     return removeOperandAt(expression, index);
   }
-  const { tag } = analyzeOperand(token.text);
   token.text = tag === null ? term : `${term}[${tag}]`;
   return joinTokens(tokens);
 }

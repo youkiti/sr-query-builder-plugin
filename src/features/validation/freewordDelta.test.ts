@@ -239,3 +239,43 @@ describe('analyzeFreewordDelta', () => {
     expect(small.status).toBe('lowYield');
   });
 });
+
+test('最多の語が AND 群にあっても近接の語を累積の先頭とし、群内の語を OR に混ぜない', async () => {
+  const proximity = '"alpha beta"[tiab:~3]';
+  const alpha = { ...term('alpha[tiab]'), inConjunction: true as const };
+  const gamma = { ...term('gamma[tiab]'), inConjunction: true as const };
+  const { count, calls } = makeCounter(
+    { [alpha.query]: 20, [gamma.query]: 1, [proximity]: 3, 'beta[tiab]': 2 },
+    { [proximity]: new Set([1, 2, 3]), 'beta[tiab]': new Set([4, 5]) }
+  );
+  const result = await analyzeFreewordDelta([term(proximity), alpha, gamma, term('beta[tiab]')], count,
+    { lowYieldRatio: 1 });
+  expect(calls.filter((q) => q.includes(' OR '))).toEqual([`(${proximity}) OR (beta[tiab])`]);
+  expect(result.rows).toMatchObject([
+    { ...alpha, individual: 20, cumulative: 0, delta: 0, status: 'normal' },
+    { query: proximity, cumulative: 3, delta: 3, status: 'normal' },
+    { query: 'beta[tiab]', cumulative: 5, delta: 2, status: 'lowYield' },
+    { ...gamma, individual: 1, cumulative: 5, delta: 0, status: 'normal' },
+  ]);
+});
+
+test('組み合わせの語でも個別の 0 件と取得失敗を区別する', async () => {
+  const terms = ['alpha', 'beta'].map((q) => ({ ...term(q), inConjunction: true as const }));
+  const result = await analyzeFreewordDelta(terms, async (query) => {
+    if (query === 'beta') throw new Error('取得失敗');
+    return 0;
+  });
+  expect(result.rows).toMatchObject([
+    { inConjunction: true, zeroHit: true, individualError: false },
+    { inConjunction: true, zeroHit: false, individualError: true },
+  ]);
+});
+
+test.each([true, false])('重複時は単独候補を残す（群内が先=%s）', async (first) => {
+  const single = term('alpha');
+  const grouped: FreewordTermInput = { ...single, inConjunction: true };
+  const terms = first ? [grouped, single] : [single, grouped];
+  const result = await analyzeFreewordDelta(terms, async () => 8);
+  expect(result.rows).toMatchObject([{ query: 'alpha', delta: 8 }]);
+  expect(result.rows[0]).not.toHaveProperty('inConjunction');
+});

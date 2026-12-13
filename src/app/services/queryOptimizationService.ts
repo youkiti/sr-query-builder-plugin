@@ -1467,9 +1467,9 @@ async function measureTerms(formula: PubmedFormula, approvedBlocks: readonly App
     // 部分失敗・逆転のクランプは Δ=0 の実測ではない。以降の累積差分も不確かとして捨てる。
     let uncertain = false;
     for (const row of delta.rows) {
-      uncertain = uncertain || row.clamped || row.individualError;
+      if (!row.inConjunction && (row.clamped || row.individualError)) uncertain = true;
       terms.push({ blockId: block.id, query: row.query, hits: row.individualError ? null : row.individual,
-        delta: uncertain ? null : row.delta,
+        delta: row.inConjunction || uncertain ? null : row.delta,
         ...(finalHits !== undefined ? { finalContribution: contributions.get(block.id)?.get(row.query.trim()) ?? null } : {}) });
       advance();
     }

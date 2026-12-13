@@ -27,6 +27,22 @@ export interface ParsedBlockTerms {
   freewordTerms: FreewordTermInput[];
 }
 
+interface OperatorGroup {
+  parent?: OperatorGroup;
+  hasOr: boolean;
+  hasAndOrNot: boolean;
+}
+
+/** 内側から AND / NOT、そのさらに外側に OR がある場合だけ組み合わせとみなす。 */
+function inConjunction(group: OperatorGroup): boolean {
+  let found = false;
+  for (let current: OperatorGroup | undefined = group; current; current = current.parent) {
+    if (found && current.hasOr) return true;
+    if (current.hasAndOrNot) found = true;
+  }
+  return false;
+}
+
 /**
  * 式を MeSH 用語 / フリーワード語に分解する。
  * - MeSH: descriptor と explode 可否（`[Mesh]`/`[mh]`=explode, `:noexp` 付き=非 explode）
@@ -35,7 +51,8 @@ export interface ParsedBlockTerms {
  */
 export function extractBlockTerms(expression: string): ParsedBlockTerms {
   const meshByDescriptor = new Map<string, ParsedMeshTerm>();
-  const freewordByQuery = new Map<string, FreewordTermInput>();
+  let group: OperatorGroup = { hasOr: false, hasAndOrNot: false };
+  const occurrences: { query: string; group: OperatorGroup }[] = [];
   for (const segment of tokenizeExpression(expression)) {
     if (segment.kind === 'mesh') {
       const descriptor = extractMeshTerm(segment.text);
@@ -51,9 +68,25 @@ export function extractBlockTerms(expression: string): ParsedBlockTerms {
       }
     } else if (segment.kind === 'freeword') {
       const query = segment.text.trim();
-      if (query !== '' && !freewordByQuery.has(query)) {
-        freewordByQuery.set(query, { display: query, query });
+      if (query !== '') occurrences.push({ query, group });
+    } else if (!segment.text.trimEnd().endsWith(']')) {
+      const plain = segment.text.replace(/"[^"]*(?:"|$)/g, ' ');
+      for (const token of plain.match(/\b(?:AND|OR|NOT)\b|[()]/gi) ?? []) {
+        if (token === '(') group = { parent: group, hasOr: false, hasAndOrNot: false };
+        else if (token === ')') group = group.parent ?? group;
+        else if (token.toUpperCase() === 'OR') group.hasOr = true;
+        else group.hasAndOrNot = true;
       }
+    }
+  }
+
+  // 語より後ろの演算子も含めて判定し、単独でも現れる語は累積 OR に残す。
+  const freewordByQuery = new Map<string, FreewordTermInput>();
+  for (const { query, group: enclosing } of occurrences) {
+    if (!inConjunction(enclosing)) {
+      freewordByQuery.set(query, { display: query, query });
+    } else if (!freewordByQuery.has(query)) {
+      freewordByQuery.set(query, { display: query, query, inConjunction: true });
     }
   }
   return {
@@ -99,7 +132,8 @@ export interface MeasuredBlockContext {
  * - MeSH 語: このブロックの descriptor と完全一致する `"descriptor"[Mesh]` の計測値のみ拾う
  *   （祖先・子孫ノードのバッジ計測は対象外）。
  * - フリーワード: このブロックのフリーワード集合と完全一致する Δ 計算結果が解決済みのときだけ、
- *   行ごとの個別ヒット数・Δ・寄与区分と、OR 合計（freewordDedupTotal）をまとめて返す。
+ *   行ごとの個別ヒット数・Δ・寄与区分と、単独候補の OR 合計（freewordDedupTotal）を返す。
+ *   組み合わせの語は個別ヒット数だけを渡し、Δ・寄与区分は null にする。
  *   一部の語だけ計測済みでも、集合が一致しなければ（Δ 計算が式全体を単位にしているため）拾わない。
  */
 export function collectMeasuredContext(
@@ -126,8 +160,8 @@ export function collectMeasuredContext(
           term: row.display,
           kind: 'freeword',
           hits: row.individualError ? null : row.individual,
-          delta: row.individualError ? null : row.delta,
-          status: row.individualError ? null : row.status,
+          delta: row.individualError || row.inConjunction ? null : row.delta,
+          status: row.individualError || row.inConjunction ? null : row.status,
         });
       }
     }
@@ -159,12 +193,12 @@ export function spineTreeNumbers(treeNumber: string): string[] {
 /**
  * フリーワード語集合から freewordDeltaCache / freewordDeltaSnapshot 共通のキーを作る。
  * analyzeFreewordDelta は内部で個別件数の降順に並べ替えるので、入力順は結果に影響しない。
- * よって順不同で安定なキー（query をソートして連結）にする。区切り文字は U+0001
- * （検索式の query には現れない想定）。
+ * よって順不同で安定なキー（query をソートして連結）にする。区切り文字は U+0001、
+ * 組み合わせの語の接頭辞は U+0002（いずれも query には現れない想定）。
  */
 export function freewordCacheKey(terms: readonly FreewordTermInput[]): string {
   return terms
-    .map((t) => t.query)
+    .map((t) => t.inConjunction ? `\u0002${t.query}` : t.query)
     .sort()
     .join('\u0001');
 }

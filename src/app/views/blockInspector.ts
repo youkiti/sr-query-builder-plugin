@@ -781,7 +781,12 @@ function buildDeltaRow(
 
   const deltaCell = doc.createElement('td');
   deltaCell.className = 'bins__delta-value';
-  deltaCell.textContent = `+${row.delta.toLocaleString()}`;
+  if (row.inConjunction) {
+    deltaCell.textContent = '—';
+    deltaCell.title = t('edit.inConjunction');
+  } else {
+    deltaCell.textContent = `+${row.delta.toLocaleString()}`;
+  }
   tr.appendChild(deltaCell);
 
   const barCell = doc.createElement('td');
