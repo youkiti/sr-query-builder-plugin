@@ -1,0 +1,59 @@
+{
+  "version": "v1appneo",
+  "subset": "fixed",
+  "reviews": 20,
+  "runsPerReview": 1,
+  "generatedAt": "2026-12-13T04:26:01.232Z",
+  "measuredFrom": "2026-12-13T04:25:46.588Z",
+  "measuredTo": "2026-12-13T04:26:01.232Z",
+  "summary": {
+    "reviews": 20,
+    "allCapturedRate": 0.5,
+    "studyRecall": 0.6192269921436588,
+    "pmidRecall": 0.5959173460359593,
+    "missedStudies": 681,
+    "failures": {
+      "zeroHits": 7,
+      "invalidSubmission": 0,
+      "noSubmission": 0
+    },
+    "failureRate": 0.35,
+    "f7": 0.3078981144456264,
+    "reviewsWithoutSuccessfulRuns": 7,
+    "medianHits": 987,
+    "tiers": {
+      "cc-by": {
+        "reviews": 5,
+        "allCapturedRate": 0.6,
+        "studyRecall": 0.6,
+        "pmidRecall": 0.5333333333333333,
+        "missedStudies": 424,
+        "failures": {
+          "zeroHits": 2,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0.4,
+        "f7": 0.3372582428794393,
+        "reviewsWithoutSuccessfulRuns": 2,
+        "medianHits": 112
+      },
+      "cc-by-nc": {
+        "reviews": 15,
+        "allCapturedRate": 0.4666666666666667,
+        "studyRecall": 0.6256359895248784,
+        "pmidRecall": 0.6167786836035011,
+        "missedStudies": 257,
+        "failures": {
+          "zeroHits": 5,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0.3333333333333333,
+        "f7": 0.2981114049676888,
+        "reviewsWithoutSuccessfulRuns": 5,
+        "medianHits": 1396.5
+      }
+    }
+  }
+}
