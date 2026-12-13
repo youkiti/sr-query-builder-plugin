@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現在のフェーズ
 
-- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書は `src/features/formula/agentDraft/procedure.ts` にあり、実験（`experiments/protocol-to-formula-loop` の手順書 v1）から移したものなので、文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter・OpenAI モデルは従来の 1 問 1 答の経路のまま。
+- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書（`src/features/formula/agentDraft/procedure.ts`）は実験（`experiments/protocol-to-formula-loop`）の手順書 v1 から移し、版 1.1.0 で OR の候補の 1 つとして AND を許し、近接演算子も広く拾うために使うようにした。この文面の成績はまだ測っていない。文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter・OpenAI モデルは従来の 1 問 1 答の経路のまま。
 
 **MVP 実装フェーズ**（2026-06 時点）。要件定義は完了し、`src/` 配下にフルページアプリ・Popup・Options・Background を含む実装と、unit 1100 件規模 / E2E 98 件のテストスイートが存在する。
 

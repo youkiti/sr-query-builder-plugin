@@ -125,3 +125,17 @@ describe('appendFreeword', () => {
     expect(appendFreeword('a[tiab] AND b[tiab]', 'cough')).toBe('a[tiab] AND b[tiab] OR cough[tiab]');
   });
 });
+
+test.each(['gamma beta', '"gamma beta"', '"gamma beta', 'gamma beta"', 'gam"ma beta'])(
+  '近接の語を打ち直しても引用符を一組保つ: %s', (input) => {
+    expect(setOperandTerm('"alpha beta"[tiab:~3]', 0, input)).toBe('"gamma beta"[tiab:~3]');
+  }
+);
+
+test.each(['"', '""', '"  "'])('近接の語が引用符を除くと空なら削除する: %s', (input) => {
+  expect(setOperandTerm('"alpha beta"[tiab:~3] OR gamma[tiab]', 0, input)).toBe('gamma[tiab]');
+});
+
+test('近接でないタグには引用符を補わない', () => {
+  expect(setOperandTerm('"alpha beta"[tiab]', 0, 'gamma beta')).toBe('gamma beta[tiab]');
+});

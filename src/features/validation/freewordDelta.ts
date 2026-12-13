@@ -4,13 +4,13 @@
  * ブロック編集画面のインスペクタで、各フリーワードが検索式にどれだけ寄与しているかを
  * 行ごとに可視化するためのロジック。個別ヒット数の多い順に並べ、上から OR で足していき、
  * 各語が「上の語たちで拾えなかった新規」を何件もたらすか（Δ）を出す。
+ * OR 候補の AND / NOT 群にだけ現れる語は個別件数のみ測り、累積・寄与判定から除く。
  *
- * - Δ = 0（個別ヒットはあるのに純増ゼロ）→ 他の語に完全に内包されており削除候補
+ * - 単独候補の実測 Δ = 0（個別ヒットはあるのに純増ゼロ）→ 他の語に完全に内包されており削除候補
  * - Δ が極小（純増がわずか）→ ほぼ寄与なしの低収量語
  *
  * esearch の呼び出し自体は外部から `count` 関数として注入する（テスト容易性と、
- * 呼び出し側でキャッシュを注入できるようにするため）。語数ぶん個別 N 回 + 累積 N-1 回の
- * count を要する。
+ * 呼び出し側でキャッシュを注入できるようにするため）。個別は全語、累積は先頭を除く単独候補を測る。
  *
  * ## 部分失敗の扱い（移植元 check_block_overlap.py の意味論に寄せた設計）
  * - 個別ヒット数の取得は `Promise.allSettled` で行い、1 語の失敗が全体を巻き込まない。
@@ -32,15 +32,15 @@ export interface FreewordTermInput {
   display: string;
   /** esearch にかける式。通常は display と同じ */
   query: string;
+  /** OR 候補の AND / NOT 群にだけ現れる語。Δ は未計算のため 0 を入れる。 */
+  inConjunction?: true;
 }
 
 /** Δ の判定区分。 */
 export type FreewordDeltaStatus = 'normal' | 'lowYield' | 'redundant';
 
 /** Δ 計算結果の 1 行。 */
-export interface FreewordDeltaRow {
-  display: string;
-  query: string;
+export interface FreewordDeltaRow extends FreewordTermInput {
   /** その語単独のヒット数。individualError のときは 0 */
   individual: number;
   /** この語まで OR で累積したときのヒット数 */
@@ -50,7 +50,7 @@ export interface FreewordDeltaRow {
   /**
    * - `redundant`: Δ=0。他の語に完全内包されており削除しても件数が変わらない
    * - `lowYield`: Δ>0 だが極小。ほぼ寄与なし
-   * - `normal`: 相応に寄与している（individualError / clamped による見かけ上の Δ=0 を含む）
+   * - `normal`: 組み合わせの語や individualError / clamped による見かけ上の Δ=0 を含む
    */
   status: FreewordDeltaStatus;
   /** 個別ヒットが 0（綴り・語形ミスの可能性） */
@@ -65,9 +65,9 @@ export interface FreewordDeltaRow {
 }
 
 export interface FreewordDeltaResult {
-  /** 個別ヒット数の降順に並んだ行（先頭の Δ は自分自身の個別数） */
+  /** 個別ヒット数の降順に並んだ行（累積に加えた先頭語の Δ は自分自身の個別数） */
   rows: FreewordDeltaRow[];
-  /** 重複除去後の合計（= 最後の cumulative）。OR ブロック全体の実数 */
+  /** 重複除去後の合計（= 最後の cumulative）。単独候補の OR 合計 */
   totalDeduped: number;
 }
 
@@ -89,7 +89,7 @@ interface TermWithCount extends FreewordTermInput {
  *
  * 1. 各語の個別ヒット数を取得（並列、部分失敗を許容）
  * 2. 個別数の降順にソート
- * 3. 上から OR で累積し、各行の Δ（純増）を算出（失敗時はクランプして続行）
+ * 3. 単独候補だけを上から OR で累積し、対象行の Δ（純増）を算出（失敗時はクランプして続行）
  * 4. 全行確定後、totalDeduped に対する相対しきい値で lowYield を後付け判定
  *
  * `count` は同一 query で同じ値を返すこと（キャッシュ推奨）。query が空・重複の語は除外する。
@@ -101,17 +101,16 @@ export async function analyzeFreewordDelta(
 ): Promise<FreewordDeltaResult> {
   const lowYieldRatio = options.lowYieldRatio ?? DEFAULT_LOW_YIELD_RATIO;
 
-  // query で重複除去（表示は最初に現れたものを採用）
-  const seen = new Set<string>();
-  const unique: FreewordTermInput[] = [];
+  // 同じ query なら単独候補を優先し、同じ扱いなら先に現れた表示を使う。
+  const byQuery = new Map<string, FreewordTermInput>();
   for (const term of terms) {
     const key = term.query.trim();
-    if (key === '' || seen.has(key)) {
-      continue;
+    const existing = byQuery.get(key);
+    if (key !== '' && (!existing || (existing.inConjunction && !term.inConjunction))) {
+      byQuery.set(key, term);
     }
-    seen.add(key);
-    unique.push(term);
   }
+  const unique = Array.from(byQuery.values());
   if (unique.length === 0) {
     return { rows: [], totalDeduped: 0 };
   }
@@ -128,21 +127,18 @@ export async function analyzeFreewordDelta(
   // 2. 個別数の降順（同数は表示名で安定ソート）
   withCounts.sort((a, b) => b.individual - a.individual || a.display.localeCompare(b.display));
 
-  // 3. 累積 OR と Δ。individualError の語は OR チェーン（orTerms）に混ぜず、累積を素通りさせる
+  // 3. 累積 OR と Δ。組み合わせの語と個別計測に失敗した語は OR チェーン（orTerms）に混ぜず、累積を素通りさせる
   const rows: FreewordDeltaRow[] = [];
   const orTerms: TermWithCount[] = [];
   let prevCumulative = 0;
   for (const term of withCounts) {
-    if (term.individualError) {
+    if (term.inConjunction || term.individualError) {
       rows.push({
-        display: term.display,
-        query: term.query,
-        individual: 0,
+        ...term,
         cumulative: prevCumulative,
         delta: 0,
         status: 'normal',
-        zeroHit: false,
-        individualError: true,
+        zeroHit: !term.individualError && term.individual === 0,
         clamped: false,
       });
       continue;
@@ -191,7 +187,7 @@ export async function analyzeFreewordDelta(
 
 /**
  * `redundant` / `normal` の一次判定（lowYield は全行確定後に `applyLowYield` が別途付ける）。
- * このコード経路には individualError の行は渡ってこない。
+ * 累積に加えた単独候補だけを判定する。
  */
 function classifyDelta(delta: number, individual: number, clamped: boolean): FreewordDeltaStatus {
   // 個別ヒット 0 の語は寄与判定の対象外（zeroHit で別途示す）
@@ -206,9 +202,9 @@ function classifyDelta(delta: number, individual: number, clamped: boolean): Fre
 }
 
 /**
- * lowYield は全行の Δ が確定してから、ブロック全体の totalDeduped に対する相対しきい値で判定する
+ * lowYield は全行の Δ が確定してから、単独候補の totalDeduped に対する相対しきい値で判定する
  * （移植元 check_block_overlap.py 準拠。絶対件数のしきい値は使わない）。
- * OR チェーンの先頭語（Δ=ブロック全量そのもの）は対象外。individualError の行も対象外。
+ * 累積 OR に加えた最初の語と、累積に加えなかった行は対象外。
  */
 function applyLowYield(
   rows: FreewordDeltaRow[],
@@ -218,7 +214,7 @@ function applyLowYield(
   const threshold = Math.max(1, Math.round(totalDeduped * lowYieldRatio));
   let headSeen = false;
   for (const row of rows) {
-    if (row.individualError) {
+    if (row.inConjunction || row.individualError) {
       continue;
     }
     if (!headSeen) {

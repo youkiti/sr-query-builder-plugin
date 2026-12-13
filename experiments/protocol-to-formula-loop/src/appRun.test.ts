@@ -326,7 +326,7 @@ test.each([{ provider: 'anthropic' }, { thinkingLevel: 'medium' }, { seeds: { la
 });
 
 test('手順書の本文はアプリの三つの定数と一致し、識別子を含まない', () => {
-  const body = procedureBody(readFileSync(join(__dirname, '../harness/v1app/procedure.md'), 'utf8'));
+  const body = procedureBody(readFileSync(join(__dirname, '../harness/v1app2/procedure.md'), 'utf8'));
   expect(body).toBe('\n' + ['## ブロック抽出の指示', EXTRACT_PROTOCOL_AGENT_SYSTEM_PROMPT, '## 手順書',
     renderPromptTemplate(AGENT_DRAFT_PROCEDURE, { MAX_MEASUREMENTS: '20', MAX_SUBMISSIONS: '4' }),
     '## 設定', AGENT_DRAFT_SETTINGS].join('\n\n') + '\n');

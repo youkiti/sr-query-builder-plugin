@@ -147,3 +147,21 @@ test('件数欠落は測定失敗として扱い、回数を消費しない', as
   expect(await tools.call('count')).toBe('測定に失敗しました。回数は消費していません\nesearch の件数が欠落しているか、不正な値です\n[終了コード 3]');
   expect(tools.state).toMatchObject({ measurements: 0, submissions: 0 });
 });
+
+test('多数の近接と入れ子の AND を含む行をそのまま検査・測定・提出する', async () => {
+  const { tools, deps } = setup();
+  const proximity = Array.from({ length: 30 }, (_, i) => `"alpha${i} beta"[tiab:~3]`);
+  const group = '("wide one"[tiab] OR wide*[tiab]) AND ("other two"[tiab] OR other*[tiab])';
+  const prefix = ['"Head One"[Mesh]', '"phrase one"[tiab]', '"alpha beta"[tiab:~3]', '"alphas beta"[tiab:~3]', ...proximity].join(' OR ');
+  const expression = `${prefix} OR (${group})`;
+  tools.writeFormula(md(`#1 ${expression}\n#2 gamma[tiab]`));
+  expect(await tools.call('check')).toBe('検査に通りました\n[終了コード 0]');
+  expect(await tools.call('count')).toContain('#1: 12 件');
+  expect(deps.count.mock.calls[1]?.[0]).toBe(expression);
+  expect(await tools.call('submit')).toBe('提出 1 を受け付けました\n[終了コード 0]');
+  const { blocks } = parsePubmedFormulaMd(tools.state.acceptedSubmission!.md);
+  expect(blocks.find((block) => block.id === '1')?.expression).toBe(expression);
+
+  tools.writeFormula(md(`#1 ${prefix} OR ${group}\n#2 gamma[tiab]`));
+  expect(await tools.call('check')).toContain('#1: 括弧の無い AND / NOT と OR が同じ並びに混ざっています');
+});

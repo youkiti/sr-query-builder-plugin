@@ -214,6 +214,20 @@ describe('buildBlockInspector', () => {
     expect(el.querySelector('.bins__delta-total')?.textContent).toContain('100 件');
   });
 
+  test('AND 群の Δ は説明付きの — とし、近接の語を削除候補にしない', async () => {
+    const expression = '"alpha beta"[tiab:~3] OR (alpha[tiab] AND gamma[tiab])';
+    const onCountHits = async (q: string) => q === 'alpha[tiab]' ? 20 : q === 'gamma[tiab]' ? 0 : 3;
+    const el = buildBlockInspector(buildDoc(), baseParams({ expression, onCountHits }))!;
+    await flushAsync();
+    const rows = el.querySelectorAll('.bins__delta-row');
+    const cell = rows[0]!.querySelector<HTMLElement>('.bins__delta-value')!;
+    expect(cell.textContent).toBe('—');
+    expect(cell.title).toBe('AND で組み合わせた候補の一部のため、純増は計算しません');
+    expect(rows[1]!.querySelector('.bins__delta-value')?.textContent).toBe('+3');
+    expect(rows[2]!.querySelector('.bins__delta-flag')?.textContent).toContain('ヒット0');
+    expect(el.textContent).not.toContain('削除候補');
+  });
+
   test('ヒット0 の語は綴り確認フラグを出す', async () => {
     const doc = buildDoc();
     const onCountHits = jest.fn((q: string) =>

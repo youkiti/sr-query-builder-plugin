@@ -24,14 +24,14 @@ const FREEWORD_TAG_PATTERN =
 
 /**
  * フィールドタグ（`[...]` の中身）を MeSH / フリーワード / その他 に分類する。
- * `:noexp` などのサフィックスは無視する。判定できないタグ（`[pt]`, `[la]` 等の
+ * `:noexp` と近接距離 `:~数字` のサフィックスは無視する。判定できないタグ（`[pt]`, `[la]` 等の
  * フィルタ系）は 'plain' を返す。
  */
 export function classifyFieldTag(tag: string): TermKind {
   const normalized = tag
     .trim()
     .toLowerCase()
-    .replace(/:noexp$/, '')
+    .replace(/:(?:noexp|~\d+)$/, '')
     .trim();
   if (MESH_TAG_PATTERN.test(normalized)) {
     return 'mesh';
