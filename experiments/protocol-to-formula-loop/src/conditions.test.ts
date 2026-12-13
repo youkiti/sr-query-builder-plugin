@@ -241,3 +241,19 @@ test('Gemini の推論を強くした版と三本を束ねる版を読み込み�
   expect(body('v1g38h')).toBe(body('v1'));
   expect(body('v4g38h')).toBe(body('v1'));
 });
+
+test.each([
+  ['v1appast', 'openai/gpt-6.3-astra', 'openai'], ['v1appsol', 'openai/gpt-6.2-sol', 'openai'],
+  ['v1appneo', 'google/gemini-4-neon', 'google-ai-studio'], ['v1appcar', 'google/gemini-4-carbon', 'google-ai-studio'],
+  ['v1appq35', 'qwen/qwen4-35b-a3b', 'featherless/bf16'],
+])('アプリの比較条件はモデルと提供元を固定する（%s）', (version, model, provider) => {
+  expect(loadConditions(version)).toEqual({ ...loadConditions('v1app'), runner: 'app-openrouter', version, model, provider,
+    thinkingLevel: 'medium', generationSettings: expect.stringContaining(provider) });
+});
+
+test.each([{ table: false }, { seeds: { label: 'seed', max: 1 } }, { combine: { from: 'v1', k: 2 } },
+  { hitsLimit: 10 }, { tools: ['submit', 'titles'] }, { tools: ['submit', 'outside'] }, { tools: ['submit', 'seeds'] },
+  { model: 'model' }, { provider: undefined }, { provider: 'a/b/c' }, { thinkingLevel: undefined }, { thinkingLevel: 'max' }])(
+  'アプリの OpenRouter 版で不正な条件を拒否する（%j）', (change) => {
+    expect(() => validateConditions({ ...loadConditions('v1appast'), ...change }, 'v1appast')).toThrow();
+  });
