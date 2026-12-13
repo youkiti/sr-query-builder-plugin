@@ -232,6 +232,17 @@ test('全ての版の読み込みで定義をそのまま保つ', () => {
   }
 });
 
+test('語の組と近接を許す版は、v1o から手順書の 2 か所だけを替える', () => {
+  expect(loadConditions('v15o')).toEqual({ ...loadConditions('v1o'), version: 'v15o' });
+  const lines = (version: string) => procedureBody(readFileSync(join(__dirname, '../harness', version, 'procedure.md'), 'utf8')).split('\n');
+  const base = lines('v1o'), changed = lines('v15o');
+  const removed = base.filter((line) => !changed.includes(line)), added = changed.filter((line) => !base.includes(line));
+  expect(removed).toEqual([expect.stringContaining('OR の列挙だけにします'), expect.stringContaining('精度が必要なときだけ使います')]);
+  expect(added).toEqual([expect.stringContaining('全体に AND や NOT を付けて絞りません'), expect.stringContaining('OR の候補の 1 つとして足せます'),
+    expect.stringContaining('近接演算子（`"語1 語2"[tiab:~N]`'), expect.stringContaining('近接で拾えない言い回し')]);
+  expect(changed.filter((line) => !added.includes(line))).toEqual(base.filter((line) => !removed.includes(line)));
+});
+
 test('Gemini の推論を強くした版と三本を束ねる版を読み込み、手順の本文を保つ', () => {
   const single = loadConditions('v1g38h');
   const combined = loadConditions('v4g38h');
