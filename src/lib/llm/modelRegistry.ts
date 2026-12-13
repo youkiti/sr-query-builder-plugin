@@ -26,10 +26,22 @@ export const BUILTIN_MODELS: readonly ModelDef[] = [
   { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite（無料枠対応）', provider: 'gemini', freeTier: true },
   { id: 'qwen/qwen3-235b-a22b-2507', label: 'Qwen3 235B Instruct', provider: 'openrouter' },
   { id: 'deepseek/deepseek-v4-flash', label: 'DeepSeek V4 Flash', provider: 'openrouter' },
+  { id: 'qwen/qwen4-35b-a3b', label: 'Qwen4 35B-A3B', provider: 'openrouter' },
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'anthropic' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'anthropic' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'anthropic' },
 ] as const;
+
+// Anthropic 以外で道具を使うモデル。設定は測定条件
+// experiments/protocol-to-formula-loop/harness/v1appq35/conditions.json に合わせる。
+export const AGENT_DRAFT_MODELS = [
+  { id: 'qwen/qwen4-35b-a3b', provider: 'openrouter', effort: 'medium', upstream: 'featherless/bf16' },
+] as const;
+
+export function usesAgentDraft(providerId: LlmProviderId | undefined, modelId?: string): boolean {
+  return providerId === 'anthropic'
+    || AGENT_DRAFT_MODELS.some((model) => model.provider === providerId && model.id === modelId);
+}
 
 export const DEFAULT_MODEL = 'claude-opus-5-5';
 export const LEGACY_DEFAULT_MODEL = 'gemini-3.5-flash-lite';

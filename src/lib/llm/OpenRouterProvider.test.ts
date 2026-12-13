@@ -204,3 +204,134 @@ test('記録する設定が送信本文に一致し、モデルと提供者の�
   expect(onRequestSent.mock.calls[0]![0].generationSettingsSent).toEqual(body);
   expect(result).toMatchObject({ modelReported: 'actual/model', providerReported: 'actual-provider' });
 });
+
+const configured = {
+  model: 'qwen/qwen4-35b-a3b', apiKey: 'dummy-credential',
+  settings: { effort: 'medium' as const, upstream: 'featherless/bf16' },
+};
+const generation = {
+  model: configured.model, reasoning: { effort: 'medium' },
+  provider: { only: ['featherless/bf16'], allow_fallbacks: false }, usage: { include: true },
+};
+
+test('設定付きの抽出は温度を省き、スキーマがあるときだけ形式を指定する', async () => {
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({ ...chatCompletion('結果'), model: 'reported', provider: 'other' }));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  const schema = { type: 'object' };
+  const reply = await provider.chat([{ role: 'model', content: '前回' }], {
+    temperature: 0.2, responseSchema: schema, maxOutputTokens: 100,
+  });
+  expect(reply).toMatchObject({ text: '結果', modelReported: 'reported', providerReported: 'other' });
+  expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({
+    ...generation, max_tokens: 100, messages: [{ role: 'assistant', content: '前回' }],
+    response_format: { type: 'json_schema', json_schema: { name: 'response', strict: true, schema } },
+  });
+  await provider.chat([], { responseFormat: 'json' });
+  expect(JSON.parse(fetch.mock.calls[1]![1].body)).toEqual({ ...generation, messages: [], max_tokens: 16000 });
+});
+
+test('設定なしの chat は本文の並びと欠落応答の扱いを保ち、費用を取り込まない', async () => {
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({ error: { code: 429 }, usage: { cost: 1 } }));
+  const provider = new OpenRouterProvider({ model: 'org/custom', apiKey: 'dummy', fetch });
+  const result = await provider.chat([], { temperature: 0, maxOutputTokens: 50, responseFormat: 'json' });
+  expect(fetch.mock.calls[0]![1].body).toBe(JSON.stringify({
+    model: 'org/custom', messages: [], temperature: 0, max_tokens: 50, response_format: { type: 'json_object' },
+  }));
+  expect(result.text).toBe('');
+  expect(result).not.toHaveProperty('costUsd');
+});
+
+test('推論の署名を含む応答を保ち、道具の結果を順番に返す', async () => {
+  const message = { role: 'assistant', content: null, reasoning_details: [{ signature: '署名' }],
+    tool_calls: ['a', 'b'].map((id) => ({ id, type: 'function', function: { name: 'tool', arguments: '{"x":1}' } })) };
+  const fetch = jest.fn().mockResolvedValueOnce(jsonResponse({ choices: [{ message, finish_reason: 'tool_calls' }],
+    usage: { cost: 0.1 } })).mockResolvedValueOnce(jsonResponse(chatCompletion('終了')));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  const onRequestSent = jest.fn();
+  const first = await provider.chatWithTools('指示', [], [{ name: 'tool', description: '説明', inputSchema: {} }], { onRequestSent });
+  expect(first.toolCalls).toEqual(['a', 'b'].map((id) => ({ id, name: 'tool', input: { x: 1 } })));
+  expect(first).toMatchObject({ costUsd: 0.1, stopReason: 'tool_calls', content: [{ type: 'openrouter_message', message }] });
+  expect(onRequestSent).toHaveBeenCalledWith({ generationSettingsSent: { ...generation, max_tokens: 16000 } });
+  expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ ...generation, max_tokens: 16000,
+    messages: [{ role: 'system', content: '指示' }],
+    tools: [{ type: 'function', function: { name: 'tool', description: '説明', parameters: {} } }] });
+  const last = await provider.chatWithTools('指示', [{ role: 'assistant', content: first.content },
+    { role: 'user', content: first.toolCalls.map(({ id }) => ({ type: 'tool_result', tool_use_id: id, content: id })) }], []);
+  expect(JSON.parse(fetch.mock.calls[1]![1].body).messages).toEqual([{ role: 'system', content: '指示' }, message,
+    { role: 'tool', tool_call_id: 'a', content: 'a' }, { role: 'tool', tool_call_id: 'b', content: 'b' }]);
+  expect(last).toMatchObject({ text: '終了', stopReason: 'stop', toolCalls: [] });
+});
+
+test('補う ID は過去と後続の ID を避け、壊れた引数は履歴でも空にする', async () => {
+  const raw = { choices: [{ message: { role: 'assistant', tool_calls: [
+    { function: { name: 'tool', arguments: '{' } }, { id: 'call_1', function: { name: 'tool', arguments: '[]' } },
+  ] } }] };
+  const fetch = jest.fn().mockResolvedValue(jsonResponse(raw));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  const first = await provider.chatWithTools('', [], []);
+  expect(first.toolCalls).toEqual(['call_2', 'call_1'].map((id) => ({ id, name: 'tool', input: {} })));
+  const second = await provider.chatWithTools('', [{ role: 'assistant', content: first.content }], []);
+  expect(second.toolCalls[0]?.id).toBe('call_3');
+  expect(JSON.parse(fetch.mock.calls[1]![1].body).messages[1].tool_calls).toEqual(
+    ['call_2', 'call_1'].map((id) => ({ id, type: 'function', function: { name: 'tool', arguments: '{}' } })));
+});
+
+test.each([
+  { body: { error: { code: 429 } }, status: 429 },
+  { body: { choices: [{ error: { code: 503 } }] }, status: 503 },
+  { body: { error: {} }, status: 502 },
+  { body: null, status: 502 },
+  { body: { choices: [{}] }, status: 502 },
+])('HTTP 200 の不正応答は $status にする', async ({ body, status }) => {
+  const fetch = jest.fn().mockResolvedValue(jsonResponse(body));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  await expect(provider.chat([])).rejects.toMatchObject({ name: 'LlmProviderError', status });
+  const plain = new OpenRouterProvider({ apiKey: 'dummy', model: 'org/custom', fetch });
+  await expect(plain.chatWithTools('', [], [])).rejects.toMatchObject({ name: 'LlmProviderError', status });
+});
+
+test('JSON 解析失敗は 502、中断と通信例外はそのまま返す', async () => {
+  const error = new SyntaxError('解析不能');
+  const network = new TypeError('通信失敗');
+  const fetch = jest.fn().mockRejectedValueOnce(network).mockResolvedValue({ ok: true, json: async () => { throw error; } });
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  await expect(provider.chat([])).rejects.toBe(network);
+  await expect(provider.chat([])).rejects.toMatchObject({ status: 502 });
+  const controller = new AbortController();
+  controller.abort();
+  await expect(provider.chatWithTools('', [], [], { signal: controller.signal })).rejects.toBe(error);
+});
+
+test('HTTP エラーの本文からキーを除く', async () => {
+  const fetch = jest.fn().mockResolvedValue(errorResponse(403, '拒否 ' + configured.apiKey));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  const error = await provider.chatWithTools('', [], []).catch((e: unknown) => e);
+  expect(error instanceof LlmProviderError && error.status === 403 && error.responseBody === '拒否 [REDACTED]').toBe(true);
+});
+
+test.each([
+  { usage: { cost: 0.25, is_byok: true, cost_details: { upstream_inference_cost: 0.5 } }, expected: 0.75 },
+  { usage: { cost: 0, is_byok: true }, expected: null },
+  { usage: { cost: 0 }, expected: 0 },
+])('BYOK では手数料と請求額を合算する $expected', async ({ usage, expected }) => {
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({ ...chatCompletion(''), usage }));
+  expect((await new OpenRouterProvider({ ...configured, fetch }).chat([])).costUsd).toBe(expected);
+});
+
+test('HTTP 200 でもエラーとログ用の応答にキーを残さない', async () => {
+  const fetch = jest.fn()
+    .mockResolvedValueOnce(jsonResponse({ error: { code: 429, message: configured.apiKey } }))
+    .mockResolvedValueOnce(jsonResponse({ ...chatCompletion('完了'), provider: configured.apiKey, [configured.apiKey]: 1 }));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  const error = await provider.chat([]).catch((e: unknown) => e);
+  expect(error instanceof LlmProviderError && error.responseBody.includes('[REDACTED]')).toBe(true);
+  const result = await provider.chat([]);
+  expect(JSON.stringify([error, result]).includes(configured.apiKey)).toBe(false);
+});
+
+test('error が null の応答は成功とし、使用量の欠落は 0 でなく不明として返す', async () => {
+  const message = { role: 'assistant', content: '結果' };
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({ error: null, choices: [{ message, error: null }] }));
+  const provider = new OpenRouterProvider({ ...configured, fetch });
+  expect(await provider.chat([])).toMatchObject({ text: '結果', tokensIn: null, tokensOut: null, costUsd: null });
+});

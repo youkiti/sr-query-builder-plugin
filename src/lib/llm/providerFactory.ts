@@ -1,7 +1,7 @@
 import { AnthropicProvider, type AnthropicEffort } from './AnthropicProvider';
 import { GeminiProvider } from './GeminiProvider';
 import { OpenRouterProvider } from './OpenRouterProvider';
-import { resolveProviderId, DEFAULT_MODEL, LEGACY_DEFAULT_MODEL } from './modelRegistry';
+import { AGENT_DRAFT_MODELS, resolveProviderId, DEFAULT_MODEL, LEGACY_DEFAULT_MODEL } from './modelRegistry';
 import type { LLMProvider } from './LLMProvider';
 
 /**
@@ -43,6 +43,7 @@ export function createProvider(config: ProviderConfig): LLMProvider {
       });
     case 'openrouter':
       return new OpenRouterProvider({
+        settings: AGENT_DRAFT_MODELS.find((m) => m.provider === resolvedProvider && m.id === resolvedModel),
         apiKey: config.apiKey,
         model: resolvedModel,
         fetch: config.fetch,

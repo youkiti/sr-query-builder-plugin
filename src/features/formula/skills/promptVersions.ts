@@ -1,3 +1,4 @@
+import { usesAgentDraft } from '@/lib/llm/modelRegistry';
 import type { LlmPurpose, LlmProviderId } from '@/domain/llmApiLog';
 
 /** 雛形を変更するときは版と固定ハッシュを同時に更新する。 */
@@ -19,7 +20,8 @@ export const PROMPT_VERSIONS: Record<LlmPurpose, string> = {
   other: '1.0.0',
 };
 
-export function getPromptVersion(purpose: LlmPurpose, provider: LlmProviderId): string {
+export function getPromptVersion(purpose: LlmPurpose, provider: LlmProviderId, model?: string): string {
+  // 過去の記録との互換のため、抽出指示の種類を表す接尾辞 +anthropic を維持する。
   return PROMPT_VERSIONS[purpose] + (purpose === 'extract_protocol'
-    ? provider === 'anthropic' ? '+anthropic' : '+standard' : '');
+    ? usesAgentDraft(provider, model) ? '+anthropic' : '+standard' : '');
 }

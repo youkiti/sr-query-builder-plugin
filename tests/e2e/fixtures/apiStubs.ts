@@ -1,5 +1,5 @@
 /**
- * Playwright E2E で使う、外部 API（Sheets / Drive / NCBI / Gemini）向けの共通スタブ集。
+ * Playwright E2E で使う、外部 API（Sheets / Drive / NCBI / Gemini / OpenRouter）向けの共通スタブ集。
  *
  * journey-*.spec.ts で `page.route()` の出し分けロジックが複数 spec にコピペされていたのを
  * 1 箇所に集約したもの。踏んだ罠と応答形は spec 実装コードを読み直さなくて済むよう、
@@ -34,7 +34,7 @@
  * （`SKILL_MARKERS` の並び順で pick-boundary-cases より前に置くこと）。
  *
  * ## LLM を呼ぶフローの前提
- * LLM を呼ぶフローには `injectAppStub` の `extraStorage` に `'apiKeys.gemini'` を積む必要がある。
+ * LLM を呼ぶフローでは `injectAppStub` の `extraStorage` に選択モデルに対応するダミーのキーを入れる。
  *
  * ## 検証テクニック
  * ヘッダ右の `#app-context` に出る `累積 $x.xxxx` の変化で「全ビュー再描画が走ったこと」を
@@ -377,4 +377,30 @@ export async function registerGeminiStub(page: Page, options: GeminiStubOptions)
       }),
     });
   });
+}
+
+export interface OpenRouterRequest {
+  model: string;
+  messages: Array<{ role: string; content: string | null; tool_call_id?: string }>;
+  tools?: unknown[];
+  response_format?: unknown;
+}
+
+/** 会話の履歴に応じて次の assistant メッセージを返す。記録は本文だけに限る。 */
+export async function registerOpenRouterStub(
+  page: Page,
+  respond: (body: OpenRouterRequest) => { content: string | null; tool_calls?: unknown[] }
+): Promise<OpenRouterRequest[]> {
+  const requests: OpenRouterRequest[] = [];
+  await page.route('**/openrouter.ai/api/v1/chat/completions', async (route) => {
+    const body = route.request().postDataJSON() as OpenRouterRequest;
+    requests.push(body);
+    const message = respond(body);
+    await route.fulfill({ json: {
+      model: body.model,
+      choices: [{ message: { role: 'assistant', ...message }, finish_reason: message.tool_calls ? 'tool_calls' : 'stop' }],
+      usage: { prompt_tokens: 100, completion_tokens: 50, cost: 0.001 },
+    } });
+  });
+  return requests;
 }

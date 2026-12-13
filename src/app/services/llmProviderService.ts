@@ -2,7 +2,7 @@ import { ensureLlmHostPermission, type LlmHostPermissions } from '@/lib/llm/host
 import { getPromptVersion } from '@/features/formula/skills/promptVersions';
 import type { LlmApiLogEntry, LlmPurpose, LlmProviderId } from '@/domain/llmApiLog';
 import type { LlmRequestState, RetryOptions } from '@/lib/llm/retry';
-import { estimateCostUsd } from '@/lib/llm/pricing';
+import { responseCostUsd } from '@/lib/llm/pricing';
 import { SHEET_HEADERS } from '@/domain/sheetsSchema';
 import type { ProjectStoreDeps } from '@/features/project';
 import {
@@ -175,14 +175,14 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
       const provider = withRetry(
         withLogging(withSignalDeadline(baseProvider), purpose, {
           executedBy,
-          promptVersion: getPromptVersion(purpose, providerId),
+          promptVersion: getPromptVersion(purpose, providerId, selectedModel),
           onResponse: (response, startedAt) => {
             const day = startedAt.slice(0, 10);
             dates = {
               first: dates && dates.first < day ? dates.first : day,
               last: dates && dates.last > day ? dates.last : day,
             };
-            const cost = estimateCostUsd(selectedModel, response.tokensIn, response.tokensOut);
+            const cost = responseCostUsd(selectedModel, response);
             if (cost !== null) deps.onCostAccumulate?.(cost);
           },
           uploadJson: async ({ filename, content }) => {

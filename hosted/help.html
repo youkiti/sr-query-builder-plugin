@@ -604,10 +604,18 @@
           </p>
           <p>
             <span class="ja" lang="ja"
-              >OpenRouter のモデルは複数の提供元が配信しており、提供元は固定していません。要求ごとにどの提供元が答えるかが変わりうるため、答えた提供元を LLM API のログに記録します。</span
+              >OpenRouter では、Qwen4 35B-A3B だけは測定条件に合わせて提供元を Featherless に固定しています。ほかのモデルは要求ごとに提供元が変わることがあります。応答した提供元は LLM API のログに記録します。</span
             >
             <span class="en" lang="en"
-              >OpenRouter models are served by multiple providers, and no provider is pinned. The provider answering may vary between requests; the provider that answered is recorded in the LLM API log.</span
+              >On OpenRouter, only Qwen4 35B-A3B is pinned to Featherless to match the benchmark. Other models may use different providers for each request. The LLM API log records which provider responded.</span
+            >
+          </p>
+          <p>
+            <span class="ja" lang="ja"
+              >Anthropic のモデルと Qwen4 35B-A3B は、件数と MeSH を調べながら検索式を作ります。ほかのモデルは 1 問 1 答で作ります。</span
+            >
+            <span class="en" lang="en"
+              >Anthropic models and Qwen4 35B-A3B can check result counts and look up MeSH terms while drafting a query. Other models use a single request and response for each step.</span
             >
           </p>
           <div class="note">

@@ -575,6 +575,7 @@ RCT と observational / cohort 等のデザインが混在する場合は RCT �
 
 ### 4.9 LLM プロバイダ抽象化
 
+- 道具を使って検索式を作るのは Anthropic の全モデルと `modelRegistry.ts` の許可リストでプロバイダとモデル ID が一致するもの（現在は OpenRouter の `qwen/qwen4-35b-a3b` のみ）。
 - `LLMProvider` インターフェースは **低レベル**（`chat(messages, options) -> response`）のみ。skill ごとのロジックは skill 側に持つ。これにより skill（何をしたいか）と provider（誰に頼むか）を直交させる
 - `GeminiProvider` / `OpenRouterProvider` / `AnthropicProvider` を実装済み
 - Gemini / OpenRouter / Anthropic の選択モデルに応じたプロバイダで全 skill がそのまま動く構造。OpenAI への直接連携は将来対応

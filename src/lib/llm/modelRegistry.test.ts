@@ -1,5 +1,6 @@
 import {
   BUILTIN_MODELS,
+  usesAgentDraft,
   DEFAULT_MODEL,
   LEGACY_DEFAULT_MODEL,
   resolveEffectiveModel,
@@ -91,4 +92,18 @@ test.each([
 ])('保存済み ID %s を %s として扱う', (saved, expected) => {
   expect(replaceSavedModelId(saved)).toBe(expected);
   expect(resolveEffectiveModel(saved, { anthropic: 'a', gemini: 'g' })).toBe(expected);
+});
+
+test('道具は Anthropic 全体と許可リストのプロバイダ・モデルの完全一致だけで使う', () => {
+  const id = 'qwen/qwen4-35b-a3b';
+  expect(BUILTIN_MODELS).toContainEqual({ id, label: 'Qwen4 35B-A3B', provider: 'openrouter' });
+  for (const model of ['claude-opus-5-5', 'claude-foo']) expect(usesAgentDraft('anthropic', model)).toBe(true);
+  expect(usesAgentDraft('openrouter', id)).toBe(true);
+  for (const model of ['openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', id + ':tee', id.toUpperCase(),
+    'qwen/qwen3-235b-a22b-2507', 'deepseek/deepseek-v4-flash', 'org/custom']) {
+    expect(usesAgentDraft('openrouter', model)).toBe(false);
+  }
+  expect(usesAgentDraft('gemini', 'gemini-3.6-flash')).toBe(false);
+  expect(usesAgentDraft('gemini', id)).toBe(false);
+  expect(usesAgentDraft(undefined, id)).toBe(false);
 });

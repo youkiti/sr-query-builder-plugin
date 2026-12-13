@@ -1,3 +1,5 @@
+import type { ChatResponse } from './LLMProvider';
+
 /**
  * LLM のモデル別単価表と概算コスト計算。
  * requirements.md §10（コスト見積もり）に対応し、LLMApiLog.cost_estimate_usd を埋める。
@@ -34,6 +36,9 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
   'gemini-3.6-flash': { inputPerMillion: 1.5, outputPerMillion: 7.5 },
   'gemini-3.5-flash-lite': { inputPerMillion: 0.3, outputPerMillion: 2.5 },
   'qwen/qwen3-235b-a22b-2507': { inputPerMillion: 0.14, outputPerMillion: 0.14 },
+  // 2026-12-13 に OpenRouter 公開 API（/api/v1/models/qwen/qwen4-35b-a3b/endpoints）で
+  // 確認した固定先 Featherless の単価。キャッシュ割引は含まない。
+  'qwen/qwen4-35b-a3b': { inputPerMillion: 0.06, outputPerMillion: 0.36 },
   'deepseek/deepseek-v4-flash': { inputPerMillion: 0.07, outputPerMillion: 0.14 },
 };
 
@@ -59,4 +64,11 @@ export function estimateCostUsd(
   const inputCost = ((tokensIn ?? 0) / 1_000_000) * rates.inputPerMillion;
   const outputCost = ((tokensOut ?? 0) / 1_000_000) * rates.outputPerMillion;
   return inputCost + outputCost;
+}
+
+export function responseCostUsd(
+  model: string,
+  response: Pick<ChatResponse, 'costUsd' | 'tokensIn' | 'tokensOut'>
+): number | null {
+  return response.costUsd ?? estimateCostUsd(model, response.tokensIn, response.tokensOut);
 }

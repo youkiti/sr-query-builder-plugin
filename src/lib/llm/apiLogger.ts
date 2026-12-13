@@ -8,7 +8,7 @@ import {
   type LLMProvider,
 } from './LLMProvider';
 import type { RequestMetadata } from './LLMProvider';
-import { estimateCostUsd } from './pricing';
+import { responseCostUsd } from './pricing';
 
 /**
  * 任意の LLMProvider をラップして、各 chat() 呼び出し時に
@@ -112,12 +112,7 @@ export function withLogging(
           tokensIn: response?.tokensIn ?? null,
           tokensOut: response?.tokensOut ?? null,
           latencyMs,
-          // モデル単価表（pricing.ts）から概算コストを算出。未知モデルは null。
-          costEstimateUsd: estimateCostUsd(
-            provider.model,
-            response?.tokensIn ?? null,
-            response?.tokensOut ?? null
-          ),
+          costEstimateUsd: response ? responseCostUsd(provider.model, response) : null,
           error: errorMessage,
           modelReported: response?.modelReported ?? null,
           promptVersion,

@@ -17,6 +17,7 @@ export { GeminiProvider, type GeminiProviderOptions } from './GeminiProvider';
 export { OpenRouterProvider, type OpenRouterProviderOptions } from './OpenRouterProvider';
 export {
   BUILTIN_MODELS,
+  usesAgentDraft,
   DEFAULT_MODEL,
   LEGACY_DEFAULT_MODEL,
   MODEL_BENCHMARK_URL,
@@ -30,4 +31,4 @@ export { createProvider, type ProviderConfig } from './providerFactory';
 export { withLogging, buildPromptSummary, type ApiLoggerDeps } from './apiLogger';
 export { withSignalDeadline } from './signalDeadline';
 export { withRetry, RETRYABLE_STATUSES, type RetryOptions } from './retry';
-export { estimateCostUsd, MODEL_PRICING, type ModelPricing } from './pricing';
+export { responseCostUsd, estimateCostUsd, MODEL_PRICING, type ModelPricing } from './pricing';
