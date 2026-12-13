@@ -372,7 +372,7 @@ test('OpenRouter でアプリの抽出指示と手順書を使い、再試行と
   check(root);
   const output = JSON.stringify((s.runtime.stdout as jest.Mock).mock.calls);
   expect(output).not.toContain('FAKE_OPENROUTER_SECRET');
-  expect(output).toContain('1.125 USD');
+  expect(output).toContain('1.875 USD');
   s.runtime.harnessDir = join(root, 'FAKE_OPENROUTER_SECRET');
   await expect(main(s.args, s.runtime)).rejects.not.toThrow(/FAKE_OPENROUTER_SECRET/);
 });
@@ -387,7 +387,7 @@ test.each([undefined, '0', '-1', 'Infinity', '誤り'])('費用上限が不正�
 
 test('予約で費用上限を超えると送信も次の実行もしない', async () => {
   const s = setup([], 2, 1, 'v1appast');
-  s.runtime.env.P2F_COST_LIMIT_USD = '0.74';
+  s.runtime.env.P2F_COST_LIMIT_USD = '1.49';
   expect(await main(s.args, s.runtime)).toBe(1);
   expect(s.fetchImpl).not.toHaveBeenCalled();
   expect(s.agent()).toMatchObject({ status: 'error', httpAttempts: 0 });

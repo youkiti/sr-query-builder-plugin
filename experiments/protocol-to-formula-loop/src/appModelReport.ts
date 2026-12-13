@@ -26,8 +26,9 @@ function median(values: number[]) {
   return (values[Math.floor((values.length - 1) / 2)]! + values[Math.floor(values.length / 2)]!) / 2;
 }
 
-function collect(root: string, version: string, ids: string[], runs: number) {
+function collect(root: string, version: string, ids: string[], runs: number, expectedRecall: number | null) {
   const agents: Agent[] = [];
+  let recall = 0;
   let missing = 0, absent = 0, errors = 0, backups = 0;
   for (const id of ids) {
     const parent = join(root, version, id);
@@ -42,14 +43,19 @@ function collect(root: string, version: string, ids: string[], runs: number) {
       try {
         const agent = JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8')) as Agent;
         if (agent.status === 'error') errors++;
-        else if (['completed', 'no_submission', 'extraction_failed'].includes(agent.status)) agents.push(agent);
+        else if (['completed', 'no_submission', 'extraction_failed'].includes(agent.status)) {
+          agents.push(agent);
+          recall += (JSON.parse(readFileSync(join(dir, 'score.json'), 'utf8')) as { studyRecall?: number }).studyRecall ?? NaN;
+        }
         else absent++;
       } catch { absent++; }
     }
   }
   if (missing || absent || errors) {
-    throw new Error(`${version} の実行フォルダ不足 ${missing} 件、agent.json の不足・不正 ${absent} 件、error ${errors} 件`);
+    throw new Error(`${version} の実行フォルダ不足 ${missing} 件、agent.json・score.json の不足・不正 ${absent} 件、error ${errors} 件`);
   }
+  // 比較の結果が、この実行フォルダの採点から作られたものかを確かめる。
+  if (!(Math.abs(recall / agents.length - (expectedRecall ?? NaN)) < 1e-9)) throw new Error(`${version} の比較結果と採点が一致しません`);
   const sum = (value: (agent: Agent) => number) => agents.reduce((total, agent) => total + value(agent), 0);
   const count = (status: Agent['status']) => agents.filter((agent) => agent.status === status).length;
   return {
@@ -97,13 +103,13 @@ export function main(args: string[], runtime: Pick<RunRuntime, 'casesDir' | 'rep
     const attempts = ledger.filter((row) => row.version === version);
     return { version, baseRecall: c.studyRecall.base, candidateRecall: c.studyRecall.candidate, difference, confidenceInterval,
       classification: classifyDifference(difference, confidenceInterval), allCapturedRate: c.allCapturedRate.candidate,
-      missedStudies: c.missedStudies.candidate, medianHits: c.medianHits.candidate, failureRate: c.failureRate.candidate,
-      ...collect(root, version, ids, runs),
+      missedStudies: c.missedStudies.candidate, medianHits: c.medianHits.candidate, medianHitsRatio: c.hitsRatioAll.median, failureRate: c.failureRate.candidate,
+      ...collect(root, version, ids, runs, c.studyRecall.candidate),
       ledgerCost: attempts.reduce((sum, attempt) => sum + (attempt.cost ?? UNKNOWN_COST_USD), 0),
       ledgerUnknownCostCalls: attempts.filter((attempt) => attempt.cost === null).length };
   });
   writeJson(join(reports, `app-models-${subset}.json`), { base, subset, rows });
-  const headers = ['版', '基準再現率', '候補再現率', '差', '95%信頼区間', '区分', '全捕捉率', '取りこぼし研究数', '件数中央値', '失敗率',
+  const headers = ['版', '基準再現率', '候補再現率', '差', '95%信頼区間', '区分', '全捕捉率', '取りこぼし研究数', '件数中央値', '件数の比の中央値', '失敗率',
     '完了', '提出なし', '抽出失敗', '呼び出し中央値', '入力トークン', '出力トークン', '推論トークン',
     '時間中央値（分）', '応答モデル', '応答提供元', '退避', '費用（台帳の合計、USD）', '費用不明の送信'];
   const line = (values: unknown[]) => '| ' + values.map((v) => String(v ?? '').replace(/[|\r\n]/g, ' ')).join(' | ') + ' |';

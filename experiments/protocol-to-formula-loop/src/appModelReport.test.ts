@@ -24,7 +24,7 @@ function setup() {
     base: 'v1app', candidate: version, subset: 'fixed', reviews: 1, runsPerReview: 1, candidateRunsPerReview: 3,
     comparison: { studyRecall: { base: 0.8, candidate: 0.85, difference: 0.05, confidenceInterval: [0.01, 0.1] },
       allCapturedRate: { candidate: 0.6 }, missedStudies: { candidate: 4 }, failureRate: { candidate: 0.1 },
-      medianHits: { candidate: 100 }, reasons: ['PMID1234567'] },
+      medianHits: { candidate: 100 }, hitsRatioAll: { median: 2.1 }, reasons: ['PMID1234567'] },
   });
   const dir = (i: number) => runPath(root, version, id, i);
   const run = () => main(['--root', root, '--base', 'v1app', '--versions', version, '--subset', 'fixed'], runtime);
@@ -37,6 +37,7 @@ test('比較結果と現行の実行だけを集計し、退避分を含む費�
     writeJson(join(dir(i + 1), 'agent.json'), { status, extractionCalls: 1, generationCalls: i, promptTokens: 3, outputTokens: 2,
       reasoningTokens: 1, cost: 0.25, unknownCostCalls: i, respondedModels: ['モデル'], respondedProviders: ['提供元'],
       startedAt: '2026-01-01T00:00:00Z', finishedAt: `2026-01-01T00:0${i + 1}:00Z`, note: '秘密の式' });
+    writeJson(join(dir(i + 1), 'score.json'), { studyRecall: [0.85, 0.8, 0.9][i] });
   });
   writeJson(join(dir(1) + '.failed-20260101T000000Z', 'agent.json'), { status: 'error' });
   writeLines(join(root, 'cost-ledger.jsonl'), [{ version, cost: 1 }, { version, cost: null }, { version: '別', cost: 2 }]);
@@ -44,9 +45,11 @@ test('比較結果と現行の実行だけを集計し、退避分を含む費�
   const output = readFileSync(join(root, 'app-models-fixed.json'), 'utf8');
   expect(JSON.parse(output).rows).toMatchObject([{ version, classification: 'above', baseRecall: 0.8, candidateRecall: 0.85,
     completed: 1, extractionFailed: 1, noSubmission: 1, backups: 1, medianMinutes: 2, medianCalls: 2,
-    promptTokens: 9, outputTokens: 6, reasoningTokens: 3, ledgerCost: 1.75,
+    promptTokens: 9, outputTokens: 6, reasoningTokens: 3, ledgerCost: 2.5, medianHitsRatio: 2.1,
     respondedModels: ['モデル'], respondedProviders: ['提供元'] }]);
   expect(runtime.stdout).toHaveBeenCalledWith(expect.stringContaining('| v1appast |'));
+  writeJson(join(dir(1), 'score.json'), { studyRecall: 0.5 });
+  expect(run).toThrow(/^v1appast の比較結果と採点が一致しません$/);
   expect(output + JSON.stringify(runtime.stdout.mock.calls)).not.toMatch(/PMC|PMID|秘密の式/);
 });
 
@@ -54,6 +57,6 @@ test('不足と失敗は識別子を出さず件数だけで止める', () => {
   const { dir, run, runtime } = setup();
   mkdirSync(dir(1), { recursive: true });
   writeJson(join(dir(2), 'agent.json'), { status: 'error', note: '秘密の式' });
-  expect(run).toThrow(/^v1appast の実行フォルダ不足 1 件、agent.json の不足・不正 1 件、error 1 件$/);
+  expect(run).toThrow(/^v1appast の実行フォルダ不足 1 件、agent.json・score.json の不足・不正 1 件、error 1 件$/);
   expect(runtime.stdout).not.toHaveBeenCalled();
 });

@@ -65,10 +65,12 @@ npm run p2f:compare -- --runs <根> --base v1app --candidate v1appast --subset f
 npm run p2f:app-report -- --root <根> --base v1app --versions v1appast,v1appsol,v1appneo,v1appcar,v1appq35 --subset fixed
 ```
 
-費用は送信ごとに `<根>/cost-ledger.jsonl` へ記録する。費用が分からない送信は 1 回 0.75 ドルとして合計に入れ、次の送信で上限を超えうるときは送らずに止まる。同じ根で複数のモデルを同時に流さない（上限の計算が別々になるため）。
+費用は送信ごとに `<根>/cost-ledger.jsonl` へ記録する。費用が分からない送信は 1 回 1.5 ドルとして（測定のときは 0.75 ドル。費用が分からない送信は無かった）合計に入れ、次の送信で上限を超えうるときは送らずに止まる。同じ根で複数のモデルを同時に流さない（上限の計算が別々になるため）。
 
 ### 疎通のあとで直したこと（2026-12-13、採点の前）
 
 疎通の 25 本（5 モデル × 5 レビュー）はすべて提出まで進み、応答したモデルと提供元は指定どおりだった。生成の条件は変えず、この 25 本を本番の 20 本に数える。
 
 OpenAI の 2 モデルは、OpenRouter に登録された依頼者自身の OpenAI のキーで動いていた。この場合 OpenRouter の `cost` は 0 で、OpenAI から請求される額は別の欄（`upstream_inference_cost`）に入る。費用の上限が効くように、この額も足して数えるよう `src/openrouterAppProvider.ts` を直した。直す前に流した 10 本は、トークン数と単価から台帳に補った。
+
+作り直し 5 本までの上限はコードでは数えない。`run-<番号>.failed-<時刻>` の本数を流すたびに見て守る。

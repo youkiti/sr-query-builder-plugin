@@ -1,7 +1,8 @@
 import { appendFileSync, existsSync, readFileSync, truncateSync } from 'node:fs';
 import { FatalRunError, type Attempt } from './openrouterAppProvider';
 
-export const UNKNOWN_COST_USD = 0.75;
+// 測ったモデルで 1 回の送信にかかりうる額（出力の上限 16,000 トークンと長い履歴）を上回る値。予約と、費用が分からない送信の見積もりに使う。
+export const UNKNOWN_COST_USD = 1.5;
 type Row = Attempt & { at: string; version: string; pmcid: string; runIndex: number };
 
 export function readLedger(path: string, repair = false): Row[] {
