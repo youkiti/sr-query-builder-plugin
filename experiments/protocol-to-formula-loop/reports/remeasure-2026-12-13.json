@@ -1,0 +1,98 @@
+{
+  "id": "2026-12-13",
+  "trigger": "initial",
+  "appVersion": "0.10.0",
+  "commit": "504320173a6d8b1a761c7ac1da26f05f884e9a1a",
+  "dirty": false,
+  "rule": "baseline_interval",
+  "reviews": 20,
+  "runsPerReview": 1,
+  "allowExtraAttempts": 0,
+  "targets": [
+    {
+      "version": "v1app",
+      "label": "Claude Opus 5.5（medium）",
+      "model": "claude-opus-5-5",
+      "started": 20,
+      "attempts": 20,
+      "promptTokens": 896921,
+      "outputTokens": 87673,
+      "respondedModels": [
+        "claude-opus-5-5"
+      ],
+      "measuredFrom": "2026-12-13T02:52:26.826Z",
+      "measuredTo": "2026-12-13T02:52:46.936Z",
+      "baseline": {
+        "measuredOn": "2026-10-08",
+        "studyRecall": 0.9336597517573395,
+        "allCapturedRate": 0.6,
+        "missedStudies": 163.66666666666669
+      },
+      "summary": {
+        "studyRecall": 0.9261858774906175,
+        "allCapturedRate": 0.55,
+        "missedStudies": 189,
+        "medianHits": 992,
+        "failureRate": 0,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        }
+      },
+      "difference": -0.007473874266721969,
+      "confidenceInterval": [
+        -0.023782349555115895,
+        0.00866126543209877
+      ],
+      "baselineInterval": [
+        0.8898025452810265,
+        0.972453031779786
+      ],
+      "decision": "within"
+    },
+    {
+      "version": "v1appgl",
+      "label": "Gemini 3.5 Flash Lite",
+      "model": "gemini-3.5-flash-lite",
+      "started": 20,
+      "attempts": 20,
+      "promptTokens": 100777,
+      "outputTokens": 46512,
+      "respondedModels": [
+        "gemini-3.5-flash-lite"
+      ],
+      "measuredFrom": "2026-12-13T02:54:51.888Z",
+      "measuredTo": "2026-12-13T02:55:11.734Z",
+      "baseline": {
+        "measuredOn": "2026-11-07",
+        "studyRecall": 0.8222789252979483,
+        "allCapturedRate": 0.41666666666666663,
+        "missedStudies": 276.6666666666667
+      },
+      "summary": {
+        "studyRecall": 0.8765820669613997,
+        "allCapturedRate": 0.45,
+        "missedStudies": 253,
+        "medianHits": 3572.5,
+        "failureRate": 0,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        }
+      },
+      "difference": 0.054303141663451404,
+      "confidenceInterval": [
+        0.00906545263698397,
+        0.11014272060886646
+      ],
+      "baselineInterval": [
+        0.7308130690171131,
+        0.9075590875548937
+      ],
+      "decision": "within"
+    }
+  ],
+  "overall": "within"
+}
