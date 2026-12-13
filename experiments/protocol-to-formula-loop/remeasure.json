@@ -1,12 +1,13 @@
 {
   "subset": "fixed",
   "reviews": 20,
-  "runsPerReview": 3,
-  "maxAttemptsPerTarget": 60,
+  "runsPerReview": 1,
+  "baselineRunsPerReview": 3,
+  "maxAttemptsPerTarget": 25,
   "bootstrap": { "resamples": 10000, "seed": 20261005 },
   "caseSetSha256": "d042f0a63cd58b57604cfb4ccdd7121314465e8e9fceaaee5334b669853f981e",
-  "rule": "paired_difference",
-  "ruleConfirmedOn": null,
+  "rule": "baseline_interval",
+  "ruleConfirmedOn": "2026-12-13",
   "targets": [
     {
       "version": "v1app",

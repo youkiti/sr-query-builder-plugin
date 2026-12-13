@@ -33,7 +33,8 @@ function setup(below = false) {
   const protocolPath = join(cases, pmcid, 'protocol.md');
   writeFileSync(protocolPath, '合成の手順');
   const settings = JSON.parse(text(join(__dirname, '../remeasure.json'))) as Settings;
-  Object.assign(settings, { ruleConfirmedOn: id, reviews: 1, runsPerReview: 2, maxAttemptsPerTarget: 2, bootstrap: { seed: 7, resamples: 100 },
+  Object.assign(settings, { ruleConfirmedOn: id, rule: 'paired_difference', reviews: 1, runsPerReview: 2, baselineRunsPerReview: 3,
+    maxAttemptsPerTarget: 2, bootstrap: { seed: 7, resamples: 100 },
     caseSetSha256: caseSetSha256([applyEvaluable(selected, record(selected))], cases) });
   const now = () => new Date('2028-02-29T10:00:00Z');
   function submitted(path: string) {
@@ -49,7 +50,8 @@ function setup(below = false) {
     const conditions = loadConditions(t.version);
     writeJson(join(harness, t.version, 'conditions.json'), conditions);
     Object.assign(t.baseline, { studyRecall: 1, allCapturedRate: 1, missedStudies: 0 });
-    for (const runIndex of [1, 2]) {
+    // 基準は 1 レビューあたりの本数が今回より多い。
+    for (const runIndex of [1, 2, 3]) {
       submitted(createRun({ root: baselineRoot, version: t.version, pmcid, cutoffDate, runIndex, protocolPath, conditions, now }));
     }
   }
@@ -91,6 +93,30 @@ test('差の上限がゼロ、または今回の値が基準の下限と等し�
 test('同じ結果でも事前に選んだ規則で判定が分かれる', () => {
   expect(decide('paired_difference', 0.6, [-0.2, 0.1], [0.7, 1])).toBe('within');
   expect(decide('baseline_interval', 0.6, [-0.2, 0.1], [0.7, 1])).toBe('below');
+});
+
+test('合意した本数・規則・上限が設定に入っている', () => {
+  expect(JSON.parse(text(join(__dirname, '../remeasure.json')))).toMatchObject({ reviews: 20, runsPerReview: 1,
+    baselineRunsPerReview: 3, maxAttemptsPerTarget: 25, rule: 'baseline_interval', ruleConfirmedOn: '2026-12-13' });
+});
+
+test('作り直しの枠の中なら、途中で失敗した生成を了承なしで作り直す', async () => {
+  const f = setup();
+  f.settings.maxAttemptsPerTarget = 3;
+  f.generate.mockImplementationOnce(async () => {
+    mkdirSync(f.run('v1app'), { recursive: true });
+    writeJson(join(f.run('v1app'), 'agent.json'), { status: 'error', promptTokens: 1, outputTokens: 0, note: '測定の失敗' });
+    return 1;
+  });
+  expect(await f.start()).toBe(0);
+  expect(JSON.parse(text(f.result)).targets[0].attempts).toBe(3);
+});
+
+test('基準の 3 本目の採点が無ければ生成しない', async () => {
+  const f = setup();
+  rmSync(join(f.baseline('v1app', 3), 'score.json'));
+  expect(await f.start()).toBe(2);
+  expect(f.generate).not.toHaveBeenCalled();
 });
 
 test('日付と引数の形式、重複、追加枠と並行数を制限する', () => {

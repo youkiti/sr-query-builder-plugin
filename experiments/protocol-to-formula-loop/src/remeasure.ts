@@ -32,7 +32,7 @@ interface Target {
   baseline: { measuredOn: string; studyRecall: number; allCapturedRate: number; missedStudies: number };
 }
 export interface Settings {
-  subset: 'fixed'; reviews: number; runsPerReview: number; maxAttemptsPerTarget: number;
+  subset: 'fixed'; reviews: number; runsPerReview: number; baselineRunsPerReview: number; maxAttemptsPerTarget: number;
   bootstrap: { resamples: number; seed: number }; caseSetSha256: string; rule: Rule; ruleConfirmedOn: string | null; targets: Target[];
 }
 interface Revision { commit: string | null; dirty: boolean | null }
@@ -90,9 +90,9 @@ function settingsFor(runtime: Runtime): Settings {
     throw new Error('判定の規則の確認日が不正です');
   }
   if (s.subset !== 'fixed' || !Object.keys(rules).includes(s.rule)
-    || ![s.reviews, s.runsPerReview, s.maxAttemptsPerTarget, s.bootstrap.resamples].every((n) => Number.isSafeInteger(n) && n > 0)
-    || !Number.isSafeInteger(s.bootstrap.seed) || s.reviews * s.runsPerReview > s.maxAttemptsPerTarget || s.maxAttemptsPerTarget > 60
-    || (!runtime.settings && (s.reviews !== 20 || s.runsPerReview !== 3 || s.maxAttemptsPerTarget !== 60
+    || ![s.reviews, s.runsPerReview, s.baselineRunsPerReview, s.maxAttemptsPerTarget, s.bootstrap.resamples].every((n) => Number.isSafeInteger(n) && n > 0)
+    || !Number.isSafeInteger(s.bootstrap.seed) || s.reviews * s.runsPerReview > s.maxAttemptsPerTarget || s.maxAttemptsPerTarget > 25
+    || (!runtime.settings && (s.reviews !== 20 || s.runsPerReview !== 1 || s.baselineRunsPerReview !== 3 || s.maxAttemptsPerTarget !== 25
       || s.bootstrap.resamples !== 10000 || s.bootstrap.seed !== 20261005))
     || !Array.isArray(s.targets) || s.targets.length !== 2 || new Set(s.targets.map((t) => t.version)).size !== 2
     || new Set(s.targets.map((t) => t.defaultFor)).size !== 2
@@ -167,7 +167,7 @@ function preflight(options: Options, s: Settings, runtime: Runtime) {
     if (runner !== `app-${defaultFor}` || resolveEffectiveModel(null, { [defaultFor]: '有効' }) !== model) {
       throw new Error('既定モデルが変わっている。新しい版の harness と基準の測定が要る');
     }
-    const base = loadScores(join(options.data, 'baseline'), version, reviews, s.runsPerReview, conditions);
+    const base = loadScores(join(options.data, 'baseline'), version, reviews, s.baselineRunsPerReview, conditions);
     for (const key of ['studyRecall', 'allCapturedRate', 'missedStudies'] as const) {
       if (Math.abs(base.summary[key]! - baseline[key]) > 1e-9) throw new Error(`${version} の基準値が一致しません（${key}）`);
     }
@@ -260,7 +260,7 @@ async function measure(options: Options, s: Settings, runtime: Runtime, prepared
   }
   const { rows, summary, measuredFrom, measuredTo } = loadScores(root, version, fixedReviews(s, runtime), s.runsPerReview);
   const { studyRecall, allCapturedRate, missedStudies, medianHits, failureRate, failures } = summary;
-  const { difference, confidenceInterval } = comparePaired(base, rows, s.bootstrap).studyRecall;
+  const { difference, confidenceInterval } = comparePaired(base, rows, { ...s.bootstrap, allowUnequalRuns: true }).studyRecall;
   return { version, label: target.label, model, ...usage, measuredFrom, measuredTo, baseline: target.baseline,
     summary: { studyRecall: studyRecall!, allCapturedRate: allCapturedRate!, missedStudies, medianHits, failureRate: failureRate!, failures },
     difference: difference!, confidenceInterval: confidenceInterval!, baselineInterval,
@@ -292,7 +292,7 @@ function recordTable(path: string, result: Result): void {
   const previous = existsSync(path) ? readFileSync(path, 'utf8') : '';
   let table = previous || `# 既定モデルの再測定
 
-固定小集合で研究単位の平均再現率を初回、3 か月ごと、既定モデルや手順書を変えるリリース前に測る。
+固定小集合の各レビューを ${result.runsPerReview} 本ずつ生成し、研究単位の平均再現率を初回、3 か月ごと、既定モデルや手順書を変えるリリース前に測る。
 判定の規則: ${rules[rule]}。基準との差は今回から基準を引いた値。
 固定小集合は開発中に繰り返し使ったレビューなので、変化の検知に限って使う。
 
