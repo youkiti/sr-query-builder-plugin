@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from 'dotenv';
-import { createProvider, withRetry, type ChatResponse, type LLMProvider } from '../../../src/lib/llm';
+import { createProvider, LlmProviderError, withRetry, type ChatResponse, type LLMProvider } from '../../../src/lib/llm';
 import { extractProtocol } from '../../../src/features/formula/skills/extractProtocol';
 import { SkillResponseError } from '../../../src/features/formula/skills/parseSkillJson';
 import { buildSeedContext, generateDraftFormula } from '../../../src/app/services/draftService';
@@ -14,6 +14,8 @@ import { TokenBucket } from '../../../src/lib/ncbi/rateLimit';
 import { redact } from '../../query-optimization-bench/ncbiEval';
 import { casesDir } from './cases';
 import { loadConditions } from './conditions';
+import { createCostLedger, UNKNOWN_COST_USD } from './costLedger';
+import { createOpenRouterAppProvider, FatalRunError } from './openrouterAppProvider';
 import { parseOptions } from './geminiRun';
 import { createDeps, ncbiRate } from './ncbi';
 import { createRun, readRun, recordToolCall, runPath, type ToolResult } from './runDir';
@@ -21,38 +23,79 @@ import { targetReviews, type RunRuntime } from './startRuns';
 import { defaultRuntime } from './tool';
 
 type Status = 'completed' | 'no_submission' | 'extraction_failed' | 'error';
-interface Agent {
-  status: Status; model: string; respondedModels: string[]; effort: 'medium' | null;
+interface RouterStats {
+  provider: string; respondedProviders: string[]; reasoningTokens: number; cachedTokens: number;
+  cost: number; unknownCostCalls: number; httpAttempts: number; finishReasons: Record<string, number>;
+}
+interface RouterRun {
+  ledger: ReturnType<typeof createCostLedger>;
+  stopReason?: string;
+}
+export interface Agent extends Partial<RouterStats> {
+  status: Status; model: string; respondedModels: string[]; effort: 'low' | 'medium' | 'high' | null;
   extractionCalls: number; generationCalls: number; promptTokens: number; outputTokens: number;
   startedAt: string; finishedAt: string; note?: string;
 }
 // 保存する式や抽出結果には API キーの除去だけを掛ける（URL などの伏せ字で検索式を書き換えない）。
 const redactKeys = (runtime: RunRuntime, text: string) => redact(text,
-  [runtime.env.ANTHROPIC_API_KEY ?? '', runtime.env.GEMINI_API_KEY ?? '', runtime.env.NCBI_API_KEY ?? '']);
+  [runtime.env.ANTHROPIC_API_KEY ?? '', runtime.env.GEMINI_API_KEY ?? '', runtime.env.NCBI_API_KEY ?? '', runtime.env.OPENROUTER_API_KEY ?? '']);
 const safeText = (runtime: RunRuntime, text: string) => redactKeys(runtime, text)
   .replace(/https?:\/\/[^\s"<>]+/gi, '[URL]')
   .replace(/(?:authorization|x-api-key|api-key|headers?)\s*[:=][^\r\n]*/gi, '[REDACTED]');
 
-async function runAgent(dir: string, runtime: RunRuntime): Promise<Agent> {
+async function runAgent(dir: string, runtime: RunRuntime, router?: RouterRun): Promise<Agent> {
   const run = readRun(dir);
   const providerId = run.conditions.runner === 'app-gemini' ? 'gemini' : 'anthropic';
   const agent: Agent = { status: 'error', model: run.conditions.model, respondedModels: [], effort: providerId === 'anthropic' ? 'medium' : null,
     extractionCalls: 0, generationCalls: 0, promptTokens: 0, outputTokens: 0, startedAt: runtime.now().toISOString(), finishedAt: '' };
+  const stats: RouterStats | undefined = router ? { provider: run.conditions.provider!, respondedProviders: [],
+    reasoningTokens: 0, cachedTokens: 0, cost: 0, unknownCostCalls: 0, httpAttempts: 0, finishReasons: Object.create(null) } : undefined;
+  if (router) agent.effort = run.conditions.thinkingLevel!;
+  let fatal: string | undefined;
   const save = (name: string, value: unknown) => writeFileSync(join(dir, name), JSON.stringify(value,
     (key, item: unknown) => typeof item === 'string' ? (key === 'note' ? safeText : redactKeys)(runtime, item) : item, 2) + '\n');
   let extracting = true;
   let measurementFailed = false;
   try {
-    const original = providerId === 'gemini'
-      ? createProvider({ provider: 'gemini', apiKey: runtime.env.GEMINI_API_KEY!, model: run.conditions.model, fetch: runtime.fetchImpl })
-      : createProvider({ provider: 'anthropic', apiKey: runtime.env.ANTHROPIC_API_KEY!,
-        model: run.conditions.model, effort: 'medium', fetch: runtime.fetchImpl });
+    const original = router && stats
+      ? createOpenRouterAppProvider({ apiKey: runtime.env.OPENROUTER_API_KEY!, model: agent.model, provider: stats.provider,
+        effort: run.conditions.thinkingLevel!, fetch: runtime.fetchImpl, beforeRequest: router.ledger.reserve,
+        onAttempt: (attempt) => {
+          stats.httpAttempts++;
+          stats.cost += attempt.cost ?? 0;
+          if (attempt.cost === null) stats.unknownCostCalls++;
+          stats.reasoningTokens += attempt.reasoningTokens;
+          stats.cachedTokens += attempt.cachedTokens;
+          agent.promptTokens += attempt.promptTokens;
+          agent.outputTokens += attempt.completionTokens;
+          if (attempt.model && !agent.respondedModels.includes(attempt.model)) agent.respondedModels.push(attempt.model);
+          if (attempt.provider && !stats.respondedProviders.includes(attempt.provider)) stats.respondedProviders.push(attempt.provider);
+          router.ledger.onAttempt({ at: runtime.now().toISOString(), version: run.version, pmcid: run.pmcid, runIndex: run.runIndex, ...attempt });
+        } })
+      : providerId === 'gemini'
+        ? createProvider({ provider: 'gemini', apiKey: runtime.env.GEMINI_API_KEY!, model: run.conditions.model, fetch: runtime.fetchImpl })
+        : createProvider({ provider: 'anthropic', apiKey: runtime.env.ANTHROPIC_API_KEY!,
+          model: run.conditions.model, effort: 'medium', fetch: runtime.fetchImpl });
     const retried = withRetry(original, {
       createSignal: () => AbortSignal.timeout(300_000), sleep: runtime.sleep, maxAttempts: 6,
     });
     const counted = async <T extends ChatResponse>(call: () => Promise<T>): Promise<T> => {
       if (extracting) agent.extractionCalls++; else agent.generationCalls++;
-      const reply = await call();
+      let reply: T;
+      try { reply = await call(); }
+      catch (error) {
+        // 提出後に生成側が失敗を吸収した場合も、後続の実行は始めない。
+        if (router && error instanceof Error && (error instanceof FatalRunError || error.name === 'FatalRunError'
+          || (error instanceof LlmProviderError && [401, 402, 403].includes(error.status ?? 0)))) {
+          fatal = safeText(runtime, error.message);
+          router.stopReason ??= fatal;
+        }
+        throw error;
+      }
+      if (stats) {
+        if (reply.finishReason) stats.finishReasons[reply.finishReason] = (stats.finishReasons[reply.finishReason] ?? 0) + 1;
+        return reply;
+      }
       agent.promptTokens += reply.tokensIn ?? 0; agent.outputTokens += reply.tokensOut ?? 0;
       const model = reply.modelReported
         ?? (reply.raw && typeof reply.raw === 'object' && 'model' in reply.raw ? reply.raw.model : undefined);
@@ -124,6 +167,11 @@ async function runAgent(dir: string, runtime: RunRuntime): Promise<Agent> {
       : !extracting && !measurementFailed && error instanceof Error && error.message.startsWith('AI が検索式を提出できませんでした') ? 'no_submission' : 'error';
     agent.note = safeText(runtime, String(error));
   }
+  if (fatal && agent.status !== 'completed') {
+    agent.status = 'error';
+    agent.note = fatal;
+  }
+  if (stats) Object.assign(agent, stats);
   agent.finishedAt = runtime.now().toISOString();
   save('agent.json', agent);
   return agent;
@@ -132,13 +180,18 @@ async function runAgent(dir: string, runtime: RunRuntime): Promise<Agent> {
 async function execute(args: string[], runtime: RunRuntime): Promise<number> {
   const options = parseOptions(args);
   const conditions = loadConditions(options.version, runtime.harnessDir);
-  if (conditions.runner !== 'app-anthropic' && conditions.runner !== 'app-gemini') {
-    throw new Error('実行役が app-anthropic か app-gemini の版を指定してください');
+  const openRouter = conditions.runner === 'app-openrouter';
+  if (!openRouter && conditions.runner !== 'app-anthropic' && conditions.runner !== 'app-gemini') {
+    throw new Error('実行役が app-anthropic、app-gemini、app-openrouter のいずれかの版を指定してください');
   }
-  const key = conditions.runner === 'app-gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY';
+  const key = openRouter ? 'OPENROUTER_API_KEY' : conditions.runner === 'app-gemini' ? 'GEMINI_API_KEY' : 'ANTHROPIC_API_KEY';
   if (!runtime.env[key]) {
     throw new Error(`${key} が必要です`);
   }
+  const router: RouterRun | undefined = openRouter ? { ledger: createCostLedger({
+    path: join(options.root, 'cost-ledger.jsonl'), limitUsd: Number(runtime.env.P2F_COST_LIMIT_USD), unknownCostUsd: UNKNOWN_COST_USD,
+  }) } : undefined;
+  let cost = 0, unknownCostCalls = 0;
   const reviews = targetReviews(options, runtime);
   const jobs = reviews.flatMap((review) => Array.from({ length: options.runsPerReview }, (_, i) => ({ review, runIndex: i + 1 })));
   const counts = { completed: 0, no_submission: 0, extraction_failed: 0, error: 0 };
@@ -146,7 +199,7 @@ async function execute(args: string[], runtime: RunRuntime): Promise<number> {
   const toolRuntime = { ...runtime, rateLimiter: new TokenBucket({ ratePerSecond: ncbiRate(runtime.env), capacity: 1,
     now: () => runtime.now().getTime(), sleep: runtime.sleep }) };
   await Promise.all(Array.from({ length: options.concurrency }, async () => {
-    while (next < jobs.length) {
+    while (!router?.stopReason && next < jobs.length) {
       const { review, runIndex } = jobs[next++]!;
       const dir = runPath(options.root, options.version, review.pmcid, runIndex);
       if (existsSync(dir)) {
@@ -162,13 +215,19 @@ async function execute(args: string[], runtime: RunRuntime): Promise<number> {
       createRun({ root: options.root, version: options.version, pmcid: review.pmcid, runIndex, cutoffDate: review.cutoffDate,
         protocolPath: join(runtime.casesDir ?? casesDir(), review.pmcid, 'protocol.md'), conditions, now: runtime.now });
       executed++;
-      const agent = await runAgent(dir, toolRuntime);
+      const agent = await runAgent(dir, toolRuntime, router);
+      cost += agent.cost ?? 0;
+      unknownCostCalls += agent.unknownCostCalls ?? 0;
       counts[agent.status]++; promptTokens += agent.promptTokens; outputTokens += agent.outputTokens;
     }
   }));
   for (const line of [`対象: ${jobs.length} 件`, `今回実行: ${executed} 件`, `済みで省略: ${skipped} 件`, `作り直し: ${rebuilt} 件`,
     ...Object.entries(counts).map(([status, count]) => `${status}: ${count} 件`), `入力トークン: ${promptTokens}`, `出力トークン: ${outputTokens}`]) runtime.stdout(safeText(runtime, line + '\n'));
-  return counts.error ? 1 : 0;
+  if (router) {
+    runtime.stdout(`今回の費用（判明分）: ${cost} USD（費用不明 ${unknownCostCalls} 件）\n台帳の合計（不明分の見積もり込み）: ${router.ledger.total} USD\n`);
+    if (router.stopReason) runtime.stdout(`停止理由: ${router.stopReason}\n`);
+  }
+  return counts.error || router?.stopReason ? 1 : 0;
 }
 
 export async function main(args: string[], runtime: RunRuntime = defaultRuntime()): Promise<number> {

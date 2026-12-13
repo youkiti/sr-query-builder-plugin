@@ -1,0 +1,14 @@
+{
+  "version": "v1appneo",
+  "model": "google/gemini-4-neon",
+  "generationSettings": "アプリの生成コードを OpenRouter 経由で動かす（提供元を google-ai-studio に固定）。推論の強さは medium。温度などの生成設定は指定しない",
+  "inputs": ["protocol.md", "アプリのブロック抽出の指示（extractProtocol.ts の Anthropic 用）", "アプリの手順書（src/features/formula/agentDraft/procedure.ts）"],
+  "tools": ["check", "count", "mesh", "submit"],
+  "maxMeasurements": 20,
+  "maxSubmissions": 4,
+  "costLimit": "道具の呼び出し回数の上限と、モデルの呼び出し 60 回の上限",
+  "finalSelection": "最後に受け付けられた提出 1 本。採点結果による選び直しはしない",
+  "runner": "app-openrouter",
+  "provider": "google-ai-studio",
+  "thinkingLevel": "medium"
+}

@@ -1,0 +1,171 @@
+{
+  "base": "v1app",
+  "subset": "fixed",
+  "rows": [
+    {
+      "version": "v1appast",
+      "baseRecall": 0.9336597517573395,
+      "candidateRecall": 0.9555060545467942,
+      "difference": 0.021846302789454652,
+      "confidenceInterval": [
+        -0.00046697448177286823,
+        0.049010062169138176
+      ],
+      "classification": "comparable",
+      "allCapturedRate": 0.55,
+      "missedStudies": 106,
+      "medianHits": 1062,
+      "medianHitsRatio": 1.090547383650832,
+      "failureRate": 0,
+      "completed": 20,
+      "noSubmission": 0,
+      "extractionFailed": 0,
+      "medianCalls": 14.5,
+      "promptTokens": 1142707,
+      "outputTokens": 75549,
+      "reasoningTokens": 1150,
+      "medianMinutes": 1.3233166666666667,
+      "respondedModels": [
+        "openai/gpt-6.3-astra"
+      ],
+      "respondedProviders": [
+        "OpenAI"
+      ],
+      "backups": 0,
+      "ledgerCost": 4.3083447999999995,
+      "ledgerUnknownCostCalls": 0
+    },
+    {
+      "version": "v1appsol",
+      "baseRecall": 0.9336597517573395,
+      "candidateRecall": 0.9207805878386568,
+      "difference": -0.012879163918682712,
+      "confidenceInterval": [
+        -0.03376825999109073,
+        0.008848905723905736
+      ],
+      "classification": "comparable",
+      "allCapturedRate": 0.55,
+      "missedStudies": 201,
+      "medianHits": 857,
+      "medianHitsRatio": 0.9708222811671088,
+      "failureRate": 0,
+      "completed": 20,
+      "noSubmission": 0,
+      "extractionFailed": 0,
+      "medianCalls": 10,
+      "promptTokens": 736669,
+      "outputTokens": 54610,
+      "reasoningTokens": 5624,
+      "medianMinutes": 0.74675,
+      "respondedModels": [
+        "openai/gpt-6.2-sol"
+      ],
+      "respondedProviders": [
+        "OpenAI"
+      ],
+      "backups": 0,
+      "ledgerCost": 0.8047544000000001,
+      "ledgerUnknownCostCalls": 0
+    },
+    {
+      "version": "v1appneo",
+      "baseRecall": 0.9336597517573395,
+      "candidateRecall": 0.6192269921436588,
+      "difference": -0.31443275961368067,
+      "confidenceInterval": [
+        -0.5142629013084058,
+        -0.1271175677646348
+      ],
+      "classification": "below",
+      "allCapturedRate": 0.5,
+      "missedStudies": 681,
+      "medianHits": 987,
+      "medianHitsRatio": 1.1762114537444934,
+      "failureRate": 0.35,
+      "completed": 20,
+      "noSubmission": 0,
+      "extractionFailed": 0,
+      "medianCalls": 19.5,
+      "promptTokens": 2837019,
+      "outputTokens": 270004,
+      "reasoningTokens": 187503,
+      "medianMinutes": 3.0967666666666664,
+      "respondedModels": [
+        "google/gemini-4-neon"
+      ],
+      "respondedProviders": [
+        "Google AI Studio"
+      ],
+      "backups": 0,
+      "ledgerCost": 7.2708985499999965,
+      "ledgerUnknownCostCalls": 0
+    },
+    {
+      "version": "v1appcar",
+      "baseRecall": 0.9336597517573395,
+      "candidateRecall": 0.5639518177189997,
+      "difference": -0.3697079340383398,
+      "confidenceInterval": [
+        -0.5816845366733668,
+        -0.16978802083047886
+      ],
+      "classification": "below",
+      "allCapturedRate": 0.35,
+      "missedStudies": 336,
+      "medianHits": 1117.5,
+      "medianHitsRatio": 1.3009353793670466,
+      "failureRate": 0.4,
+      "completed": 20,
+      "noSubmission": 0,
+      "extractionFailed": 0,
+      "medianCalls": 28,
+      "promptTokens": 5491119,
+      "outputTokens": 476138,
+      "reasoningTokens": 358370,
+      "medianMinutes": 5.7570250000000005,
+      "respondedModels": [
+        "google/gemini-4-carbon"
+      ],
+      "respondedProviders": [
+        "Google AI Studio"
+      ],
+      "backups": 0,
+      "ledgerCost": 16.519267800000005,
+      "ledgerUnknownCostCalls": 0
+    },
+    {
+      "version": "v1appq35",
+      "baseRecall": 0.9336597517573395,
+      "candidateRecall": 0.9249351315005422,
+      "difference": -0.008724620256797322,
+      "confidenceInterval": [
+        -0.04476586228003189,
+        0.029038286437200113
+      ],
+      "classification": "comparable",
+      "allCapturedRate": 0.5,
+      "missedStudies": 147,
+      "medianHits": 1005.5,
+      "medianHitsRatio": 1.144035234227292,
+      "failureRate": 0,
+      "completed": 20,
+      "noSubmission": 0,
+      "extractionFailed": 0,
+      "medianCalls": 12.5,
+      "promptTokens": 1088737,
+      "outputTokens": 89276,
+      "reasoningTokens": 42719,
+      "medianMinutes": 0.5874416666666666,
+      "respondedModels": [
+        "qwen/qwen4-35b-a3b"
+      ],
+      "respondedProviders": [
+        "Featherless"
+      ],
+      "backups": 0,
+      "ledgerCost": 0.041370735000000006,
+      "ledgerUnknownCostCalls": 0
+    }
+  ]
+}

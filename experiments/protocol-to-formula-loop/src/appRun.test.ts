@@ -49,7 +49,10 @@ function setup(responses: (unknown | Response | Error)[] = [extraction(), done()
       searches.push(Object.fromEntries(init?.method === 'POST' ? new URLSearchParams(String(init.body)) : url.searchParams));
       return json({ esearchresult: { count: searches[searches.length - 1]!.db === 'mesh' ? '0' : '12', idlist: [] } });
     }
-    if (version === 'v1app') {
+    if (version === 'v1appast') {
+      expect(String(input)).toBe('https://openrouter.ai/api/v1/chat/completions');
+      expect(init?.headers).toMatchObject({ Authorization: 'Bearer FAKE_OPENROUTER_SECRET' });
+    } else if (version === 'v1app') {
       expect(String(input)).toBe('https://api.anthropic.com/v1/messages');
     } else {
       const url = new URL(String(input));
@@ -67,7 +70,8 @@ function setup(responses: (unknown | Response | Error)[] = [extraction(), done()
   let elapsed = 0;
   const runtime: RunRuntime = { casesDir, harnessDir,
     env: { COCHRANE_BENCH_DIR: root, ANTHROPIC_API_KEY: 'FAKE_ANTHROPIC_SECRET', NCBI_API_KEY: 'FAKE_NCBI_SECRET',
-      ...(version !== 'v1app' ? { GEMINI_API_KEY: 'FAKE_GEMINI_SECRET' } : {}) },
+      ...(version === 'v1appast' ? { OPENROUTER_API_KEY: 'FAKE_OPENROUTER_SECRET', P2F_COST_LIMIT_USD: '10' }
+        : version !== 'v1app' ? { GEMINI_API_KEY: 'FAKE_GEMINI_SECRET' } : {}) },
     now: () => new Date(Date.parse('2026-01-01T00:00:00Z') + elapsed), stdout: jest.fn(), stderr: jest.fn(),
     sleep: jest.fn(async (ms) => { elapsed += ms; }), fetchImpl };
   const args = ['--runs', join(root, 'runs'), '--version', version, '--subset', 'fixed', '--runs-per-review', String(runs), '--concurrency', String(concurrency)];
@@ -327,4 +331,101 @@ test('手順書の本文はアプリの三つの定数と一致し、識別子�
     renderPromptTemplate(AGENT_DRAFT_PROCEDURE, { MAX_MEASUREMENTS: '20', MAX_SUBMISSIONS: '4' }),
     '## 設定', AGENT_DRAFT_SETTINGS].join('\n\n') + '\n');
   expect(findLeaks(body, [], new Set())).toEqual([]);
+});
+
+const routerReply = (content: string | null, name?: string, input?: unknown) => ({
+  model: 'openai/gpt-6.3-astra', provider: 'OpenAI',
+  choices: [{ message: { role: 'assistant', content,
+    ...(name ? { tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(input) } }] } : {}) },
+  finish_reason: name ? 'tool_calls' : 'stop' }],
+  usage: { cost: 0.125, prompt_tokens: 10, completion_tokens: 4,
+    completion_tokens_details: { reasoning_tokens: 2 }, prompt_tokens_details: { cached_tokens: 3 } },
+});
+const routerExtraction = () => routerReply((extraction().content[0] as { text: string }).text.replace('合成疑問', '合成疑問 FAKE_OPENROUTER_SECRET'));
+const routerSubmission = () => [routerExtraction(), routerReply(null, 'write_formula', { content: formula }),
+  routerReply(null, 'tool', { command: 'submit' })];
+
+test('OpenRouter でアプリの抽出指示と手順書を使い、再試行と提出を記録する', async () => {
+  const s = setup([json({}, 503), ...routerSubmission(), { ...routerReply('終了'), usage: {} }], 1, 1, 'v1appast');
+  delete s.runtime.env.ANTHROPIC_API_KEY;
+  expect(await main(s.args, s.runtime)).toBe(0);
+  expect(s.agent()).toMatchObject({ status: 'completed', effort: 'medium', provider: 'openai', respondedProviders: ['OpenAI'],
+    respondedModels: ['openai/gpt-6.3-astra'], extractionCalls: 1, generationCalls: 3, httpAttempts: 5, cost: 0.375,
+    promptTokens: 30, outputTokens: 12, reasoningTokens: 6, cachedTokens: 9, unknownCostCalls: 1,
+    finishReasons: { stop: 2, tool_calls: 2 } });
+  expect(readSubmissionState(s.dir).submission?.number).toBe(1);
+  expect(s.bodies[1]!.messages).toContainEqual({ role: 'system', content: EXTRACT_PROTOCOL_AGENT_SYSTEM_PROMPT });
+  expect(s.bodies[2]!.messages).toContainEqual({ role: 'system', content:
+    renderPromptTemplate(AGENT_DRAFT_PROCEDURE, { MAX_MEASUREMENTS: '20', MAX_SUBMISSIONS: '4' }) + '\n\n' + AGENT_DRAFT_SETTINGS });
+  for (const body of s.bodies) expect(body).not.toHaveProperty('temperature');
+  const root = s.args[1]!;
+  const ledger = readFileSync(join(root, 'cost-ledger.jsonl'), 'utf8');
+  expect(ledger.trim().split('\n')).toHaveLength(5);
+  expect(ledger).not.toMatch(/合成疑問|synthetic|合成プロトコル/);
+  const check = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) check(path);
+      else expect(readFileSync(path, 'utf8')).not.toContain('FAKE_OPENROUTER_SECRET');
+    }
+  };
+  check(root);
+  const output = JSON.stringify((s.runtime.stdout as jest.Mock).mock.calls);
+  expect(output).not.toContain('FAKE_OPENROUTER_SECRET');
+  expect(output).toContain('1.875 USD');
+  s.runtime.harnessDir = join(root, 'FAKE_OPENROUTER_SECRET');
+  await expect(main(s.args, s.runtime)).rejects.not.toThrow(/FAKE_OPENROUTER_SECRET/);
+});
+
+test.each([undefined, '0', '-1', 'Infinity', '誤り'])('費用上限が不正なら実行前に止める（%s）', async (limit) => {
+  const s = setup([], 1, 1, 'v1appast');
+  s.runtime.env.P2F_COST_LIMIT_USD = limit;
+  await expect(main(s.args, s.runtime)).rejects.toThrow('P2F_COST_LIMIT_USD');
+  expect(existsSync(s.args[1]!)).toBe(false);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+});
+
+test('予約で費用上限を超えると送信も次の実行もしない', async () => {
+  const s = setup([], 2, 1, 'v1appast');
+  s.runtime.env.P2F_COST_LIMIT_USD = '1.49';
+  expect(await main(s.args, s.runtime)).toBe(1);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  expect(s.agent()).toMatchObject({ status: 'error', httpAttempts: 0 });
+  expect(existsSync(join(s.dir, '..', 'run-2'))).toBe(false);
+});
+
+test.each([{ model: 'openai/other' }, { provider: 'Other' }, { status: 401 }, { status: 402 }, { status: 403 }])(
+  '生成中の不一致や認証・残高エラーで後続を止める（%j）', async (change) => {
+    const failure = 'status' in change ? json({ message: 'FAKE_OPENROUTER_SECRET' }, change.status) : { ...routerReply('終了'), ...change };
+    const s = setup([routerExtraction(), failure], 2, 1, 'v1appast');
+    expect(await main(s.args, s.runtime)).toBe(1);
+    expect(s.agent()).toMatchObject({ status: 'error', httpAttempts: 2 });
+    expect(s.read('agent.json')).not.toContain('FAKE_OPENROUTER_SECRET');
+    expect(existsSync(join(s.dir, '..', 'run-2'))).toBe(false);
+    expect(s.runtime.stdout).toHaveBeenCalledWith(expect.stringContaining('停止理由'));
+  });
+
+test('提出後の停止でも完了を残して後続を始めない', async () => {
+  const s = setup([...routerSubmission(), json({}, 402)], 2, 1, 'v1appast');
+  expect(await main(s.args, s.runtime)).toBe(1);
+  expect(s.agent()).toMatchObject({ status: 'completed', httpAttempts: 4 });
+  expect(existsSync(join(s.dir, '..', 'run-2'))).toBe(false);
+});
+
+test('停止時に並行実行中の一本は続け、新しい実行は始めない', async () => {
+  const s = setup([json({}, 401), routerExtraction(), routerReply('終了')], 3, 2, 'v1appast');
+  expect(await main(s.args, s.runtime)).toBe(1);
+  expect(s.agent().status).toBe('error');
+  const parent = join(s.dir, '..');
+  expect(JSON.parse(readFileSync(join(parent, 'run-2', 'agent.json'), 'utf8')).status).toBe('no_submission');
+  expect(existsSync(join(parent, 'run-3'))).toBe(false);
+  expect(s.bodies).toHaveLength(3);
+});
+
+test('OpenRouter のキーが無い場合は実行前に止める', async () => {
+  const s = setup([], 1, 1, 'v1appast');
+  delete s.runtime.env.OPENROUTER_API_KEY;
+  await expect(main(s.args, s.runtime)).rejects.toThrow('OPENROUTER_API_KEY');
+  expect(existsSync(s.args[1]!)).toBe(false);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
 });

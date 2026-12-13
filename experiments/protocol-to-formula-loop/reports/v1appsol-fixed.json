@@ -1,0 +1,59 @@
+{
+  "version": "v1appsol",
+  "subset": "fixed",
+  "reviews": 20,
+  "runsPerReview": 1,
+  "generatedAt": "2026-12-13T04:25:45.766Z",
+  "measuredFrom": "2026-12-13T04:25:25.324Z",
+  "measuredTo": "2026-12-13T04:25:45.765Z",
+  "summary": {
+    "reviews": 20,
+    "allCapturedRate": 0.55,
+    "studyRecall": 0.9207805878386568,
+    "pmidRecall": 0.894465870475873,
+    "missedStudies": 201,
+    "failures": {
+      "zeroHits": 0,
+      "invalidSubmission": 0,
+      "noSubmission": 0
+    },
+    "failureRate": 0,
+    "f7": 0.49968598966819633,
+    "reviewsWithoutSuccessfulRuns": 0,
+    "medianHits": 857,
+    "tiers": {
+      "cc-by": {
+        "reviews": 5,
+        "allCapturedRate": 0.8,
+        "studyRecall": 0.9438144329896907,
+        "pmidRecall": 0.8714482324721796,
+        "missedStudies": 109,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0,
+        "f7": 0.5555000688119726,
+        "reviewsWithoutSuccessfulRuns": 0,
+        "medianHits": 635
+      },
+      "cc-by-nc": {
+        "reviews": 15,
+        "allCapturedRate": 0.4666666666666667,
+        "studyRecall": 0.9131026394549786,
+        "pmidRecall": 0.9021384164771042,
+        "missedStudies": 92,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0,
+        "f7": 0.481081296620271,
+        "reviewsWithoutSuccessfulRuns": 0,
+        "medianHits": 869
+      }
+    }
+  }
+}
