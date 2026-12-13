@@ -163,9 +163,9 @@ OAuth スコープは `drive.file` の 1 本のみで、Drive 全体は読みま
 
 ## 資金源・利益相反 / Funding and competing interests
 
-本ツールの開発は JSPS 科研費（JP25K13585）と AMED（課題管理番号 26rea522132h0001「大規模言語モデルによる予防・健康づくり領域のシステマティックレビュー民主化」）の助成を受けています。開発者は AI サービスの提供元（Anthropic、Google、OpenRouter）から報酬を受けていません。
+本ツールの開発は JSPS 科研費（JP25K13585）と AMED（課題管理番号 26rea522132h0001「大規模言語モデルによる予防・健康づくり領域のシステマティックレビュー民主化」）の助成を受けています。開発者は AI サービスの提供元（Anthropic、Google、OpenRouter、OpenAI）から報酬を受けていません。
 
-Development is supported by JSPS KAKENHI Grant Number JP25K13585 and AMED under Grant Number JP26rea522132. The developer receives no compensation from the AI service providers (Anthropic, Google, OpenRouter).
+Development is supported by JSPS KAKENHI Grant Number JP25K13585 and AMED under Grant Number JP26rea522132. The developer receives no compensation from the AI service providers (Anthropic, Google, OpenRouter, OpenAI).
 
 大規模言語モデルの呼び出しには電力を使います。自動調整の反復上限は必要な分だけにしてください。
 
