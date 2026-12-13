@@ -257,3 +257,16 @@ test.each([{ table: false }, { seeds: { label: 'seed', max: 1 } }, { combine: { 
   'アプリの OpenRouter 版で不正な条件を拒否する（%j）', (change) => {
     expect(() => validateConditions({ ...loadConditions('v1appast'), ...change }, 'v1appast')).toThrow();
   });
+
+test.each([['v1selopus', 'claude-opus-5-5'], ['v1selast', 'gpt-6.3-astra'], ['v1selsol', 'gpt-6.2-sol'], ['v1selq35', 'qwen/qwen4-35b-a3b']])(
+  'アプリの接続を使う版の条件を固定する: %s', (version, model) => {
+    const conditions = loadConditions(version);
+    expect(conditions).toEqual({ ...loadConditions('v1app'), version, model, runner: 'app', thinkingLevel: 'medium',
+      generationSettings: conditions.generationSettings, ...(model.includes('/') ? { provider: 'featherless/bf16' } : {}) });
+  });
+
+test.each([{ thinkingLevel: undefined }, { thinkingLevel: 'low' }, { thinkingLevel: 'high' }, { model: 'a/b' }, { provider: 'a' },
+  { table: false }, { seeds: { label: 'x', max: 1 } }, { combine: { from: 'v1', k: 2 } }, { hitsLimit: 1 }, { tools: ['submit', 'titles'] }])(
+  'アプリの接続と併用できない条件を拒否する: %j', (change) => {
+    expect(() => validateConditions({ ...loadConditions('v1selast'), ...change }, 'v1selast')).toThrow();
+  });

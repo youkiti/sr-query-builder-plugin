@@ -41,6 +41,8 @@
     "p2f:prepare-runs": "tsx experiments/protocol-to-formula-loop/src/prepareRuns.ts",
     "p2f:gemini": "tsx experiments/protocol-to-formula-loop/src/geminiRun.ts",
     "p2f:app": "tsx experiments/protocol-to-formula-loop/src/appRun.ts",
+    "p2f:select": "tsx experiments/protocol-to-formula-loop/src/selectRun.ts",
+    "p2f:select-report": "tsx experiments/protocol-to-formula-loop/src/selectReport.ts",
     "p2f:openrouter": "tsx experiments/protocol-to-formula-loop/src/openrouterRun.ts",
     "p2f:codex": "tsx experiments/protocol-to-formula-loop/src/codexRun.ts",
     "p2f:combine": "tsx experiments/protocol-to-formula-loop/src/combineRuns.ts",

@@ -1,0 +1,218 @@
+/** @jest-environment node */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { main as appMain } from './appRun';
+import { loadConditions } from './conditions';
+import { runPath } from './runDir';
+import { readSelectLedger } from './selectLedger';
+import { main as report } from './selectReport';
+import { main } from './selectRun';
+import { splitReviews } from './split';
+import type { RunRuntime } from './startRuns';
+import { fixture, record, review, writeJson, writeLines } from './testFixtures';
+
+const opus = 'v1selopus', astra = 'v1selast', qwen = 'v1selq35';
+const extraction = JSON.stringify({ framework_type: 'pico', research_question: '合成疑問', study_design: 'RCT',
+  inclusion_criteria: '合成組入', exclusion_criteria: '合成除外', blocks: [{ block_label: 'A', description: '概念 A' },
+    { block_label: 'B', description: '概念 B' }], combination_expression: '#1 AND #2', suggested_filter_ids: ['RCTfilter'] });
+const formula = '## PubMed\n```\n#1 synthetic[tiab]\n#2 example[tiab]\n```\n';
+const json = (raw: unknown) => new Response(JSON.stringify(raw));
+
+function reply(model: string, step: number) {
+  const name = step === 1 ? 'write_formula' : step === 2 ? 'tool' : undefined;
+  const input = step === 1 ? { content: formula } : { command: 'submit' };
+  const text = step === 0 ? extraction : '終了';
+  const usage = { input_tokens: 10, output_tokens: 2 };
+  if (model.startsWith('claude')) return json({ model, usage, content: [name
+    ? { type: 'tool_use', id: name, name, input } : { type: 'text', text }] });
+  if (model.startsWith('gpt')) return json({ model, usage, status: 'completed', output: [name
+    ? { type: 'function_call', name, call_id: name, arguments: JSON.stringify(input) }
+    : { type: 'message', content: [{ type: 'output_text', text }] }] });
+  return json({ model, provider: 'Featherless', usage: { cost: 0.01, prompt_tokens: 10, completion_tokens: 2 },
+    choices: [{ finish_reason: name ? 'tool_calls' : 'stop', message: { role: 'assistant', content: name ? null : text,
+      ...(name ? { tool_calls: [{ id: name, type: 'function', function: { name, arguments: JSON.stringify(input) } }] } : {}) } }] });
+}
+
+function setup(versions = [opus], runs = 1, reviews = 1) {
+  const bench = mkdtempSync(join(tmpdir(), 'p2f-select-'));
+  const root = join(bench, 'runs'), casesDir = join(bench, 'cases'), harnessDir = join(bench, 'harness');
+  const rows = Array.from({ length: 16 }, (_, i) => review(16 - i));
+  fixture(bench, rows);
+  const split = splitReviews(rows);
+  const ids = rows.filter((row) => split.get(row.pmcid) === 'validation').map((row) => row.pmcid).sort();
+  writeLines(join(casesDir, 'evaluable.jsonl'), rows.map((row) => record(row)));
+  for (const row of rows) {
+    mkdirSync(join(casesDir, row.pmcid));
+    writeFileSync(join(casesDir, row.pmcid, 'protocol.md'), '合成プロトコル');
+  }
+  for (const version of versions) writeJson(join(harnessDir, version, 'conditions.json'), loadConditions(version));
+  const failures = new Map<string, number>();
+  let step = 0, elapsed = 0;
+  const fetchImpl = jest.fn<Promise<Response>, Parameters<typeof fetch>>(async (url, init) => {
+    if (String(url).includes('eutils')) return json({ esearchresult: { count: '12', idlist: [] } });
+    const { model } = JSON.parse(String(init?.body)) as { model: string };
+    const status = failures.get(model);
+    return status ? new Response('', { status }) : reply(model, step++ % 4);
+  });
+  const git = jest.fn((cmd: string, arg: string) => cmd === 'status' ? '' : arg);
+  const runtime: RunRuntime & { git: (...args: string[]) => string } = {
+    casesDir, harnessDir, git, fetchImpl, stdout: jest.fn(), stderr: jest.fn(),
+    now: () => new Date(1700000000000 + elapsed), sleep: async (ms) => { elapsed += ms; },
+    env: { COCHRANE_BENCH_DIR: bench, P2F_COST_LIMIT_USD: '10', NCBI_API_KEY: 'FAKE_NCBI',
+      ANTHROPIC_API_KEY: 'FAKE_ANTHROPIC', OPENAI_API_KEY: 'FAKE_OPENAI', OPENROUTER_API_KEY: 'FAKE_OPENROUTER' },
+  };
+  const args = ['--runs', root, '--versions', versions.join(','), '--runs-per-review', String(runs), '--concurrency', '1', '--reviews', String(reviews)];
+  const dir = (version: string, i = 0) => runPath(root, version, ids[i]!, 1);
+  return { root, harnessDir, ids, dir, runtime, args, fetchImpl, git, failures, run: () => main(args, runtime) };
+}
+
+test('アプリの三つの接続で提出し、済みは省略して起動履歴を残す', async () => {
+  const versions = [opus, astra, qwen, 'v1selsol'];
+  const s = setup(versions);
+  expect(await s.run()).toBe(0);
+  for (const version of versions) {
+    expect(existsSync(join(s.dir(version), 'submission.json'))).toBe(true);
+    expect(JSON.parse(readFileSync(join(s.dir(version), 'agent.json'), 'utf8'))).toMatchObject({
+      status: 'completed', respondedModels: [loadConditions(version).model], promptTokens: 40, outputTokens: 8,
+      effort: 'medium', extractionCalls: 1, generationCalls: 3, httpAttempts: 4, unknownCostCalls: 0,
+    });
+  }
+  const hosts = new Set(s.fetchImpl.mock.calls.map(([url]) => new URL(String(url)).hostname));
+  for (const host of ['api.anthropic.com', 'api.openai.com', 'openrouter.ai']) expect(hosts.has(host)).toBe(true);
+  s.fetchImpl.mockClear();
+  s.git.mockImplementation((cmd, arg) => cmd === 'status' ? '' : arg === 'HEAD' ? '別のコミット' : arg);
+  expect(await s.run()).toBe(0);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  expect(JSON.parse(readFileSync(join(s.root, 'select-manifest.json'), 'utf8')).starts).toHaveLength(2);
+});
+
+test('検証群だけを番号、PMCID、指定した版の順で流す', async () => {
+  const versions = [opus, astra];
+  const s = setup(versions, 2, 100);
+  expect(await s.run()).toBe(0);
+  for (const version of versions) expect(readdirSync(join(s.root, version)).sort()).toEqual(s.ids);
+  expect(readSelectLedger(s.root).filter((_, i) => i % 4 === 0).map(({ version, pmcid, runIndex }) => [version, pmcid, runIndex]))
+    .toEqual([1, 2].flatMap((i) => s.ids.flatMap((id) => versions.map((v) => [v, id, i]))));
+});
+
+test('範囲外を含む退避が 20 本あれば作り直しが必要な版だけ止める', async () => {
+  const s = setup([opus, astra]);
+  for (let i = 0; i < 20; i++) mkdirSync(s.dir(opus, 1) + '.failed-' + i, { recursive: true });
+  mkdirSync(s.dir(opus), { recursive: true });
+  expect(await s.run()).toBe(4);
+  expect(readdirSync(s.dir(opus))).toEqual([]);
+  expect(existsSync(join(s.dir(astra), 'submission.json'))).toBe(true);
+  expect(readSelectLedger(s.root).every((row) => row.version === astra)).toBe(true);
+});
+
+test('3 本連続のエラーでその版だけ止め、再開で退避する', async () => {
+  const s = setup([opus, astra], 1, 4);
+  s.failures.set(loadConditions(opus).model, 400);
+  expect(await s.run()).toBe(1);
+  expect(existsSync(s.dir(opus, 3))).toBe(false);
+  expect(existsSync(join(s.dir(astra, 3), 'submission.json'))).toBe(true);
+  s.failures.clear();
+  expect(await s.run()).toBe(0);
+  expect(readdirSync(join(s.root, opus, s.ids[0]!)).some((name) => name.startsWith('run-1.failed-'))).toBe(true);
+});
+
+test.each([401, 402, 403])('HTTP %i で後続の版も止める', async (status) => {
+  const s = setup([astra, opus]);
+  s.failures.set(loadConditions(astra).model, status);
+  expect(await s.run()).toBe(1);
+  expect(existsSync(s.dir(opus))).toBe(false);
+});
+
+test('524 の送信は select では初回込みで 6 回、app-anthropic では 1 回に限る', async () => {
+  const s = setup();
+  s.failures.set(loadConditions(opus).model, 524);
+  expect(await s.run()).toBe(1);
+  expect(s.fetchImpl).toHaveBeenCalledTimes(6);
+  const app = setup(['v1app']);
+  app.failures.set(loadConditions('v1app').model, 524);
+  const rows = Array.from({ length: 16 }, (_, i) => review(16 - i));
+  const development = rows.find((row) => splitReviews(rows).get(row.pmcid) === 'development');
+  writeJson(join(app.runtime.casesDir!, 'subsets.json'), { fixed: [development!.pmcid] });
+  expect(await appMain(['--runs', app.root, '--version', 'v1app', '--subset', 'fixed', '--runs-per-review', '1'], app.runtime)).toBe(1);
+  expect(app.fetchImpl).toHaveBeenCalledTimes(1);
+});
+
+test('費用上限なら通信せず終了コード 5 を返す', async () => {
+  const s = setup();
+  s.runtime.env.P2F_COST_LIMIT_USD = '0.001';
+  expect(await s.run()).toBe(5);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  s.runtime.env.P2F_COST_LIMIT_USD = '10';
+  expect(await s.run()).toBe(0);
+  expect(() => report(['--runs', s.root], s.runtime)).toThrow('費用の上限で止まったため判定しない');
+});
+
+test('道具を使わないモデルや作業ツリーの変更は実行フォルダ作成前に拒否する', async () => {
+  const s = setup([astra]);
+  const path = join(s.harnessDir, astra, 'conditions.json');
+  writeJson(path, { ...loadConditions(astra), model: 'gpt-other' });
+  await expect(s.run()).rejects.toThrow('道具');
+  writeJson(path, loadConditions(astra));
+  s.git.mockReturnValueOnce('?? untracked');
+  await expect(s.run()).rejects.toThrow('作業ツリー');
+  expect(existsSync(s.root)).toBe(false);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+});
+
+test('開始時から src が変われば通信前に止める', async () => {
+  const s = setup();
+  expect(await s.run()).toBe(0);
+  s.fetchImpl.mockClear();
+  s.git.mockImplementation((cmd, arg) => cmd === 'status' ? '' : arg === 'HEAD:src' ? '変更' : arg);
+  await expect(s.run()).rejects.toThrow('src');
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+});
+
+test('--reviews の範囲外のプロトコルが 1 字変わっても通信と判定の前に止める', async () => {
+  const s = setup();
+  s.failures.set(loadConditions(opus).model, 400);
+  expect(await s.run()).toBe(1);
+  s.failures.clear();
+  s.fetchImpl.mockClear();
+  writeFileSync(join(s.runtime.casesDir!, s.ids[1]!, 'protocol.md'), '合成プロトコル改');
+  await expect(s.run()).rejects.toThrow('inputs');
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  expect(() => report(['--runs', s.root], s.runtime)).toThrow('inputs');
+});
+
+test('提出後でも別モデルの応答は作り直しの対象に残す', async () => {
+  const s = setup([astra, opus]);
+  const model = loadConditions(astra).model;
+  for (let i = 0; i < 3; i++) s.fetchImpl.mockResolvedValueOnce(reply(model, i));
+  s.fetchImpl.mockResolvedValueOnce(reply(model + '-mini', 3));
+  expect(await s.run()).toBe(1);
+  expect(JSON.parse(readFileSync(join(s.dir(astra), 'agent.json'), 'utf8')).status).toBe('error');
+  expect(existsSync(s.dir(opus))).toBe(false);
+});
+
+test('再試行で論理呼び出し数を増やさず、失敗分の予約も残す', async () => {
+  const s = setup([astra]);
+  s.fetchImpl.mockRejectedValueOnce(new Error('FAKE_OPENAI'));
+  expect(await s.run()).toBe(0);
+  expect(JSON.parse(readFileSync(join(s.dir(astra), 'agent.json'), 'utf8'))).toMatchObject({
+    status: 'completed', extractionCalls: 1, generationCalls: 3, promptTokens: 40, outputTokens: 8, httpAttempts: 5, unknownCostCalls: 1,
+  });
+  expect(readSelectLedger(s.root)[0]!.unknown).toBe(true);
+});
+
+test.each(['OPENAI_API_KEY', 'NCBI_API_KEY', 'P2F_COST_LIMIT_USD'])('必要な環境変数 %s がなければ通信しない', async (key) => {
+  const s = setup([astra]);
+  delete s.runtime.env[key];
+  await expect(s.run()).rejects.toThrow(key);
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+});
+
+test('並行実行中の全体停止では開始済みの一本を待ち、次の仕事を取らない', async () => {
+  const s = setup([opus, astra, qwen]);
+  s.args[s.args.indexOf('--concurrency') + 1] = '2';
+  s.failures.set(loadConditions(opus).model, 401);
+  expect(await s.run()).toBe(1);
+  expect(JSON.parse(readFileSync(join(s.dir(astra), 'agent.json'), 'utf8')).status).toBe('completed');
+  expect(existsSync(s.dir(qwen))).toBe(false);
+});
