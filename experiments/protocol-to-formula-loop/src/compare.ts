@@ -44,7 +44,7 @@ export interface Comparison extends PairedSummary {
 }
 const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
 
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6D2B79F5) | 0;
@@ -54,7 +54,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-function bootstrap(values: number[], resamples: number, random: () => number): Interval | null {
+export function bootstrap(values: number[], resamples: number, random: () => number): Interval | null {
   if (!values.length) return null;
   const samples = Array.from({ length: resamples }, () => {
     let total = 0;

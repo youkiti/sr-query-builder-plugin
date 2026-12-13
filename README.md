@@ -64,7 +64,7 @@ Haiku の推論の強さは、アプリでは medium で送ります。表は実
 - 測ったのは、式を最初に作る部分だけです。そのあとの自動調整は対象に入っていません。
 - 既知の研究を拾えたことは、未知の適格研究を漏らさないことを保証しません。
 
-条件・数え方・信頼区間・ほかの比較は、[実験の記録](experiments/protocol-to-formula-loop/log.md)（第 4〜6 ラウンドと「アプリの生成経路での確認」の 2 節）と [集計の出力](experiments/protocol-to-formula-loop/reports/) にあります。
+条件・数え方・信頼区間・ほかの比較は、[実験の記録](experiments/protocol-to-formula-loop/log.md)（第 4〜6 ラウンドと「アプリの生成経路での確認」の 2 節）と [集計の出力](experiments/protocol-to-formula-loop/reports/) にあります。既定の 2 モデルは 3 か月ごとに測り直し、[再測定の記録](experiments/protocol-to-formula-loop/remeasurements.md)に足します（[決まり](experiments/protocol-to-formula-loop/plan-remeasure.md)）。
 
 ## 開発する人向け
 

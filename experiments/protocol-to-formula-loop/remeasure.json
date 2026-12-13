@@ -1,0 +1,33 @@
+{
+  "subset": "fixed",
+  "reviews": 20,
+  "runsPerReview": 3,
+  "maxAttemptsPerTarget": 60,
+  "bootstrap": { "resamples": 10000, "seed": 20261005 },
+  "caseSetSha256": "d042f0a63cd58b57604cfb4ccdd7121314465e8e9fceaaee5334b669853f981e",
+  "rule": "paired_difference",
+  "targets": [
+    {
+      "version": "v1app",
+      "label": "Claude Opus 5.5（medium）",
+      "defaultFor": "anthropic",
+      "baseline": {
+        "measuredOn": "2026-10-08",
+        "studyRecall": 0.9336597517573395,
+        "allCapturedRate": 0.6,
+        "missedStudies": 163.66666666666669
+      }
+    },
+    {
+      "version": "v1appgl",
+      "label": "Gemini 3.5 Flash Lite",
+      "defaultFor": "gemini",
+      "baseline": {
+        "measuredOn": "2026-11-07",
+        "studyRecall": 0.8222789252979483,
+        "allCapturedRate": 0.41666666666666663,
+        "missedStudies": 276.6666666666667
+      }
+    }
+  ]
+}
