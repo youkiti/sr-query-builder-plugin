@@ -37,7 +37,7 @@ test('抽出の設定と応答の利用量を変換し、温度は送らない',
 });
 
 test.each([
-  ['自分のキーなら手数料と提供元の請求額を足す', { cost: 0.01, is_byok: true, cost_details: { upstream_inference_cost: 0.2 } }, 0.21, 'ok'],
+  ['自分のキーなら手数料と提供元の請求額を足す', { cost: 0.25, is_byok: true, cost_details: { upstream_inference_cost: 0.5 } }, 0.75, 'ok'],
   ['自分のキーで請求額が無ければ費用不明にする', { cost: 0, is_byok: true }, null, 'unknown'],
   ['自分のキーでなければ提供元の額を足さない', { cost: 0.2, is_byok: false, cost_details: { upstream_inference_cost: 0.2 } }, 0.2, 'ok'],
 ])('%s', async (_name, usage, cost, outcome) => {
