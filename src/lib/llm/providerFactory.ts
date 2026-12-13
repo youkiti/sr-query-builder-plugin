@@ -1,5 +1,6 @@
 import { AnthropicProvider, type AnthropicEffort } from './AnthropicProvider';
 import { GeminiProvider } from './GeminiProvider';
+import { OpenAIProvider } from './OpenAIProvider';
 import { OpenRouterProvider } from './OpenRouterProvider';
 import { AGENT_DRAFT_MODELS, resolveProviderId, DEFAULT_MODEL, LEGACY_DEFAULT_MODEL } from './modelRegistry';
 import type { LLMProvider } from './LLMProvider';
@@ -13,7 +14,7 @@ import type { LLMProvider } from './LLMProvider';
  */
 
 export interface ProviderConfig {
-  provider?: 'gemini' | 'openrouter' | 'anthropic'; // 省略時は model から自動解決
+  provider?: 'gemini' | 'openrouter' | 'anthropic' | 'openai'; // 省略時は model から自動解決
   apiKey: string;
   model?: string; // 省略時は Gemini / OpenRouter 明示なら LEGACY_DEFAULT_MODEL、それ以外は DEFAULT_MODEL
   fetch?: typeof fetch;
@@ -27,6 +28,7 @@ export function createProvider(config: ProviderConfig): LLMProvider {
       : DEFAULT_MODEL
   );
   const resolvedProvider = config.provider ?? resolveProviderId(resolvedModel);
+  const settings = AGENT_DRAFT_MODELS.find((m) => m.provider === resolvedProvider && m.id === resolvedModel);
   switch (resolvedProvider) {
     case 'anthropic':
       return new AnthropicProvider({
@@ -41,9 +43,13 @@ export function createProvider(config: ProviderConfig): LLMProvider {
         model: resolvedModel,
         fetch: config.fetch,
       });
+    case 'openai':
+      return new OpenAIProvider({
+        apiKey: config.apiKey, model: resolvedModel, fetch: config.fetch, effort: settings?.effort,
+      });
     case 'openrouter':
       return new OpenRouterProvider({
-        settings: AGENT_DRAFT_MODELS.find((m) => m.provider === resolvedProvider && m.id === resolvedModel),
+        settings: settings?.provider === 'openrouter' ? settings : undefined,
         apiKey: config.apiKey,
         model: resolvedModel,
         fetch: config.fetch,

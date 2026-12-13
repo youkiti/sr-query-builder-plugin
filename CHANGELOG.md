@@ -2,6 +2,8 @@
 
 ## 未リリース
 
+- OpenAI の API キーで直接接続できるようにする。GPT-6.3 Astra と GPT-6.2 Sol では推論の強さを medium にして、Anthropic と同じ指示でブロックを抽出し、道具を使って検索式を作る。既定モデルは変えず、キーを保存しただけでは切り替えない。OpenRouter の ID で追加した GPT は引き続き 1 問 1 答で動く。
+
 - AI の結果に影響する変更として、OpenRouter の Qwen4 35B-A3B をモデル一覧に追加。Anthropic と同じ指示でブロックを抽出し、道具を使って検索式を作る。推論の強さは medium、提供元は Featherless に固定する。Gemini とほかの OpenRouter モデルの動作、手順書、指示文は変更しない。
 
 - 検索式の版に、寄与した AI 呼び出しの最初の日と最後の日（UTC）を `ai_first_used_on`・`ai_last_used_on` として記録し、`#/export` の「論文 Methods 用の文案」に入れる。

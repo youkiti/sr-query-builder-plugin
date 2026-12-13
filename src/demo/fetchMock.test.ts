@@ -126,3 +126,8 @@ test.each(['anthropic', 'gemini'] as const)('相談の二段階問い合わせ�
     expect(result.answer).not.toBe('');
   }
 });
+
+test('デモでは OpenAI に送信しない', async () => {
+  await expect(demoFetch('https://api.openai.com/v1/responses', { method: 'POST', body: '{}' }))
+    .rejects.toThrow('デモビルドは OpenAI 経由に対応していません');
+});

@@ -11,6 +11,7 @@ import { updateGeminiDataNotice } from '@/lib/llm/aiDisclosure';
  * - Gemini API キー（LLM プロバイダ）
  * - OpenRouter API キー（OSS / 多プロバイダモデル用）
  * - Anthropic API キー（Claude 用）
+ * - OpenAI API キー（GPT 用）
  * - 使用モデルの選択（ビルトイン + ユーザー追加のカスタムモデル）
  * - NCBI API キー（E-utilities の 3→10 req/s 引き上げ用、任意）
  *
@@ -57,6 +58,7 @@ export interface OptionsDeps {
 export const STORAGE_KEY_GEMINI = 'apiKeys.gemini';
 export const STORAGE_KEY_OPENROUTER = 'apiKeys.openrouter';
 export const STORAGE_KEY_ANTHROPIC = 'apiKeys.anthropic';
+export const STORAGE_KEY_OPENAI = 'apiKeys.openai';
 export const STORAGE_KEY_LLM_MODEL = 'llm.selectedModel';
 export const STORAGE_KEY_CUSTOM_MODELS = 'llm.customModels';
 export const STORAGE_KEY_NCBI = 'apiKeys.ncbi';
@@ -107,24 +109,26 @@ function populateModelSelect(
     orGroup.appendChild(opt);
   });
   selectEl.appendChild(orGroup);
-  // Anthropic optgroup（ビルトイン + カスタム Anthropic）
-  const anthropicGroup = document.createElement('optgroup');
-  anthropicGroup.label = 'Anthropic';
-  BUILTIN_MODELS_DISPLAY.filter((m) => m.provider === 'anthropic').forEach((m) => {
-    const opt = document.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.label;
-    if (m.id === selectedModelId) opt.selected = true;
-    anthropicGroup.appendChild(opt);
-  });
-  customModels.filter((m) => resolveProviderId(m.id) === 'anthropic').forEach((m) => {
-    const opt = document.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.label ? m.label + ' (' + m.id + ')' : m.id;
-    if (m.id === selectedModelId) opt.selected = true;
-    anthropicGroup.appendChild(opt);
-  });
-  selectEl.appendChild(anthropicGroup);
+  // Anthropic と OpenAI（ビルトイン + カスタム）
+  for (const [provider, label] of [['anthropic', 'Anthropic'], ['openai', 'OpenAI']] as const) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    BUILTIN_MODELS_DISPLAY.filter((m) => m.provider === provider).forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      if (m.id === selectedModelId) opt.selected = true;
+      group.appendChild(opt);
+    });
+    customModels.filter((m) => resolveProviderId(m.id) === provider).forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label ? m.label + ' (' + m.id + ')' : m.id;
+      if (m.id === selectedModelId) opt.selected = true;
+      group.appendChild(opt);
+    });
+    selectEl.appendChild(group);
+  }
   if (selectedModelId && !Array.from(selectEl.options).some((option) => option.value === selectedModelId)) {
     const option = selectEl.ownerDocument.createElement('option');
     option.value = selectedModelId;
@@ -145,6 +149,9 @@ function refreshProviderCards(doc: Document, selectedModelId: string): void {
   doc
     .getElementById('anthropic-card')
     ?.classList.toggle('options__provider-card--active', provider === 'anthropic');
+  doc
+    .getElementById('openai-card')
+    ?.classList.toggle('options__provider-card--active', provider === 'openai');
 }
 
 function updateTierBadge(
@@ -207,12 +214,14 @@ function buildInitialStatus(
   gemini: string | undefined,
   openrouter: string | undefined,
   ncbi: string | undefined,
-  anthropic: string | undefined
+  anthropic: string | undefined,
+  openai: string | undefined
 ): string {
   const parts: string[] = [];
   parts.push(gemini ? t('options.geminiSaved') : t('options.geminiUnset'));
   parts.push(openrouter ? t('options.orSaved') : t('options.orUnset'));
   parts.push(anthropic ? t('options.anthropicSaved') : t('options.anthropicUnset'));
+  parts.push(openai ? t('options.openaiSaved') : t('options.openaiUnset'));
   parts.push(ncbi ? t('options.ncbiSaved') : t('options.ncbiUnset'));
   return parts.join(' / ');
 }
@@ -271,6 +280,7 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
   const geminiInput = doc.getElementById('gemini-api-key') as HTMLInputElement | null;
   const openrouterInput = doc.getElementById('openrouter-api-key') as HTMLInputElement | null;
   const anthropicInput = doc.getElementById('anthropic-api-key') as HTMLInputElement | null;
+  const openaiInput = doc.getElementById('openai-api-key') as HTMLInputElement | null;
   const ncbiInput = doc.getElementById('ncbi-api-key') as HTMLInputElement | null;
   const selectEl = doc.getElementById('llm-model-select') as HTMLSelectElement | null;
   const customModelIdInput = doc.getElementById('custom-model-id') as HTMLInputElement | null;
@@ -282,6 +292,7 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
   const existingGemini = await deps.readKey(STORAGE_KEY_GEMINI);
   const existingOpenRouter = await deps.readKey(STORAGE_KEY_OPENROUTER);
   const existingAnthropic = await deps.readKey(STORAGE_KEY_ANTHROPIC);
+  const existingOpenAI = await deps.readKey(STORAGE_KEY_OPENAI);
   const existingNcbi = await deps.readKey(STORAGE_KEY_NCBI);
   const existingModel = resolveEffectiveModel(await deps.readKey(STORAGE_KEY_LLM_MODEL), {
     anthropic: existingAnthropic,
@@ -299,6 +310,7 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
   if (anthropicInput && existingAnthropic !== undefined) {
     anthropicInput.value = existingAnthropic;
   }
+  if (openaiInput && existingOpenAI !== undefined) openaiInput.value = existingOpenAI;
   if (ncbiInput && existingNcbi !== undefined) {
     ncbiInput.value = existingNcbi;
   }
@@ -358,7 +370,7 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
   }
 
   if (status) {
-    setText(status, () => buildInitialStatus(existingGemini, existingOpenRouter, existingNcbi, existingAnthropic));
+    setText(status, () => buildInitialStatus(existingGemini, existingOpenRouter, existingNcbi, existingAnthropic, existingOpenAI));
   }
 
   selectEl?.addEventListener('change', () => {
@@ -408,10 +420,12 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
     const hostPermission = requestLlmHosts([
       ...((openrouterInput?.value ?? '').trim() ? ['openrouter' as const] : []),
       ...((anthropicInput?.value ?? '').trim() ? ['anthropic' as const] : []),
+      ...((openaiInput?.value ?? '').trim() ? ['openai' as const] : []),
     ], deps.hostPermissions);
     const geminiVal = geminiInput?.value ?? '';
     const openrouterVal = openrouterInput?.value ?? '';
     const anthropicVal = anthropicInput?.value ?? '';
+    const openaiVal = openaiInput?.value ?? '';
     const ncbiVal = ncbiInput?.value ?? '';
     let selectedModel = selectEl?.value ?? DEFAULT_MODEL_ID;
 
@@ -430,6 +444,7 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
           deps.writeKey(STORAGE_KEY_GEMINI, geminiVal),
           deps.writeKey(STORAGE_KEY_OPENROUTER, openrouterVal),
           deps.writeKey(STORAGE_KEY_ANTHROPIC, anthropicVal),
+          deps.writeKey(STORAGE_KEY_OPENAI, openaiVal),
           deps.writeKey(STORAGE_KEY_NCBI, ncbiVal),
           ...(shouldSaveModel ? [deps.writeKey(STORAGE_KEY_LLM_MODEL, selectedModel)] : []),
         ]);
@@ -492,7 +507,8 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
         const currentModel = selectEl?.value ?? DEFAULT_MODEL_ID;
         const currentProvider = resolveProviderId(currentModel);
         const keyForProvider = currentProvider === 'openrouter' ? openrouterVal
-          : currentProvider === 'anthropic' ? anthropicVal : geminiVal;
+          : currentProvider === 'anthropic' ? anthropicVal
+          : currentProvider === 'openai' ? openaiVal : geminiVal;
 
         if (hostAllowed && pendingNow === '1' && keyForProvider.trim() !== '') {
           await deps.removeKey(STORAGE_KEY_PENDING_APP_TAB);

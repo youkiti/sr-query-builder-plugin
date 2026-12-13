@@ -40,8 +40,8 @@ test('公開文書の対象版を手書きしない', async () => {
   for (const name of ['index', 'help', 'privacy-policy', 'terms-of-service']) {
     const text = await readFile(`hosted/${name}.html`, 'utf8');
     assert.match(text, /data-app-version>__APP_VERSION__/);
-    assert.match(text, /version: 2026-10-20/);
-    assert.match(text, /最終更新: 2026-10-20/);
+    assert.match(text, /version: 2026-12-13/);
+    assert.match(text, /最終更新: 2026-12-13/);
     assert.doesNotMatch(text, /—/);
   }
   const workflow = await readFile('.github/workflows/deploy-pages.yml', 'utf8');

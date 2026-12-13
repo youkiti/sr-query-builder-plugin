@@ -2,6 +2,7 @@ import { SHEET_HEADERS } from '@/domain/sheetsSchema';
 import {
   LlmApiKeyMissingError,
   STORAGE_KEY_GEMINI,
+  STORAGE_KEY_OPENAI,
   STORAGE_KEY_LLM_MODEL,
   STORAGE_KEY_OPENROUTER,
   buildLlmProviderFactory,
@@ -512,4 +513,75 @@ test('Qwen4 は同意を断ると道具の要求もログも送らない', async
   await expect(factory.forPurpose('draft_agent').chatWithTools!('指示', [], [])).rejects.toThrow('同意拒否');
   expect(fetch.mock.calls.length).toBe(0);
   expect(factory.usedOn?.()).toBeNull();
+});
+
+test('Astra は送信許可、同意の順で確認し、費用を記録する', async () => {
+  const model = 'gpt-6.3-astra';
+  const { store } = memoryStore({ [STORAGE_KEY_LLM_MODEL]: model, [STORAGE_KEY_OPENAI]: 'dummy' });
+  const order: string[] = [];
+  const rows: Record<string, unknown>[] = [];
+  const fetch: typeof globalThis.fetch = async (url, init) => {
+    if (String(url).includes('api.openai.com')) {
+      order.push('送信');
+      return jsonResponse({ model: 'reported', output: [],
+        usage: { input_tokens: 100_000, output_tokens: 0, input_tokens_details: { cached_tokens: 100_000 } } });
+    }
+    if (String(url).includes(':append')) {
+      const row = JSON.parse(String(init?.body)).values[0];
+      rows.push(Object.fromEntries(SHEET_HEADERS.LLMApiLog.map((key, i) => [key, row[i]])));
+    }
+    return jsonResponse({ id: 'log', webViewLink: 'link', values: [SHEET_HEADERS.LLMApiLog] });
+  };
+  const contains = jest.fn(async () => { order.push('許可'); return true; });
+  const onCostAccumulate = jest.fn();
+  const factory = await buildLlmProviderFactory({
+    store, google: { fetch, getAccessToken: async () => 'fake' }, spreadsheetId: 'sheet', llmLogFolderId: 'folder',
+    executedBy: 'tester', onCostAccumulate, hostPermissions: { contains, request: jest.fn() },
+    ensureAiConsent: async (provider) => { order.push('同意 ' + provider); },
+  });
+  await factory.forPurpose('draft_agent').chatWithTools!('指示', [], []);
+  expect(order).toEqual(['許可', '同意 openai', '送信']);
+  expect(contains).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
+  expect(rows[0]?.cost_estimate_usd).toBeCloseTo(0.04, 10);
+  expect(rows[0]).toMatchObject({ provider: 'openai', model, model_reported: 'reported', purpose: 'draft_agent',
+    prompt_version: '1.0.0', executed_by: 'tester' });
+  expect(onCostAccumulate.mock.calls[0]![0]).toBeCloseTo(0.04, 10);
+  const day = String(rows[0]!.timestamp).slice(0, 10);
+  expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(factory.usedOn?.()).toEqual({ first: day, last: day });
+  await factory.forPurpose('extract_protocol').chat([]);
+  expect(rows[1]?.prompt_version).toBe('1.0.0+anthropic');
+});
+
+test('OpenAI のキーだけでは自動選択せず、Sol の明示選択でそのキーを使う', async () => {
+  const { store, data } = memoryStore({ [STORAGE_KEY_OPENAI]: 'dummy' });
+  const initial = await resolveSelectedModelKey(store);
+  expect(initial.model).toBe('claude-opus-5-5');
+  expect(initial.apiKey === null).toBe(true);
+  data[STORAGE_KEY_LLM_MODEL] = 'gpt-6.2-sol';
+  const selected = await resolveSelectedModelKey(store);
+  expect(selected.providerName).toBe('OpenAI');
+  expect(selected.apiKey === data[STORAGE_KEY_OPENAI]).toBe(true);
+});
+
+test('OpenAI のキーがないときは他社のキーを使わない', async () => {
+  const { store } = memoryStore({ [STORAGE_KEY_GEMINI]: 'dummy', [STORAGE_KEY_LLM_MODEL]: 'gpt-6.3-astra' });
+  await expect(resolveSelectedModelKey(store)).resolves.toMatchObject({ providerName: 'OpenAI', apiKey: null });
+  await expect(buildLlmProviderFactory({ store, google: { fetch: jest.fn(), getAccessToken: async () => 'fake' },
+    spreadsheetId: 'sheet', llmLogFolderId: 'folder' })).rejects.toThrow('OpenAI API キーが未設定です。');
+});
+
+test.each(['許可なし', '同意拒否', '同意処理なし'])('Astra は %s で通常の要求も道具も送信しない', async condition => {
+  const fetch = jest.fn();
+  const factory = await buildLlmProviderFactory({
+    store: memoryStore({ [STORAGE_KEY_OPENAI]: 'dummy' }).store, model: 'gpt-6.3-astra',
+    google: { fetch, getAccessToken: async () => 'fake' }, spreadsheetId: 'sheet', llmLogFolderId: 'folder',
+    hostPermissions: { contains: async () => condition !== '許可なし', request: jest.fn() },
+    ensureAiConsent: condition === '同意処理なし' ? undefined : async () => { throw new Error('同意拒否'); },
+  });
+  const provider = factory.forPurpose('draft_agent');
+  const expected = condition === '許可なし' ? 'OpenAI への送信を許可' : '同意';
+  await expect(provider.chat([])).rejects.toThrow(expected);
+  await expect(provider.chatWithTools!('指示', [], [])).rejects.toThrow(expected);
+  expect(fetch.mock.calls.length).toBe(0);
 });

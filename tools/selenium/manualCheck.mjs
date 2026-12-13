@@ -1,7 +1,7 @@
 // 実機確認の半自動ハーネス（docs/manual-testing.md の Selenium 版）。
 //
 // 方針: Selenium が「操作 + 検証」を自動化し、人にしかできない箇所
-// （Google ログイン / OAuth 同意 / API キー入力 / AI 送信の同意 / Anthropic・OpenRouter への送信の許可）だけコンソールで一時停止して
+// （Google ログイン / OAuth 同意 / API キー入力 / AI 送信の同意 / Anthropic・OpenRouter・OpenAI への送信の許可）だけコンソールで一時停止して
 // ユーザーに委ねる。jest / Playwright（すべて stub）ではカバーできない
 // 「本物の Chrome + 本物の Google API + 本物の Gemini / NCBI」の結合部を通す
 // ためのツールであり、CI では実行しない。
@@ -172,22 +172,24 @@ async function setValue(driver, element, value) {
 
 /** LLM の送信先プロバイダごとの manifest の optional_host_permissions のオリジン（src/lib/llm/hostPermissions.ts と同じ値） */
 const LLM_HOST_ORIGINS = {
+  openai: 'https://api.openai.com/*',
   anthropic: 'https://api.anthropic.com/*',
   openrouter: 'https://openrouter.ai/*',
 };
-const PROVIDER_LABELS = { anthropic: 'Anthropic', openrouter: 'OpenRouter', gemini: 'Gemini' };
+const PROVIDER_LABELS = { anthropic: 'Anthropic', openrouter: 'OpenRouter', gemini: 'Gemini', openai: 'OpenAI' };
 const HOST_PERMISSION_DENIED_TEXT = '許可がないため、このプロバイダには送信できません';
 
 /** モデル ID からプロバイダを決める（src/lib/llm/modelRegistry.ts の resolveProviderId と同じ規則） */
 function providerOfModel(modelId) {
   if (modelId.includes('/')) return 'openrouter';
   if (modelId.startsWith('claude-')) return 'anthropic';
+  if (modelId.startsWith('gpt-')) return 'openai';
   return 'gemini';
 }
 
 /** 送り先の文字列からプロバイダを見分ける。判別できなければ null */
 function providerOfDestination(destination) {
-  for (const provider of ['Anthropic', 'Gemini', 'OpenRouter']) {
+  for (const provider of ['Anthropic', 'Gemini', 'OpenRouter', 'OpenAI']) {
     if (destination.includes(provider)) return provider.toLowerCase();
   }
   return null;
@@ -302,7 +304,7 @@ async function hostPermissionGranted(driver, provider) {
 }
 
 /**
- * Options 画面を開いた状態で、Anthropic / OpenRouter への送信の許可を確かめる。
+ * Options 画面を開いた状態で、Anthropic / OpenRouter / OpenAI への送信の許可を確かめる。
  * 無ければ「〇〇への送信を許可する」を押して Chrome の確認を出し、本人が「許可」を押すのを待つ。
  * Chrome の確認（ブラウザの UI）はスクリプトから押せない
  */

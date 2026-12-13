@@ -83,6 +83,7 @@ describe('createSettingsView - Gemini プラン判定', () => {
     ['settings-gemini-key', 'apiKeys.gemini'],
     ['settings-openrouter-key', 'apiKeys.openrouter'],
     ['settings-anthropic-key', 'apiKeys.anthropic'],
+    ['settings-openai-key', 'apiKeys.openai'],
     ['settings-ncbi-key', 'apiKeys.ncbi'],
   ];
 
@@ -173,6 +174,36 @@ describe('createSettingsView - Gemini プラン判定', () => {
     await flush();
     expect(container.querySelector<HTMLInputElement>('#settings-custom-model-id')!.value).toBe('');
     expect(container.querySelector<HTMLInputElement>('#settings-custom-model-label')!.value).toBe('');
+  });
+
+  test('OpenAI のキーだけでは切り替えず、Astra を選ぶと保存する', async () => {
+    const store: Record<string, string> = { 'llm.customModels': '[{"id":"gpt-6.1-sol"}]' };
+    const hostPermissions = { contains: jest.fn(), request: jest.fn().mockResolvedValue(true) };
+    const mount = async () => {
+      const root = render({ ...buildDeps(store), hostPermissions });
+      await flush();
+      return root;
+    };
+    const root = await mount();
+    const input = root.querySelector<HTMLInputElement>('#settings-openai-key')!;
+    input.value = 'dummy';
+    root.querySelector<HTMLButtonElement>('#settings-save')!.click();
+    expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(store['apiKeys.openai'] === input.value).toBe(true);
+    expect(store['llm.selectedModel']).toBeUndefined();
+    const next = await mount();
+    expect(next.querySelector<HTMLInputElement>('#settings-openai-key')!.value === input.value).toBe(true);
+    expect(next.querySelector('.settings__status')?.textContent).toContain('OpenAI: 保存済み');
+    const select = next.querySelector<HTMLSelectElement>('#settings-llm-model')!;
+    expect(select.value).toBe('claude-opus-5-5');
+    expect(Array.from(select.querySelectorAll<HTMLOptionElement>('optgroup[label="OpenAI"] option'), o => o.value))
+      .toEqual(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol']);
+    hostPermissions.request.mockClear();
+    select.value = 'gpt-6.3-astra';
+    select.dispatchEvent(new Event('change'));
+    expect(store['llm.selectedModel']).toBe('gpt-6.3-astra');
+    expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
   });
 
   test('選択が空のとき、空 ID の一覧外モデルを追加しない', async () => {
@@ -513,8 +544,8 @@ test.each([false, true])('アプリ内の保存クリックで送信許可を求
   })(container, { state: {} as AppState, navigate: jest.fn() });
   await new Promise((resolve) => setTimeout(resolve, 0));
   const input = container.querySelector<HTMLInputElement>('#settings-openrouter-key')!;
-  expect(container.querySelectorAll('.settings__actions > button.settings__btn:not(#settings-save)')).toHaveLength(2);
-  expect(container.querySelectorAll('.settings__actions > p.llm-permission__status[role="status"]')).toHaveLength(2);
+  expect(container.querySelectorAll('.settings__actions > button.settings__btn:not(#settings-save)')).toHaveLength(3);
+  expect(container.querySelectorAll('.settings__actions > p.llm-permission__status[role="status"]')).toHaveLength(3);
   input.value = 'fake';
   expect(hostPermissions.request).not.toHaveBeenCalled();
   container.querySelector<HTMLButtonElement>('#settings-save')!.click();

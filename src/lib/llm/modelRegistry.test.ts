@@ -107,3 +107,13 @@ test('道具は Anthropic 全体と許可リストのプロバイダ・モデル
   expect(usesAgentDraft('gemini', id)).toBe(false);
   expect(usesAgentDraft(undefined, id)).toBe(false);
 });
+
+test.each(['gpt-6.3-astra', 'gpt-6.2-sol'])('直接接続の %s だけ道具を使う', model => {
+  expect(resolveProviderId(model)).toBe('openai');
+  expect(usesAgentDraft('openai', model)).toBe(true);
+  expect(usesAgentDraft('openrouter', model)).toBe(false);
+  expect(resolveProviderId('openai/' + model)).toBe('openrouter');
+  expect(resolveProviderId('gpt-org/' + model)).toBe('openrouter');
+  expect(resolveProviderId('gpt-6.1-sol')).toBe('openai');
+  expect(usesAgentDraft('openai', 'gpt-6.1-sol')).toBe(false);
+});

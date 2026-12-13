@@ -101,6 +101,9 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
       '[demo] デモビルドは OpenRouter 経由の LLM プロバイダに対応していません。Options 画面で Gemini モデルを選択してください。'
     );
   }
+  if (url.startsWith('https://api.openai.com/')) {
+    throw new Error('[demo] デモビルドは OpenAI 経由に対応していません。Options 画面で Gemini モデルを選択してください。');
+  }
   if (url.startsWith('https://api.anthropic.com/v1/messages')) {
     const consult = helpConsultFixture(bodyText);
     if (consult !== null) {

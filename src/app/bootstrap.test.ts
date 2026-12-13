@@ -334,7 +334,7 @@ describe('startApp - wiring 層', () => {
     fetchMock: jest.Mock;
   } {
     const data: Record<string, unknown> = { aiConsent: Object.fromEntries(
-      ['gemini', 'openrouter', 'anthropic'].map((provider) => [provider, { version: AI_CONSENT_VERSION, acceptedAt: '2026-10-20T00:00:00Z' }])
+      ['gemini', 'openrouter', 'anthropic', 'openai'].map((provider) => [provider, { version: AI_CONSENT_VERSION, acceptedAt: '2026-10-20T00:00:00Z' }])
     ), ...initialStore };
     const fetchMock = jest.fn();
     return {

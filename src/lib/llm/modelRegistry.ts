@@ -4,7 +4,7 @@ import type { LlmProviderId } from '@/domain/llmApiLog';
  * 利用可能な LLM モデルのレジストリ。
  *
  * - `BUILTIN_MODELS` は UI のセレクタに出す既定モデル一覧。
- * - ユーザーは `CustomModel` を追加できる（Gemini・OpenRouter・Anthropic のモデル ID を指定）。
+ * - ユーザーは `CustomModel` を追加できる（Gemini・OpenRouter・Anthropic・OpenAI のモデル ID を指定）。
  * - `resolveProviderId` でモデル ID からプロバイダを逆引きする。
  */
 
@@ -30,12 +30,17 @@ export const BUILTIN_MODELS: readonly ModelDef[] = [
   { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'anthropic' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'anthropic' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'anthropic' },
+  { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', provider: 'openai' },
+  { id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol', provider: 'openai' },
 ] as const;
 
 // Anthropic 以外で道具を使うモデル。設定は測定条件
 // experiments/protocol-to-formula-loop/harness/v1appq35/conditions.json に合わせる。
 export const AGENT_DRAFT_MODELS = [
   { id: 'qwen/qwen4-35b-a3b', provider: 'openrouter', effort: 'medium', upstream: 'featherless/bf16' },
+  // Astra と Sol の測定は OpenRouter 経由。アプリでは直接接続時だけ道具を使う。
+  { id: 'gpt-6.3-astra', provider: 'openai', effort: 'medium' },
+  { id: 'gpt-6.2-sol', provider: 'openai', effort: 'medium' },
 ] as const;
 
 export function usesAgentDraft(providerId: LlmProviderId | undefined, modelId?: string): boolean {
@@ -80,7 +85,8 @@ export const MAX_CUSTOM_MODELS = 20;
  * 1. `BUILTIN_MODELS` に定義があればそれを使う。
  * 2. モデル ID が `/` を含む（OpenRouter の `org/model` 形式）なら `openrouter`。
  * 3. `claude-` で始まるモデル ID は `anthropic`。
- * 4. それ以外は `gemini`。
+ * 4. `gpt-` で始まるモデル ID は `openai`。
+ * 5. それ以外は `gemini`。
  */
 export function resolveProviderId(modelId: string): LlmProviderId {
   const builtin = BUILTIN_MODELS.find((m) => m.id === modelId);
@@ -93,5 +99,6 @@ export function resolveProviderId(modelId: string): LlmProviderId {
   if (modelId.startsWith('claude-')) {
     return 'anthropic';
   }
+  if (modelId.startsWith('gpt-')) return 'openai';
   return 'gemini';
 }

@@ -317,6 +317,9 @@ test('シードなし・式なしは保存なし生成を経て実行する', as
 });
 
 const countCases = [
+  { providerId: 'openai', model: 'gpt-6.3-astra', strict: true },
+  { providerId: 'openai', model: 'gpt-6.2-sol', strict: true },
+  { providerId: 'openrouter', model: 'openai/gpt-6.3-astra', strict: false },
   { providerId: 'anthropic', model: 'fake', strict: true },
   { providerId: 'gemini', model: 'fake', strict: false },
   { providerId: 'openrouter', model: 'fake', strict: false },

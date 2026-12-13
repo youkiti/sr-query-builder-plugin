@@ -22,6 +22,7 @@ import type { RenderView } from './types';
 const KEY_GEMINI = 'apiKeys.gemini';
 const KEY_OPENROUTER = 'apiKeys.openrouter';
 const KEY_ANTHROPIC = 'apiKeys.anthropic';
+const KEY_OPENAI = 'apiKeys.openai';
 const KEY_NCBI = 'apiKeys.ncbi';
 const KEY_LLM_MODEL = 'llm.selectedModel';
 const KEY_CUSTOM_MODELS = 'llm.customModels';
@@ -92,23 +93,25 @@ function populateModelSelect(
   });
   selectEl.appendChild(orGroup);
 
-  const anthropicGroup = selectEl.ownerDocument.createElement('optgroup');
-  anthropicGroup.label = 'Anthropic';
-  BUILTIN_MODELS.filter((m) => m.provider === 'anthropic').forEach((m) => {
-    const opt = selectEl.ownerDocument.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.label;
-    if (m.id === selectedModelId) opt.selected = true;
-    anthropicGroup.appendChild(opt);
-  });
-  customModels.filter((m) => resolveProvider(m.id) === 'anthropic').forEach((m) => {
-    const opt = selectEl.ownerDocument.createElement('option');
-    opt.value = m.id;
-    opt.textContent = m.label ? `${m.label} (${m.id})` : m.id;
-    if (m.id === selectedModelId) opt.selected = true;
-    anthropicGroup.appendChild(opt);
-  });
-  selectEl.appendChild(anthropicGroup);
+  for (const [provider, label] of [['anthropic', 'Anthropic'], ['openai', 'OpenAI']] as const) {
+    const group = selectEl.ownerDocument.createElement('optgroup');
+    group.label = label;
+    BUILTIN_MODELS.filter((m) => m.provider === provider).forEach((m) => {
+      const opt = selectEl.ownerDocument.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      if (m.id === selectedModelId) opt.selected = true;
+      group.appendChild(opt);
+    });
+    customModels.filter((m) => resolveProvider(m.id) === provider).forEach((m) => {
+      const opt = selectEl.ownerDocument.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label ? `${m.label} (${m.id})` : m.id;
+      if (m.id === selectedModelId) opt.selected = true;
+      group.appendChild(opt);
+    });
+    selectEl.appendChild(group);
+  }
   if (selectedModelId && !Array.from(selectEl.options).some((option) => option.value === selectedModelId)) {
     const option = selectEl.ownerDocument.createElement('option');
     option.value = selectedModelId;
@@ -129,6 +132,9 @@ function refreshProviderCards(doc: Document, selectedModelId: string): void {
   doc
     .getElementById('settings-anthropic-card')
     ?.classList.toggle('settings__provider-card--active', provider === 'anthropic');
+  doc
+    .getElementById('settings-openai-card')
+    ?.classList.toggle('settings__provider-card--active', provider === 'openai');
 }
 
 function updateTierBadge(
@@ -376,6 +382,41 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
 
     llmSection.appendChild(anthropicCard);
 
+    // OpenAI カード
+    const openaiCard = doc.createElement('div');
+    openaiCard.className = 'settings__provider-card';
+    openaiCard.id = 'settings-openai-card';
+    const openaiTitle = doc.createElement('h4');
+    openaiTitle.className = 'settings__provider-title';
+    const openaiTitleText = doc.createElement('span');
+    openaiTitleText.textContent = 'OpenAI';
+    const openaiLink = doc.createElement('a');
+    openaiLink.href = 'https://platform.openai.com/api-keys';
+    openaiLink.target = '_blank';
+    openaiLink.rel = 'noreferrer';
+    openaiLink.className = 'settings__provider-link';
+    openaiLink.textContent = t('settings.getKey');
+    openaiTitle.appendChild(openaiTitleText);
+    openaiTitle.appendChild(openaiLink);
+    openaiCard.appendChild(openaiTitle);
+    const openaiMuted = doc.createElement('p');
+    openaiMuted.className = 'settings__muted';
+    openaiMuted.textContent = t('settings.openaiHint');
+    openaiCard.appendChild(openaiMuted);
+    const openaiLabel = doc.createElement('label');
+    openaiLabel.className = 'settings__field';
+    const openaiLabelText = doc.createElement('span');
+    openaiLabelText.textContent = t('settings.apiKey');
+    const openaiInput = doc.createElement('input');
+    openaiInput.type = 'password';
+    openaiInput.id = 'settings-openai-key';
+    openaiInput.autocomplete = 'off';
+    openaiLabel.appendChild(openaiLabelText);
+    openaiLabel.appendChild(openaiInput);
+    openaiCard.appendChild(openaiLabel);
+
+    llmSection.appendChild(openaiCard);
+
     // 使用モデル選択
     const modelLabel = doc.createElement('div');
     modelLabel.className = 'settings__field';
@@ -439,7 +480,7 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
 
     const detectTier = callbacks.detectGeminiTier ?? defaultDetectGeminiTier;
 
-    const textInputs = [geminiInput, orInput, anthropicInput, ncbiInput,
+    const textInputs = [geminiInput, orInput, anthropicInput, openaiInput, ncbiInput,
       customModelIdInput, customModelLabelInput];
     const savedInputs = new Map<string, string>();
     for (const input of textInputs) {
@@ -457,12 +498,13 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
 
     // ---- 非同期初期化 ----
     void (async () => {
-      const [pending, gemini, openrouter, anthropic, ncbi, rawModel, rawCustom, savedTier] =
+      const [pending, gemini, openrouter, anthropic, openai, ncbi, rawModel, rawCustom, savedTier] =
         await Promise.all([
           callbacks.readKey(KEY_PENDING),
           callbacks.readKey(KEY_GEMINI),
           callbacks.readKey(KEY_OPENROUTER),
           callbacks.readKey(KEY_ANTHROPIC),
+          callbacks.readKey(KEY_OPENAI),
           callbacks.readKey(KEY_NCBI),
           callbacks.readKey(KEY_LLM_MODEL),
           callbacks.readKey(KEY_CUSTOM_MODELS),
@@ -478,10 +520,11 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
       if (gemini) geminiInput.value = gemini;
       if (openrouter) orInput.value = openrouter;
       if (anthropic) anthropicInput.value = anthropic;
+      if (openai) openaiInput.value = openai;
       if (ncbi) ncbiInput.value = ncbi;
 
       // 保存値の非同期読み込み後に、未保存の入力を復元する。
-      const savedValues = [gemini ?? '', openrouter ?? '', anthropic ?? '', ncbi ?? '', '', ''];
+      const savedValues = [gemini ?? '', openrouter ?? '', anthropic ?? '', openai ?? '', ncbi ?? '', '', ''];
       for (const [index, input] of textInputs.entries()) {
         const savedValue = savedValues[index]!;
         savedInputs.set(input.id, savedValue);
@@ -500,6 +543,7 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
       parts.push(gemini ? t('settings.geminiSaved') : t('settings.geminiUnset'));
       parts.push(openrouter ? t('settings.orSaved') : t('settings.orUnset'));
       parts.push(anthropic ? t('settings.anthropicSaved') : t('settings.anthropicUnset'));
+      parts.push(openai ? t('settings.openaiSaved') : t('settings.openaiUnset'));
       parts.push(ncbi ? t('settings.ncbiSaved') : t('settings.ncbiUnset'));
       status.textContent = parts.join(' / ');
 
@@ -584,12 +628,14 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
       const hostPermission = requestLlmHosts([
         ...((orInput.value ?? '').trim() ? ['openrouter' as const] : []),
         ...((anthropicInput.value ?? '').trim() ? ['anthropic' as const] : []),
+        ...((openaiInput.value ?? '').trim() ? ['openai' as const] : []),
       ], callbacks.hostPermissions);
       void (async () => {
         const savedModel = await callbacks.readKey(KEY_LLM_MODEL);
         const geminiVal = geminiInput.value;
         const orVal = orInput.value;
         const anthropicVal = anthropicInput.value;
+        const openaiVal = openaiInput.value;
         const ncbiVal = ncbiInput.value;
         let selectedModel = modelSelect.value ?? DEFAULT_MODEL;
         const shouldSaveModel = !!savedModel || !!anthropicVal.trim() || !!geminiVal.trim();
@@ -603,6 +649,7 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
           callbacks.writeKey(KEY_GEMINI, geminiVal).then(() => clearSavedInput(geminiInput, geminiVal)),
           callbacks.writeKey(KEY_OPENROUTER, orVal).then(() => clearSavedInput(orInput, orVal)),
           callbacks.writeKey(KEY_ANTHROPIC, anthropicVal).then(() => clearSavedInput(anthropicInput, anthropicVal)),
+          callbacks.writeKey(KEY_OPENAI, openaiVal).then(() => clearSavedInput(openaiInput, openaiVal)),
           callbacks.writeKey(KEY_NCBI, ncbiVal).then(() => clearSavedInput(ncbiInput, ncbiVal)),
           ...(shouldSaveModel ? [callbacks.writeKey(KEY_LLM_MODEL, selectedModel)] : []),
         ]);
@@ -663,7 +710,8 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
         const currentModel = modelSelect.value ?? DEFAULT_MODEL;
         const provider = resolveProvider(currentModel);
         const keyForProvider = provider === 'openrouter' ? orVal
-          : provider === 'anthropic' ? anthropicVal : geminiVal;
+          : provider === 'anthropic' ? anthropicVal
+          : provider === 'openai' ? openaiVal : geminiVal;
 
         if (hostAllowed && pendingNow === '1' && keyForProvider.trim() !== '') {
           await callbacks.removeKey(KEY_PENDING);

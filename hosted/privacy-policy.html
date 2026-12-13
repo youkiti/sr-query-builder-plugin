@@ -3,7 +3,7 @@
      内容の正典は docs/store/privacy-policy.md。本ファイルはその HTML 転記 + 英訳であり、
      **更新時は必ず両方を直す**（hosted/README.md「公開ページ」参照）。
      ja / en は両方を持ち、表示は lang.js + CSS が片方だけに絞る（併記しない）。
-     version: 2026-10-20 -->
+     version: 2026-12-13 -->
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
@@ -11,8 +11,8 @@
     <title data-en="Privacy Policy : SR Query Builder Plugin">プライバシーポリシー : SR Query Builder Plugin</title>
     <meta
       name="description"
-      content="SR Query Builder Plugin のプライバシーポリシー。開発者サーバーは存在せず、データは利用者の Google アカウントと BYOK の LLM API（Gemini / OpenRouter / Anthropic）・NCBI API の間でのみ流通します。"
-      data-en-content="Privacy policy for SR Query Builder Plugin: there is no developer-operated server; data flows only between the user’s own Google account and the BYOK LLM API (Gemini / OpenRouter / Anthropic) and NCBI API."
+      content="SR Query Builder Plugin のプライバシーポリシー。開発者サーバーは存在せず、データは利用者の Google アカウントと BYOK の LLM API（Gemini / OpenRouter / Anthropic / OpenAI）・NCBI API の間でのみ流通します。"
+      data-en-content="Privacy policy for SR Query Builder Plugin: there is no developer-operated server; data flows only between the user’s own Google account and the BYOK LLM API (Gemini / OpenRouter / Anthropic / OpenAI) and NCBI API."
     />
     <link rel="stylesheet" href="style.css" />
     <!-- 表示言語（ja / en）の解決と切替。初期描画前に確定させるため head で同期読み込みする -->
@@ -56,7 +56,7 @@
         </h1>
         <p class="last-updated">
           <span class="ja" lang="ja"
-            >最終更新: 2026-10-20 / 対象バージョン: v<span data-app-version>__APP_VERSION__</span><br />
+            >最終更新: 2026-12-13 / 対象バージョン: v<span data-app-version>__APP_VERSION__</span><br />
             対象: Chrome 拡張機能「SR Query Builder」（sr-query-builder-plugin）<br />
             配布元: 本拡張は MIT ライセンス（<a
               href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/LICENSE"
@@ -64,7 +64,7 @@
             >）の OSS です。</span
           >
           <span class="en" lang="en"
-            >Last updated: 2026-10-20 / Covers v<span data-app-version>__APP_VERSION__</span><br />
+            >Last updated: 2026-12-13 / Covers v<span data-app-version>__APP_VERSION__</span><br />
             Applies to: the Chrome extension “SR Query Builder” (sr-query-builder-plugin)<br />
             Distribution: this extension is open-source software under the
             <a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/LICENSE">MIT licence</a>.</span
@@ -124,10 +124,10 @@
             </li>
             <li>
               <span class="ja" lang="ja"
-                >利用者が自分の API キー（BYOK: Bring Your Own Key）で契約する LLM API（Gemini、OpenRouter、または Anthropic。既定は Anthropic の Claude）、NCBI E-utilities、および NLM MeSH RDF（MeSH 階層情報の取得。API キー不要の公開エンドポイント）</span
+                >利用者が自分の API キー（BYOK: Bring Your Own Key）で契約する LLM API（Gemini、OpenRouter、Anthropic、または OpenAI。既定は Anthropic の Claude）、NCBI E-utilities、および NLM MeSH RDF（MeSH 階層情報の取得。API キー不要の公開エンドポイント）</span
               >
               <span class="en" lang="en"
-                >The LLM API the user contracts with using their own key (BYOK: Gemini, OpenRouter, or Anthropic; Anthropic's Claude is the default), NCBI E-utilities, and NLM MeSH RDF (used to fetch MeSH hierarchy data; a public endpoint
+                >The LLM API the user contracts with using their own key (BYOK: Gemini, OpenRouter, Anthropic, or OpenAI; Anthropic's Claude is the default), NCBI E-utilities, and NLM MeSH RDF (used to fetch MeSH hierarchy data; a public endpoint
                 that needs no API key)</span
               >
             </li>
@@ -215,6 +215,20 @@
                   <td>
                     <span class="ja" lang="ja">利用者が選択した Anthropic（<code>api.anthropic.com</code>）の API（BYOK）</span>
                     <span class="en" lang="en">The selected Anthropic (<code>api.anthropic.com</code>) API (BYOK)</span>
+                  </td>
+                  <td>
+                    <span class="ja" lang="ja">AI による検索式ドラフト生成・MeSH 提案・シノニム展開等。プロトコル本文は NCBI E-utilities へ送信しません（NLM MeSH RDF へは研究プロトコル本文を送信せず、descriptor 名・tree number のみを送信します）。使うときに Chrome が任意の送信許可を求めます。</span>
+                    <span class="en" lang="en">AI-drafted search strategy, MeSH suggestions, synonym expansion, etc. NCBI E-utilities does not receive protocol text (NLM MeSH RDF never receives the protocol text itself: only descriptor names and tree numbers). Chrome requests optional host permission when used.</span>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="ja" lang="ja">研究プロトコル本文・検索式ブロック定義・検索式・PubMed の書誌（タイトル・抄録）・シード論文と判定結果・OpenAI API キー</span>
+                    <span class="en" lang="en">Full protocol text, search block definitions, search strategies, PubMed bibliographic data (titles and abstracts), seed papers and decisions, OpenAI API key</span>
+                  </td>
+                  <td>
+                    <span class="ja" lang="ja">利用者が選択した OpenAI（<code>api.openai.com</code>）の API（BYOK）</span>
+                    <span class="en" lang="en">The selected OpenAI (<code>api.openai.com</code>) API (BYOK)</span>
                   </td>
                   <td>
                     <span class="ja" lang="ja">AI による検索式ドラフト生成・MeSH 提案・シノニム展開等。プロトコル本文は NCBI E-utilities へ送信しません（NLM MeSH RDF へは研究プロトコル本文を送信せず、descriptor 名・tree number のみを送信します）。使うときに Chrome が任意の送信許可を求めます。</span>
@@ -317,8 +331,8 @@
                 </tr>
                 <tr>
                   <td>
-                    <span class="ja" lang="ja">LLM プロバイダ（Gemini / OpenRouter / Anthropic）の API キー・NCBI API キー</span>
-                    <span class="en" lang="en">LLM provider (Gemini / OpenRouter / Anthropic) API key and NCBI API key</span>
+                    <span class="ja" lang="ja">LLM プロバイダ（Gemini / OpenRouter / Anthropic / OpenAI）の API キー・NCBI API キー</span>
+                    <span class="en" lang="en">LLM provider (Gemini / OpenRouter / Anthropic / OpenAI) API key and NCBI API key</span>
                   </td>
                   <td>
                     <span class="ja" lang="ja">利用者のブラウザ内（<code>chrome.storage.local</code>）に暗号化せず保存</span>
@@ -432,15 +446,15 @@
           <ul>
             <li>
               <span class="ja" lang="ja"
-                ><strong>LLM プロバイダ（Gemini、OpenRouter、または Anthropic。既定は Anthropic の Claude）</strong>:
+                ><strong>LLM プロバイダ（Gemini、OpenRouter、Anthropic、または OpenAI。既定は Anthropic の Claude）</strong>:
                 検索式のドラフト生成や検証結果の解釈補助を実行すると、研究プロトコル本文・検索式ブロック定義・検索式・PubMed の書誌（タイトル・抄録）・シード論文と判定結果が、利用者が選択した
-                LLM プロバイダの API キー（BYOK）を用いて、そのプロバイダ（Google の Gemini API、OpenRouter、または Anthropic の API）へ送信されます。送信先によるデータの取り扱いは、各プロバイダ自身のプライバシーポリシー・利用規約に従います。本拡張はプロバイダを仲介せず、利用者のブラウザから直接
+                LLM プロバイダの API キー（BYOK）を用いて、そのプロバイダ（Google の Gemini API、OpenRouter、Anthropic、または OpenAI の API）へ送信されます。送信先によるデータの取り扱いは、各プロバイダ自身のプライバシーポリシー・利用規約に従います。本拡張はプロバイダを仲介せず、利用者のブラウザから直接
                 API を呼び出します。</span
               >
               <span class="en" lang="en"
-                ><strong>LLM provider (Gemini, OpenRouter, or Anthropic; Anthropic's Claude is the default)</strong>: running search-strategy
+                ><strong>LLM provider (Gemini, OpenRouter, Anthropic, or OpenAI; Anthropic's Claude is the default)</strong>: running search-strategy
                 drafting or getting help interpreting validation results sends the protocol text, search block
-                definitions, search strategies, PubMed titles and abstracts, seed papers and decisions to the LLM provider the user selected : Google’s Gemini API, OpenRouter, or Anthropic’s API : using that provider’s API key (BYOK). How that destination handles the data is governed
+                definitions, search strategies, PubMed titles and abstracts, seed papers and decisions to the LLM provider the user selected : Google’s Gemini API, OpenRouter, Anthropic, or OpenAI’s API : using that provider’s API key (BYOK). How that destination handles the data is governed
                 by that provider’s own privacy policy and terms. The extension does not proxy the request: the call
                 is made directly from the user’s browser.</span
               >
@@ -475,12 +489,12 @@
             </li>
           </ul>
           <p>
-            <span class="ja" lang="ja">初回の AI 送信前に、送り先・送る内容・各社のデータの扱いを示す同意モーダルを表示します。同意しなければ送信しません。OpenRouter / Anthropic は、そのモデルの選択時またはキーの保存時に Chrome が任意の送信許可を求めます。拒否してもキー・モデルは保存できます。設定画面の「許可する」から再度許可でき、許可がない間は送信せず、自動再試行もしません。</span>
-            <span class="en" lang="en">Before the first AI transmission, a consent dialog explains the destination, data and provider practices. No data is sent without consent. Chrome requests optional host permission for OpenRouter / Anthropic when selecting that provider’s model or saving its key. Keys and models can still be saved after refusal. Permission can be granted later using the allow button in settings; no requests or automatic retries occur without permission.</span>
+            <span class="ja" lang="ja">初回の AI 送信前に、送り先・送る内容・各社のデータの扱いを示す同意モーダルを表示します。同意しなければ送信しません。OpenRouter / Anthropic / OpenAI は、そのモデルの選択時またはキーの保存時に Chrome が任意の送信許可を求めます。拒否してもキー・モデルは保存できます。設定画面の「許可する」から再度許可でき、許可がない間は送信せず、自動再試行もしません。</span>
+            <span class="en" lang="en">Before the first AI transmission, a consent dialog explains the destination, data and provider practices. No data is sent without consent. Chrome requests optional host permission for OpenRouter / Anthropic / OpenAI when selecting that provider’s model or saving its key. Keys and models can still be saved after refusal. Permission can be granted later using the allow button in settings; no requests or automatic retries occur without permission.</span>
           </p>
           <p>
-            <span class="ja" lang="ja">同意モーダル、任意の許可、NCBI の email、実行者の記録の追加は、次回の拡張機能の更新から適用します。</span>
-            <span class="en" lang="en">The consent dialog, optional host permissions, NCBI email and added executor records apply from the next extension update.</span>
+            <span class="ja" lang="ja">同意モーダル、任意の許可、NCBI の email、実行者の記録の追加、OpenAI への直接連携は、次回の拡張機能の更新から適用します。</span>
+            <span class="en" lang="en">The consent dialog, optional host permissions, NCBI email, added executor records and direct OpenAI access apply from the next extension update.</span>
           </p>
           <p>
             <span class="ja" lang="ja">Google の説明では、Gemini API の無料枠では、送った内容と応答が Google の製品の改善に使われ、人が読むことがあるとされています。有料枠では改善に使わないとされています。未公開のプロトコルなど機密の内容は、無料枠で送らないでください。EEA・スイス・英国では無料枠でも有料枠と同じ扱いとされています。</span>
@@ -489,6 +503,10 @@
           <p>
             <span class="ja" lang="ja">Anthropic の説明では、API の入力と出力は、既定ではモデルの学習に使わないとされています。保持期間などは Anthropic の説明を確かめてください。Anthropic の説明では、API の入力と出力は、受け取りまたは生成から 30 日以内にバックエンドから自動で削除されるとされています（利用ポリシー違反の確認や法令上の必要などの例外があります）。</span>
             <span class="en" lang="en">According to Anthropic, API inputs and outputs are not used for model training by default. Check Anthropic’s explanation of retention and other practices. According to Anthropic, API inputs and outputs are automatically deleted from its backend within 30 days of receipt or generation, with exceptions such as enforcing its Usage Policy or legal requirements.</span>
+          </p>
+          <p>
+            <span class="ja" lang="ja">OpenAI の説明では、API に送ったデータは、明示して同意しない限りモデルの学習に使わないとされています。不正利用の監視の記録には、送った内容と応答が含まれることがあり、既定で最長 30 日保持されるとされています（法令上の必要などの例外があります）。</span>
+            <span class="en" lang="en">According to OpenAI, data sent through the API is not used to train models unless you explicitly opt in. Abuse monitoring logs may include inputs and responses and are retained for up to 30 days by default, with exceptions such as legal requirements.</span>
           </p>
           <p>
             <span class="ja" lang="ja">OpenRouter の説明では、OpenRouter 自身は既定ではプロンプトと応答を保存しないとされています。転送先の提供元の扱いは提供元ごとに異なり、OpenRouter のプライバシー設定で学習に使う提供元を除外できます。</span>
@@ -504,6 +522,7 @@
             <li><a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training">Anthropic model training</a></li>
             <li><a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">Anthropic retention</a></li>
             <li><a href="https://openrouter.ai/docs/guides/privacy/provider-logging">OpenRouter provider logging and training</a></li>
+            <li><a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API data controls</a></li>
             <li><a href="https://openrouter.ai/docs/guides/features/zdr">OpenRouter ZDR</a></li>
           </ul>
         </section>
@@ -528,12 +547,12 @@
             <li>
               <span class="ja" lang="ja"
                 >本拡張をアンインストールすると、<code>chrome.storage</code> 内の設定（LLM プロバイダ（Gemini /
-                OpenRouter / Anthropic）・NCBI の API キー、認証状態等）は Chrome によって削除されます。Google Drive / Sheets
+                OpenRouter / Anthropic / OpenAI）・NCBI の API キー、認証状態等）は Chrome によって削除されます。Google Drive / Sheets
                 上のプロジェクトデータは利用者の資産としてそのまま残ります。</span
               >
               <span class="en" lang="en"
                 >Uninstalling the extension makes Chrome delete its <code>chrome.storage</code> settings (LLM
-                provider (Gemini / OpenRouter / Anthropic) and NCBI API keys, sign-in state, etc.). Project data in Google Drive
+                provider (Gemini / OpenRouter / Anthropic / OpenAI) and NCBI API keys, sign-in state, etc.). Project data in Google Drive
                 / Sheets remains, as it belongs to the user.</span
               >
             </li>

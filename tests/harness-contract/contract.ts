@@ -204,7 +204,7 @@ export const HARNESS_CONTRACT: ContractEntry[] = [
           'sceneOptions(): OPTIONS_URL（options/options.html）を直接開き、`#options-status` の' +
           ' 確定待ち → `#llm-model-select` の value 読み取り → 保存後は' +
           ' `#options-status` が「保存しました」を含むことを待つ。あわせて同意の枠の片付けと、' +
-          ' Anthropic / OpenRouter への送信の許可の確認（ensureHostPermission）も行う',
+          ' Anthropic / OpenRouter / OpenAI への送信の許可の確認（ensureHostPermission）も行う',
       },
     ],
     precondition:
@@ -224,15 +224,15 @@ export const HARNESS_CONTRACT: ContractEntry[] = [
         file: 'tools/selenium/manualCheck.mjs',
         step:
           'ensureHostPermission(): Options 画面で `chrome.permissions.contains` が false のとき、' +
-          ' 文言が「<Anthropic|OpenRouter> への送信を許可する」のボタンを押して Chrome の確認を出し、' +
+          ' 文言が「<Anthropic|OpenRouter|OpenAI> への送信を許可する」のボタンを押して Chrome の確認を出し、' +
           ' 直後の `p.llm-permission__status` に HOST_PERMISSION_DENIED が出たら拒否として止める。' +
           ' オリジン（LLM_HOST_ORIGINS）は providerOrigins の値と同じ',
       },
     ],
     precondition: 'options.html を起動し、deps.hostPermissions（contains / request）を差し込める状態にする',
     expectation:
-      '「Anthropic への送信を許可する」「OpenRouter への送信を許可する」のボタンがそれぞれ 1 個あり、' +
-      '押すと request が `https://api.anthropic.com/*` / `https://openrouter.ai/*` で呼ばれる。' +
+      '「Anthropic への送信を許可する」「OpenAI への送信を許可する」「OpenRouter への送信を許可する」のボタンがそれぞれ 1 個あり、' +
+      '押すと request が `https://api.anthropic.com/*` / `https://api.openai.com/*` / `https://openrouter.ai/*` で呼ばれる。' +
       ' request が false を返すと直後の `p.llm-permission__status` に HOST_PERMISSION_DENIED が出る',
     verified: true,
     verifiedBy: 'options.html（実ファイル）> 送信の許可ボタンとオリジン・拒否時の status',
@@ -254,7 +254,7 @@ export const HARNESS_CONTRACT: ContractEntry[] = [
     precondition: 'createEnsureAiConsent(doc, store)(provider) を、同意の記録が無い store で呼ぶ',
     expectation:
       'doc に `.confirmation-modal` が 1 個現れ、中に `[role=dialog]`、`h2`（「AI へ送る前に確認してください」）、' +
-      '「送り先: 」で始まり送り先のプロバイダ名（Anthropic / Gemini / OpenRouter）を含む最初の `p`、' +
+      '「送り先: 」で始まり送り先のプロバイダ名（Anthropic / Gemini / OpenRouter / OpenAI）を含む最初の `p`、' +
       '`button` 2 個（「送らずに中止する」「同意して続ける」）がある。「同意して続ける」で枠が消えて' +
       ' store に aiConsent[provider].version が書かれ、「送らずに中止する」では枠が消えて記録は書かれない',
     verified: true,
@@ -286,7 +286,7 @@ export const HARNESS_CONTRACT: ContractEntry[] = [
     ],
     precondition: 'BUILTIN_MODELS の各モデル ID',
     expectation:
-      '`/` を含めば openrouter、`claude-` で始まれば anthropic、それ以外は gemini という規則が、' +
+      '`/` を含めば openrouter、`claude-` で始まれば anthropic、`gpt-` で始まれば openai、それ以外は gemini という規則が、' +
       '組み込みの全モデル ID で resolveProviderId の答えと一致する',
     verified: true,
     verifiedBy: 'BUILTIN_MODELS の全 id > resolveProviderId との一致',

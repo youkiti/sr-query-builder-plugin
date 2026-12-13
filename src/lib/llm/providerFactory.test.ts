@@ -86,3 +86,13 @@ test.each(['qwen/qwen4-35b-a3b', 'qwen/qwen4-35b-a3b:tee'])('許可モデルだ�
   if (model.endsWith(':tee')) expect(body).toEqual({ model, messages: [] });
   else expect(body).toMatchObject({ provider: { only: ['featherless/bf16'] }, reasoning: { effort: 'medium' } });
 });
+
+test.each(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol'])('直接接続の推論設定 %s', async model => {
+  const fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ output: [] }) });
+  const provider = createProvider({ model, apiKey: 'dummy', fetch });
+  expect(provider.providerId).toBe('openai');
+  await provider.chat([]);
+  expect(JSON.parse(fetch.mock.calls[0]![1].body).reasoning)
+    .toEqual(model === 'gpt-6.1-sol' ? undefined : { effort: 'medium' });
+  expect(createProvider({ model: 'openai/' + model, apiKey: 'dummy' }).providerId).toBe('openrouter');
+});
