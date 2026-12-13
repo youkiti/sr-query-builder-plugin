@@ -291,7 +291,9 @@ test.each([0, 1.5, -1])('不正な目安件数 %s はシードの読み込み前
 test('シードなし・式なしは保存なし生成を経て実行する', async () => {
   const fixture = setup();
   fixture.list.mockResolvedValue([]);
-  fixture.store.setState((s) => ({ ...s, currentFormulaMarkdown: null }));
+  fixture.store.setState((s) => ({ ...s, currentFormulaMarkdown: null, currentFormulaModel: 'old' }));
+  fixture.buildFactory.mockResolvedValue({ model: 'generated', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-10', last: '2026-12-11' }) });
   const generationNotices = {
     filterNotice: '研究デザインに RCT 以外を含むため RCT フィルタを付けませんでした',
     parenthesizedTerms: [{ blockIndex: 0, blockId: '1', blockLabel: '疾患', term: 'a AND b' }],
@@ -303,6 +305,9 @@ test('シードなし・式なしは保存なし生成を経て実行する', as
   await fixture.invoke();
   expect(generate).toHaveBeenCalledTimes(1);
   expect(fixture.store.getState().queryOptimizationRun?.generationNotices).toEqual(generationNotices);
+  expect(fixture.store.getState().queryOptimizationRun?.aiUsage).toEqual({
+    models: ['generated'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-11',
+  });
   const checkMesh = jest.spyOn(mesh, 'resolveMeshDescriptors').mockResolvedValue(new Map([['Term', { status: 'resolved', headings: ['Term'] }]]));
   expect(await generate.mock.calls[0]![1].resolveMeshDescriptors!(['Term'])).toEqual(new Map([['Term', { status: 'resolved', headings: ['Term'] }]]));
   expect(checkMesh).toHaveBeenCalledWith(['Term'], { fetch: fixture.runtime.google.fetch });
@@ -442,6 +447,8 @@ test('保存版なしでもメモ・指示・提案の手編集を保持し、�
   jest.spyOn(seeds, 'listSeedPapersWithRows').mockResolvedValue([]);
   const pending = deferred<improveSkill.ImproveBlockProposal>();
   const improve = jest.spyOn(improveSkill, 'improveBlockExpression').mockReturnValue(pending.promise);
+  f.buildFactory.mockResolvedValue({ model: 'improve', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-12', last: '2026-12-13' }) });
   const origin = { projectId: 'p', runId: 'optimization-run', model: 'optimization-model' };
   f.store.setState((s) => ({ ...s, currentFormulaVersionId: null, currentFormulaMarkdown: null,
     formulaEditDraft: { formulaVersionId: null, markdown: serializePubmedFormulaMd(formula), optimizationOrigin: origin } }));
@@ -474,6 +481,9 @@ test('保存版なしでもメモ・指示・提案の手編集を保持し、�
   document.querySelector<HTMLButtonElement>('.edit__block-ai-manual-edit-apply')!.click();
   expect(f.store.getState().formulaEditDraft?.markdown).toContain('c[tiab]');
   expect(f.store.getState().formulaEditDraft?.optimizationOrigin).toEqual(origin);
+  expect(f.store.getState().formulaEditDraft).toMatchObject({
+    modelsUsed: ['improve'], aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13',
+  });
   app.dispose();
 });
 
@@ -1118,4 +1128,65 @@ test.each([false, true])('保存中に別の実行へ替わったチェックポ
   expect(f.log).not.toHaveBeenCalled();
   expect(f.store.getState().queryOptimizationRun!.heldRejectionSaving).toBe(false);
   expect(!!f.store.getState().queryOptimizationRun!.heldRejections?.['candidate-1']).toBe(!undo);
+});
+
+test('保存版と調整の利用期間を併合し、外側の確認で増えた日付は含めない', async () => {
+  const f = setupOutside();
+  f.store.setState((s) => ({ ...s, currentFormulaModel: 'draft', currentFormulaModelsUsed: 'draft;edit',
+    currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-11' }));
+  let last = '2026-12-12';
+  f.buildFactory.mockResolvedValue({ model: 'opt', forPurpose: jest.fn(), usedOn: () => ({ first: '2026-12-12', last }) });
+  f.search.mockImplementation(async () => { last = '2026-12-13'; return f.outside; });
+  await f.invoke();
+  expect(last).toBe('2026-12-13');
+  expect(f.store.getState().queryOptimizationRun).toMatchObject({ formulaModel: 'opt',
+    aiUsage: { models: ['draft', 'edit', 'opt'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-12' } });
+});
+
+test('調整で応答がなければ保存版のモデルと日付だけを使う', async () => {
+  const f = setupOutside();
+  f.store.setState((s) => ({ ...s, currentFormulaModel: 'draft',
+    currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-11' }));
+  f.buildFactory.mockResolvedValue({ model: 'opt', forPurpose: jest.fn(), usedOn: () => null });
+  await f.invoke();
+  expect(f.store.getState().queryOptimizationRun).toMatchObject({ formulaModel: 'draft',
+    aiUsage: { models: ['draft'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-11' } });
+});
+
+test('候補から再調整すると直前の利用履歴を引き継ぎ、日付を返せない代役もモデルに含める', async () => {
+  const f = setupOutside();
+  f.buildFactory.mockResolvedValueOnce({ model: 'first', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-10', last: '2026-12-11' }) });
+  await f.invoke();
+  addHeldTrial(f);
+  await runReadjustFromHeldOptimizationCandidate(f.store, f.runtime,
+    { google: f.runtime.google, store: f.runtime.store }, 'candidate-1');
+  expect(f.store.getState().queryOptimizationRun?.aiUsage).toEqual({
+    models: ['first', 'fake'], firstUsedOn: null, lastUsedOn: '2026-12-11',
+  });
+});
+
+test.each([true, false])('再開時に中断記録の利用履歴を優先し、旧形式では開始日を不明にする（履歴あり=%s）', async (known) => {
+  const f = setup();
+  f.store.setState((s) => ({ ...s, currentFormulaModel: 'saved',
+    currentFormulaAiFirstUsedOn: '2026-12-01', currentFormulaAiLastUsedOn: '2026-12-02' }));
+  const { checkpoint, resume } = prepareResume(f);
+  if (known) checkpoint.aiUsage = { models: ['prior'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-11' };
+  f.buildFactory.mockResolvedValue({ model: 'next', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-13', last: '2026-12-13' }) });
+  await resume();
+  const expected = { models: [known ? 'prior' : 'saved', 'next'],
+    firstUsedOn: known ? '2026-12-10' : null, lastUsedOn: '2026-12-13' };
+  expect(f.run.mock.calls[0]![1].getAiUsage?.()).toEqual(expected);
+  expect(f.store.getState().queryOptimizationRun?.aiUsage).toEqual(expected);
+});
+
+test('旧記録からの再開は保存版のモデルがなくても再開日を最初の使用日にしない', async () => {
+  const f = setup();
+  f.buildFactory.mockResolvedValue({ model: 'next', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-13', last: '2026-12-13' }) });
+  await prepareResume(f).resume();
+  expect(f.store.getState().queryOptimizationRun?.aiUsage).toEqual({
+    models: ['next'], firstUsedOn: null, lastUsedOn: '2026-12-13',
+  });
 });

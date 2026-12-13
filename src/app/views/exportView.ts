@@ -118,7 +118,7 @@ export function createExportView(callbacks: ExportViewCallbacks = {}): RenderVie
     results.className = 'export__results';
     container.appendChild(results);
 
-    container.appendChild(buildMethodsSection(doc, ctx.state.currentFormulaModel, ctx.state.currentFormulaModelsUsed, ctx.state.currentFormulaAppVersion));
+    container.appendChild(buildMethodsSection(doc, ctx.state));
 
     updateResults = () => {
       exportBtn.disabled = saved.pending;
@@ -244,8 +244,10 @@ function renderResults(doc: Document, container: HTMLElement, result: ExportResu
  * AI 支援の開示文と人による確認方法の記入欄を英/日で表示し、
  * ボタン 1 つでクリップボードへコピーできるようにする。
  */
-function buildMethodsSection(doc: Document, model: string | null, modelsUsed?: string | null, appVersion?: string | null): HTMLElement {
-  const texts = buildMethodsTexts({ model, modelsUsed, appVersion, version: getExtensionVersion() });
+function buildMethodsSection(doc: Document, state: AppState): HTMLElement {
+  const { currentFormulaModel: model, currentFormulaModelsUsed: modelsUsed, currentFormulaAppVersion: appVersion,
+    currentFormulaAiFirstUsedOn: aiFirstUsedOn, currentFormulaAiLastUsedOn: aiLastUsedOn } = state;
+  const texts = buildMethodsTexts({ model, modelsUsed, appVersion, aiFirstUsedOn, aiLastUsedOn, version: getExtensionVersion() });
   const section = doc.createElement('section');
   section.className = 'export__methods';
 
@@ -256,9 +258,10 @@ function buildMethodsSection(doc: Document, model: string | null, modelsUsed?: s
   const note = doc.createElement('p');
   note.className = 'export__methods-note';
   note.textContent =
-    model === null
+    model === null && !modelsUsed
       ? t('export.methodsNoModel')
       : t('export.methodsNote');
+  if (!aiFirstUsedOn || !aiLastUsedOn) note.textContent += ' ' + t('export.methodsNoDate');
   section.appendChild(note);
   const fillIn = doc.createElement('strong');
   fillIn.textContent = t('export.methodsFillIn');

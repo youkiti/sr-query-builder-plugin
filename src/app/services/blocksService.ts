@@ -72,6 +72,8 @@ export async function approveBlocks(deps: BlocksServiceDeps): Promise<ApprovedPr
     currentFormulaVersionId: null,
     currentFormulaMarkdown: null,
     currentFormulaModelsUsed: null,
+    currentFormulaAiFirstUsedOn: null,
+    currentFormulaAiLastUsedOn: null,
     currentFormulaAppVersion: null,
     currentFormulaCreatedBy: null,
     validationResult: null,

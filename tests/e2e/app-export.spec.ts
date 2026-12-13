@@ -128,12 +128,15 @@ test.describe('app-export (#/export)', () => {
     await expect(page.locator('.export__validation-warning')).toHaveCount(0);
   });
 
-  test('Methods 文案: 英日の定型文にモデル ID と拡張バージョンが埋まる', async ({ page }) => {
-    await injectAppStub(page, fullStateScenario());
+  test('Methods 文案: 英日の定型文にモデル ID と使用日と拡張バージョンが埋まる', async ({ page }) => {
+    await injectAppStub(page, fullStateScenario({ preloadedState: { ...FULL_APP_STATE,
+      currentFormulaAiFirstUsedOn: '2026-12-13', currentFormulaAiLastUsedOn: '2026-12-13' } }));
     await page.goto(APP_URL);
 
     const texts = page.locator('.export__methods-text');
     await expect(texts).toHaveCount(2);
+    await expect(texts.nth(0)).toContainText('used on 2026-12-13');
+    await expect(texts.nth(1)).toContainText('使用日 2026-12-13');
     await expect(texts.nth(0)).toContainText('gemini-3.5-flash');
     await expect(texts.nth(0)).toContainText('version 0.1.0-e2e');
     await expect(texts.nth(0)).toContainText('sr-query-builder-plugin');

@@ -1,3 +1,4 @@
+import { formulaAiUsage, mergeAiUsage } from '@/domain/aiUsage';
 import { getUiLanguage, localizeDom, onUiLanguageChange, t, translate } from '@/lib/i18n';
 import { appendOptimizationLog, type OptimizationLogEvent } from '@/features/optimization/optimizationLogRepository';
 import { getExtensionVersion } from '@/utils/extensionVersion';
@@ -124,7 +125,7 @@ import {
   parseRoute,
   type RouteName,
 } from './router';
-import { createStore, type AppState, type AppStore, type ExpandApiWait } from './store';
+import { createStore, currentFormulaAiUsage, type AppState, type AppStore, type ExpandApiWait } from './store';
 import { buildViews, type BuildViewsOptions, type ViewContext } from './views';
 import { formatDraftProgress, formatValidationProgress } from './views/draftView';
 import { resolveInstructionDraft } from './views/editView';
@@ -334,6 +335,8 @@ async function hydrateCurrentProject(store: AppStore, runtime: ChromeRuntimeDeps
         currentFormulaMarkdown: latestFormula.formulaMd,
         currentFormulaModel: latestFormula.model,
         currentFormulaModelsUsed: latestFormula.modelsUsed ?? null,
+        currentFormulaAiFirstUsedOn: latestFormula.aiFirstUsedOn ?? null,
+        currentFormulaAiLastUsedOn: latestFormula.aiLastUsedOn ?? null,
         currentFormulaAppVersion: latestFormula.appVersion ?? null,
         currentFormulaCreatedBy: latestFormula.createdBy,
       }));
@@ -565,6 +568,8 @@ function buildDefaultViewOptions(
           currentFormulaMarkdown: version.formulaMd,
           currentFormulaModel: version.model,
           currentFormulaModelsUsed: version.modelsUsed ?? null,
+          currentFormulaAiFirstUsedOn: version.aiFirstUsedOn ?? null,
+          currentFormulaAiLastUsedOn: version.aiLastUsedOn ?? null,
           currentFormulaAppVersion: version.appVersion ?? null,
           currentFormulaCreatedBy: version.createdBy,
         }));
@@ -627,13 +632,14 @@ function buildDefaultViewOptions(
           formulaSave: null,
         }));
       },
-      onModelUsed: (model) => {
+      onModelUsed: (model, dates) => {
         const state = store.getState();
         const draft = state.formulaEditDraft?.formulaVersionId === state.currentFormulaVersionId ? state.formulaEditDraft : null;
+        const usage = mergeAiUsage(formulaAiUsage(draft ?? {}), formulaAiUsage({ model, ...dates }));
         store.setStateSilently((s) => ({ ...s, formulaEditDraft: {
           ...draft, formulaVersionId: s.currentFormulaVersionId,
           markdown: draft?.markdown ?? s.currentFormulaMarkdown ?? '',
-          modelsUsed: [...new Set([...(draft?.modelsUsed ?? []), model])],
+          modelsUsed: usage.models, aiFirstUsedOn: usage.firstUsedOn, aiLastUsedOn: usage.lastUsedOn,
         } }));
       },
       onClearImprovement: () => {
@@ -1349,6 +1355,20 @@ export async function runOptimizeQuery(
       : startingFormula ? startingFormula
       : state.currentFormulaMarkdown ? parsePubmedFormulaMd(state.currentFormulaMarkdown)
       : null;
+    const savedUsage = currentFormulaAiUsage(state);
+    const initialUsage = resume?.available ? checkpoint?.aiUsage ?? savedUsage
+      : startingFormula ? state.queryOptimizationRun?.aiUsage ?? mergeAiUsage()
+      : initialFormula ? savedUsage : mergeAiUsage();
+    const snapshotUsage = () => {
+      const dates = factory.usedOn?.();
+      // 使用日を返せない代役と、応答が一度もなかった実行を区別する。
+      const ownUsage = formulaAiUsage({ model: dates === null ? null : factory.model,
+        aiFirstUsedOn: dates?.first, aiLastUsedOn: dates?.last });
+      const aiUsage = mergeAiUsage(initialUsage, ownUsage);
+      // 旧記録では保存版にモデルがなくても中断前の初期式の由来を確定できない。
+      if (resume?.available && !checkpoint?.aiUsage) aiUsage.firstUsedOn = null;
+      return { aiUsage, formulaModel: dates === null ? state.currentFormulaModel : factory.model };
+    };
     if (!initialFormula) {
       const generated = await generateDraftFormula({ protocol: state.protocolDraft, blocks: state.blocksDraft,
         targetHits: fixedSettings.maxHits,
@@ -1395,14 +1415,17 @@ export async function runOptimizeQuery(
         inclusionCriteria: state.protocolDraft.inclusionCriteria, exclusionCriteria: state.protocolDraft.exclusionCriteria },
       seedPapers: seeds.flatMap((seed) => seed.pmid === null ? [] : [{ pmid: seed.pmid, title: seed.title }]),
     }, { eutils, llmFactory: factory, checkpoint: runtime.store, shouldStop, measureTermDetails: true,
+      getAiUsage: () => snapshotUsage().aiUsage,
       ...(resume?.available ? { maxApiCalls: resume.remaining.apiCalls, maxElapsedMs: resume.remaining.elapsedMs } : {}),
       onMeshContext: (meshContext) => update({ meshContext }),
       fetchMeshContext: (request, observedEutils) => fetchMeshContext(request, observedEutils ?? eutils, check),
       onProgress: publisher.publish,
     });
+    // 同じファクトリを使う外側の確認は式の作成に含めない。
+    const usage = snapshotUsage();
     publisher.flush();
     if (!owns(store.getState())) return;
-    update({ result, trials: result.trials, blockDiagnosis: result.blockDiagnosis });
+    update({ result, trials: result.trials, blockDiagnosis: result.blockDiagnosis, ...usage });
     const outsideCheck: OptimizationOutsideCheckState = {
       unjudgedSeedPmids: allSeeds.filter((seed) => seed.pmid && seed.userDecision == null).map((seed) => seed.pmid!),
       status: 'skipped', reason: translate('ja', 'draft.outsideReason.optimizationStopped'), reasonMessage: { key: 'draft.outsideReason.optimizationStopped' },
@@ -1888,12 +1911,14 @@ async function maybeProposeExcessFilters(
       },
       factory.forPurpose('design_filter')
     );
+    const dates = factory.usedOn?.();
     store.setState((s) =>
       s.currentFormulaVersionId !== versionId
         ? s
         : {
             ...s,
-            excessFilterProposal: { formulaVersionId: versionId, totalHits, candidates, error: null, modelUsed: factory.model },
+            excessFilterProposal: { formulaVersionId: versionId, totalHits, candidates, error: null, modelUsed: factory.model,
+              aiFirstUsedOn: dates?.first ?? null, aiLastUsedOn: dates?.last ?? null },
           }
     );
   } catch (err) {
@@ -1939,6 +1964,8 @@ async function runApplyExcessFilters(
     {
       formulaMd: newMd,
       modelsUsed: state.excessFilterProposal?.modelUsed ? [state.excessFilterProposal.modelUsed] : [],
+      aiFirstUsedOn: state.excessFilterProposal?.aiFirstUsedOn,
+      aiLastUsedOn: state.excessFilterProposal?.aiLastUsedOn,
       note: `過大ヒット絞り込みフィルタを承認して追加: ${approved.map((c) => c.label).join(', ')}`,
     },
     { google: runtime.google, store, getSavedBy: () => getCurrentUserEmail(runtime.profile) }

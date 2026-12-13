@@ -1,3 +1,4 @@
+import { formulaAiUsage, type AiUsage } from '@/domain/aiUsage';
 import type { LocalizedText } from '@/lib/i18n';
 import type { QueryOptimizationProgress, QueryOptimizationResult } from './services/queryOptimizationService';
 import type { OptimizationMeshNode, OptimizationTrial } from '@/features/formula/skills/optimizeQuery';
@@ -96,6 +97,8 @@ export interface MissedAnalysisEntry {
  */
 export interface ExcessFilterProposalEntry {
   modelUsed?: string;
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
   formulaVersionId: string;
   /** 提案時点の最終検索式の総ヒット数 */
   totalHits: number;
@@ -185,6 +188,8 @@ export type OptimizationSaveTarget = { kind: 'best' } | { kind: 'held'; candidat
 
 /** 自動調整の実測候補を、実行終了後もレビュー用に保持する。 */
 export interface QueryOptimizationRunState {
+  aiUsage?: AiUsage;
+  formulaModel?: string | null;
   generationNotices?: GenerationNotices;
   blockDiagnosis?: QueryOptimizationResult['blockDiagnosis'];
   outsideCheck?: OptimizationOutsideCheckState;
@@ -303,8 +308,10 @@ export interface ExpandApiWait {
  */
 export interface FormulaEditDraft {
   modelsUsed?: string[];
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
   /** 自動調整から持ち込んだ下書きだけが持つ由来。手入力の下書きでは省略する。 */
-  optimizationOrigin?: { projectId: string; runId: string; model: string | null };
+  optimizationOrigin?: { projectId: string; runId: string; model: string | null; aiUsage?: AiUsage };
   /** null は、まだ保存版のない式の編集下書き。 */
   formulaVersionId: string | null;
   markdown: string;
@@ -466,6 +473,8 @@ export interface AppState {
    */
   currentFormulaModel: string | null;
   currentFormulaModelsUsed?: string | null;
+  currentFormulaAiFirstUsedOn?: string | null;
+  currentFormulaAiLastUsedOn?: string | null;
   currentFormulaAppVersion?: string | null;
   /**
    * 現在の検索式が AI 生成そのまま（`ai_draft`）か、AI 生成結果に手を加えて保存した版
@@ -536,6 +545,8 @@ export const INITIAL_STATE: AppState = {
   currentFormulaMarkdown: null,
   currentFormulaModel: null,
   currentFormulaModelsUsed: null,
+  currentFormulaAiFirstUsedOn: null,
+  currentFormulaAiLastUsedOn: null,
   currentFormulaAppVersion: null,
   currentFormulaCreatedBy: null,
   draftRun: null,
@@ -610,4 +621,11 @@ export function createStore(initial: AppState = INITIAL_STATE): AppStore {
       return () => listeners.delete(listener);
     },
   };
+}
+
+export function currentFormulaAiUsage(state: AppState): AiUsage {
+  return formulaAiUsage({
+    model: state.currentFormulaModel, modelsUsed: state.currentFormulaModelsUsed,
+    aiFirstUsedOn: state.currentFormulaAiFirstUsedOn, aiLastUsedOn: state.currentFormulaAiLastUsedOn,
+  });
 }

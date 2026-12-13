@@ -886,3 +886,23 @@ describe('applyBlockImprovement - 参照整合性ガード（issue #88）', () =
     expect(result).toContain('#1 #2 contaminated[tiab]');
   });
 });
+
+test.each([
+  { name: 'AI なし', parent: null, first: null, proposal: false, models: null, last: null },
+  { name: '元の版のみ', parent: 'a', first: '2026-12-10', proposal: false, models: 'a', last: '2026-12-10' },
+  { name: '改善案のみ', parent: null, first: null, proposal: true, models: 'b', last: '2026-12-13' },
+  { name: '旧版と改善案', parent: 'a', first: null, proposal: true, models: 'a;b', last: '2026-12-13' },
+  { name: '元の版と改善案', parent: 'a', first: '2026-12-10', proposal: true, models: 'a;b', last: '2026-12-13' },
+])('手編集の利用期間を保存する（$name）', async ({ parent, first, proposal, models, last }) => {
+  const store = createStore(makeState({ currentFormulaModel: parent, currentFormulaAiFirstUsedOn: first,
+    currentFormulaAiLastUsedOn: first, formulaEditDraft: proposal ? {
+      formulaVersionId: 'parent-v', markdown: VALID_MD, modelsUsed: ['b'],
+      aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13',
+    } : null }));
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({}));
+  await saveEditedFormula({ formulaMd: VALID_MD, note: '' }, { store, google: { fetch, getAccessToken: async () => 't' } });
+  const start = first ?? (proposal && !parent ? '2026-12-12' : null);
+  expect(getAppendBody(fetch).values[0]!.slice(-3)).toEqual([models ?? '', start ?? '', last ?? '']);
+  expect(store.getState()).toMatchObject({ currentFormulaModelsUsed: models,
+    currentFormulaAiFirstUsedOn: start, currentFormulaAiLastUsedOn: last });
+});

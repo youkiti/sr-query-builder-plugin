@@ -338,12 +338,16 @@ describe('createExportView', () => {
       const view = createExportView();
       const container = buildContainer();
       view(container, { state: stateWithDraft({ currentFormulaModel: 'legacy',
-        currentFormulaAppVersion: '1.2.3', currentFormulaModelsUsed: 'model-a;model-b' }), navigate: jest.fn() });
+        currentFormulaAppVersion: '1.2.3', currentFormulaModelsUsed: 'model-a;model-b',
+        currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-13' }), navigate: jest.fn() });
       const texts = container.querySelectorAll<HTMLElement>('.export__methods-text');
       expect(texts[0]!.textContent).toContain('version 1.2.3');
       expect(texts[0]!.textContent).toContain('model-a, model-b');
       expect(texts[1]!.textContent).toContain('バージョン 1.2.3');
       expect(texts[1]!.textContent).toContain('model-a、model-b');
+      expect(texts[0]!.textContent).toContain('used between 2026-12-10 and 2026-12-13');
+      expect(texts[1]!.textContent).toContain('使用日 2026-12-10〜2026-12-13');
+      expect(container.querySelector('.export__methods-note')?.textContent).not.toContain('LLMApiLog');
     });
 
     test('モデル情報が無い旧バージョンではプレースホルダと置換案内を出す', () => {
@@ -353,6 +357,10 @@ describe('createExportView', () => {
       const texts = container.querySelectorAll<HTMLElement>('.export__methods-text');
       expect(texts[0]?.textContent).toContain('{AI model}');
       expect(texts[1]?.textContent).toContain('{AI モデル名}');
+      const note = container.querySelector('.export__methods-note')?.textContent;
+      expect(note).toContain('モデル名');
+      expect(note).toContain('{使用日}');
+      expect(note).toContain('LLMApiLog シートの timestamp');
       expect(container.querySelector('.export__methods-note')?.textContent).toContain(
         '置き換えてください'
       );

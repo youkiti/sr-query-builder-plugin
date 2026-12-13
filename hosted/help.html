@@ -93,12 +93,10 @@
           </p>
           <p>
             <span class="ja" lang="ja"
-              >初回の AI 送信前の同意、OpenRouter / Anthropic の任意の送信許可、NCBI への
-              email、実行者記録の追加、未確認の版の警告は次回の拡張機能の更新から適用します。</span
+              >検索式の版への AI の使用日の記録と、「論文 Methods 用の文案」への使用日の記載は、次回の拡張機能の更新から適用します。</span
             ><span class="en" lang="en"
-              >Consent before the first AI transmission, optional OpenRouter / Anthropic host permissions,
-              NCBI email, added executor records and warnings for unreviewed versions apply from the next
-              extension update.</span
+              >Recording the dates of AI use with each version of the search strategy, and including them in the
+              “Draft text for the Methods section”, apply from the next extension update.</span
             >
           </p>
           <p>
@@ -203,33 +201,33 @@
             <li>
               <span class="ja" lang="ja"
                 ><strong>使い方の記録（RAISE 1 の 4.3）：</strong>「detailed notes of how it was used should be maintained to support reproducibility, including audit trails and prompt development」<br />
-                このツール：AI を呼ぶたびに、プロバイダ、モデル、API が返したモデル名、目的、プロンプトの版、実行者、日時をスプレッドシートの <code>LLMApiLog</code> シートに記録し、プロンプトと応答の全文を Google Drive に保存します。検索式の版には、使ったモデルと本ツールの版も記録します。<br />
+                このツール：AI を呼ぶたびに、プロバイダ、モデル、API が返したモデル名、目的、プロンプトの版、実行者、日時をスプレッドシートの <code>LLMApiLog</code> シートに記録し、プロンプトと応答の全文を Google Drive に保存します。検索式の版には、使ったモデル、AI を使った最初の日と最後の日、本ツールの版も記録します。<br />
                 あなたがすること：レビューが終わってもスプレッドシートと Drive のフォルダを消さずに保管してください。</span
               ><span class="en" lang="en"
                 ><strong>Records of use (RAISE 1, 4.3):</strong> “detailed notes of how it was used should be maintained to support reproducibility, including audit trails and prompt development”<br />
-                This tool: Each AI call records the provider, model, model name returned by the API, purpose, prompt version, executor and time in the <code>LLMApiLog</code> sheet of your spreadsheet, and saves the full prompt and response to Google Drive. Each version of the search strategy also records the models used and the version of this tool.<br />
+                This tool: Each AI call records the provider, model, model name returned by the API, purpose, prompt version, executor and time in the <code>LLMApiLog</code> sheet of your spreadsheet, and saves the full prompt and response to Google Drive. Each version of the search strategy also records the models used, the first and last dates of AI use, and the version of this tool.<br />
                 What you do: Keep the spreadsheet and the Drive folder after the review is finished.</span
               >
             </li>
             <li>
               <span class="ja" lang="ja"
                 ><strong>論文での報告（RAISE 1 の 4.9.1）：</strong>「the name(s) of the AI models(s)/tool(s)/platform(s), version(s) and date(s) it was used」<br />
-                このツール：<a href="#export">#/export</a> の「論文 Methods 用の文案」に、モデル名と本ツールの版を入れます。AI を使った日付は入りません。<br />
-                あなたがすること：日付を <code>LLMApiLog</code> シートで確かめて書き足し、文案の［ ］に AI の下書きをどう確かめ、直したかを書いてください。</span
+                このツール：<a href="#export">#/export</a> の「論文 Methods 用の文案」に、モデル名、AI を使った日付（協定世界時。複数の日なら最初の日と最後の日）、本ツールの版を入れます。使用日を記録する前に保存した版では、日付の欄が { } のまま残ります。<br />
+                あなたがすること：文案の［ ］に、AI の下書きをどう確かめ、直したかを書いてください。日付の欄が { } のときは、<code>LLMApiLog</code> シートの日時を見て埋めてください。</span
               ><span class="en" lang="en"
                 ><strong>Reporting in your paper (RAISE 1, 4.9.1):</strong> “the name(s) of the AI models(s)/tool(s)/platform(s), version(s) and date(s) it was used”<br />
-                This tool: The “Draft text for the Methods section” in <a href="#export">#/export</a> includes the model name and the version of this tool. It does not include the dates when AI was used.<br />
-                What you do: Look up the dates in the <code>LLMApiLog</code> sheet and add them, and fill in the brackets with how you checked and revised the AI drafts.</span
+                This tool: The “Draft text for the Methods section” in <a href="#export">#/export</a> includes the model name, the dates when AI was used (in UTC; the first and last dates if AI was used on more than one day), and the version of this tool. For versions saved before dates were recorded, the date is left as { }.<br />
+                What you do: Fill in the square brackets with how you checked and revised the AI drafts. If the date is left as { }, fill it in from the times in the <code>LLMApiLog</code> sheet.</span
               >
             </li>
             <li>
               <span class="ja" lang="ja"
                 ><strong>強みと限界の開示（RAISE 1 の 2.12）：</strong>「Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use」<br />
-                このツール：公開済みの系統的レビュー 20 件で測ったモデルごとの成績と、読むときの注意（開発中に繰り返し使ったレビューであること、人の確認を入れていないことなど）を、<a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README のベンチマーク</a>に書いています。評価は開発者自身によるもので、第三者による独立した検証は<strong>まだありません</strong>。<br />
+                このツール：公開済みの系統的レビュー 20 件で測ったモデルごとの成績と、読むときの注意（開発中に繰り返し使ったレビューであること、人の確認を入れていないことなど）を、<a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README のベンチマーク</a>に書いています。評価は開発者自身によるもので、第三者による独立した検証は<strong>まだありません</strong>。第三者による検証を歓迎します。検証には、README のベンチマーク、<a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">実験の記録と集計の出力</a>、MIT ライセンスで公開しているソースコードを使えます。結果や質問は、GitHub の Issues か「?」メニューの「相談する」（<a href="#tours">操作ツアーと「?」メニュー</a>）で知らせてください。<br />
                 あなたがすること：この成績を、自分のレビューで同じ成績が出る根拠にしないでください。</span
               ><span class="en" lang="en"
                 ><strong>Disclosing strengths and limitations (RAISE 1, 2.12):</strong> “Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use”<br />
-                This tool: Results for each model, measured on 20 published systematic reviews, and notes on reading them (for example, the reviews were used repeatedly during development, and no human checking was included) are in the <a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README benchmark</a>. The evaluations were run by the developer, and <strong>no independent third-party validation exists yet</strong>.<br />
+                This tool: Results for each model, measured on 20 published systematic reviews, and notes on reading them (for example, the reviews were used repeatedly during development, and no human checking was included) are in the <a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README benchmark</a>. The evaluations were run by the developer, and <strong>no independent third-party validation exists yet</strong>. We welcome independent validation by third parties. You can use the README benchmark, the <a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">experiment records and aggregated outputs</a>, and the source code, which is available under the MIT License. Send results or questions through GitHub issues or “Ask for help” in the “?” menu (<a href="#tours">Guided tours and the “?” menu</a>).<br />
                 What you do: Do not treat these results as evidence that your review will get the same performance.</span
               >
             </li>

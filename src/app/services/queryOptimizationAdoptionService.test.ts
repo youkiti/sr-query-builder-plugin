@@ -488,3 +488,29 @@ test('自動調整のモデル・保存者・保存時の拡張版を記録す�
     savedBy: 'saver@example.com', appVersion: '1.2.3', modelsUsed: 'optimization-model',
   }), f.google);
 });
+
+test.each([true, false])('自動調整の利用履歴を直接採用と編集保存の両方に残す（編集=%s）', async (edit) => {
+  const f = setup();
+  f.store.setState((s) => ({ ...s, currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-10' }));
+  f.run.formulaModel = 'opt';
+  f.run.aiUsage = { models: ['model', 'opt'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-13' };
+  if (edit) {
+    expect(editQueryOptimization(f.store)).toBe(true);
+    await saveEditedFormula({ formulaMd: md, note: '' }, { ...f, newUuid: () => 'edited' });
+  } else await adoptQueryOptimization(f);
+  expect(f.append).toHaveBeenCalledWith('s', expect.objectContaining({ model: 'opt', modelsUsed: 'model;opt',
+    aiFirstUsedOn: '2026-12-10', aiLastUsedOn: '2026-12-13' }), f.google);
+  expect(f.store.getState()).toMatchObject({ currentFormulaModelsUsed: 'model;opt',
+    currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-13' });
+});
+
+test('AI を使わずに終わった調整は選択中のモデルを記録しない', async () => {
+  const f = setup();
+  f.run.inputSnapshot = { ...f.run.inputSnapshot!, model: 'unused' };
+  f.run.formulaModel = null;
+  f.run.aiUsage = { models: [], firstUsedOn: null, lastUsedOn: null };
+  await adoptQueryOptimization(f);
+  expect(f.append).toHaveBeenCalledWith('s', expect.objectContaining({
+    model: null, modelsUsed: null, aiFirstUsedOn: null, aiLastUsedOn: null,
+  }), f.google);
+});

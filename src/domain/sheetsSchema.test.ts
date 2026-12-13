@@ -27,3 +27,7 @@ describe('SHEET_TABS / SHEET_HEADERS', () => {
     expect(SHEET_HEADERS.SeedPapers).toContain('original_payload_ref');
   });
 });
+
+test('検索式の版の末尾にモデル一覧、最初と最後の使用日を並べる', () => {
+  expect(SHEET_HEADERS.FormulaVersions.slice(-3)).toEqual(['models_used', 'ai_first_used_on', 'ai_last_used_on']);
+});

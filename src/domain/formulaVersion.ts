@@ -22,4 +22,6 @@ export interface FormulaVersion {
   savedBy?: string | null;
   appVersion?: string | null;
   modelsUsed?: string | null;
+  aiFirstUsedOn?: string | null;
+  aiLastUsedOn?: string | null;
 }

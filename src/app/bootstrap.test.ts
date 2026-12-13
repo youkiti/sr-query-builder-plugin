@@ -739,6 +739,8 @@ describe('startApp - wiring 層', () => {
       if (k === 'formula_md') return '## PubMed/MEDLINE\n\n```\n#1 asthma[tiab]\n```\n';
       if (k === 'created_by') return 'ai_draft';
       if (k === 'model') return 'gemini-3.5-flash';
+      if (k === 'ai_first_used_on') return '2026-12-10';
+      if (k === 'ai_last_used_on') return '2026-12-13';
       return '';
     });
     fetchMock.mockImplementation(
@@ -758,6 +760,8 @@ describe('startApp - wiring 層', () => {
     const state = handle.store.getState();
     expect(state.currentFormulaVersionId).toBe('fv-1');
     expect(state.currentFormulaModel).toBe('gemini-3.5-flash');
+    expect(state.currentFormulaAiFirstUsedOn).toBe('2026-12-10');
+    expect(state.currentFormulaAiLastUsedOn).toBe('2026-12-13');
     // issue #40: hydrate も createdBy を復元する（draftView の破棄確認判定に使う）
     expect(state.currentFormulaCreatedBy).toBe('ai_draft');
   });
@@ -1098,6 +1102,8 @@ describe('startApp - wiring 層', () => {
             if (k === 'created_by') return 'ai_draft';
             if (k === 'created_at') return '2026';
             if (k === 'model') return versionId === 'v2' ? 'gemini-3.5-flash' : '';
+            if (k === 'ai_first_used_on') return '2026-12-11';
+            if (k === 'ai_last_used_on') return '2026-12-12';
             return '';
           });
         return jsonResponse({ values: [header, row('v1'), row('v2')] });
@@ -1124,6 +1130,8 @@ describe('startApp - wiring 層', () => {
     expect(handle.store.getState().currentFormulaVersionId).toBe('v2');
     expect(handle.store.getState().currentFormulaMarkdown).toContain('md-v2');
     expect(handle.store.getState().currentFormulaModel).toBe('gemini-3.5-flash');
+    expect(handle.store.getState().currentFormulaAiFirstUsedOn).toBe('2026-12-11');
+    expect(handle.store.getState().currentFormulaAiLastUsedOn).toBe('2026-12-12');
     // issue #40: 履歴読み込みも createdBy を復元する
     expect(handle.store.getState().currentFormulaCreatedBy).toBe('ai_draft');
   });
@@ -2882,6 +2890,7 @@ describe('startApp - wiring 層', () => {
           { label: '英語論文に限定', expression: 'english[la]', rationale: 'リスクあり' },
         ],
         error: null,
+        modelUsed: 'filter', aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13',
       },
     }));
     const check = doc.querySelector<HTMLInputElement>('.draft__excess-check')!;
@@ -2893,6 +2902,9 @@ describe('startApp - wiring 層', () => {
     }
     const state = handle.store.getState();
     expect(state.currentFormulaMarkdown).toContain('#Filter1 english[la]');
+    expect(state.currentFormulaModelsUsed).toBe('filter');
+    expect(state.currentFormulaAiFirstUsedOn).toBe('2026-12-12');
+    expect(state.currentFormulaAiLastUsedOn).toBe('2026-12-13');
     expect(state.currentFormulaMarkdown).toContain('#3 #1 AND #2 AND #Filter1');
     expect(state.currentFormulaVersionId).not.toBe('fv-1');
     // 新バージョンの追記（FormulaVersions :append）が走っている

@@ -396,6 +396,7 @@ test.each(['chat', 'chatWithTools'] as const)('同意拒否なら %s の送信�
   await expect(request).rejects.toThrow('AI への送信に同意しなかったため中止しました');
   expect(ensureAiConsent).toHaveBeenCalledTimes(1);
   expect(ensureAiConsent).toHaveBeenCalledWith('anthropic');
+  expect(factory.usedOn?.()).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
   expect(beforeAttempt).not.toHaveBeenCalled();
 });
@@ -433,4 +434,33 @@ test.each(['claude-opus-5-5', 'openai/gpt-test'])('送信先の許可が無い�
   }
   expect(fetch).not.toHaveBeenCalled();
   expect(hostPermissions.request).not.toHaveBeenCalled();
+  expect(factory.usedOn?.()).toBeNull();
+});
+
+test('失敗した試行を除き、UTC の日をまたぐ応答を試行開始日で集計する', async () => {
+  const { store } = memoryStore({ [STORAGE_KEY_GEMINI]: 'test' });
+  let sends = 0;
+  const fetch = jest.fn().mockImplementation(async (url: string) => {
+    if (!url.includes('generativelanguage.googleapis.com')) {
+      return jsonResponse({ id: 'log', webViewLink: 'https://drive/log', values: [SHEET_HEADERS.LLMApiLog] });
+    }
+    sends += 1;
+    if (sends === 1) return { ok: false, status: 429, text: async () => '混雑' };
+    jest.setSystemTime(new Date('2026-12-13T00:00:01Z'));
+    return jsonResponse({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] });
+  });
+  jest.useFakeTimers();
+  try {
+    jest.setSystemTime(new Date('2026-12-11T23:59:59Z'));
+    const factory = await buildLlmProviderFactory({ store, google: { fetch, getAccessToken: async () => 'test' },
+      llmLogFolderId: 'folder', spreadsheetId: 'sheet' });
+    expect(factory.usedOn?.()).toBeNull();
+    await factory.forPurpose('draft_block', undefined, { sleep: async () => {
+      expect(factory.usedOn?.()).toBeNull();
+      jest.setSystemTime(new Date('2026-12-12T23:59:59Z'));
+    } }).chat([]);
+    expect(factory.usedOn?.()).toEqual({ first: '2026-12-12', last: '2026-12-12' });
+    await factory.forPurpose('suggest_mesh').chat([]);
+    expect(factory.usedOn?.()).toEqual({ first: '2026-12-12', last: '2026-12-13' });
+  } finally { jest.useRealTimers(); }
 });

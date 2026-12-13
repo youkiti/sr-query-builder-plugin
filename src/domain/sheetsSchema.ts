@@ -79,6 +79,8 @@ export const SHEET_HEADERS: Record<SheetTabName, readonly string[]> = {
     'saved_by',
     'app_version',
     'models_used',
+    'ai_first_used_on',
+    'ai_last_used_on',
   ],
   ValidationLog: [
     'validation_id',

@@ -3062,3 +3062,14 @@ test('保留した式の差し戻しだけでは改善なしで停止せず別�
   expect(chat.mock.calls[2]![0][1].content).toContain('直前の提案 candidate-2（#1 = b[tiab]）は candidate-1 と同じ式（保留候補としてすでに人の判断に回っています）');
   expect(progress).toHaveBeenLastCalledWith(expect.objectContaining({ evaluatedTrials: 2 }));
 });
+
+test('チェックポイントを保存するたびにその時点の利用履歴を記録する', async () => {
+  const f = setup();
+  const initial = { models: ['draft'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-10' };
+  const updated = { ...initial, models: ['draft', 'opt'], lastUsedOn: '2026-12-13' };
+  f.deps.getAiUsage = () => f.chat.mock.calls.length ? updated : initial;
+  await runQueryOptimization(f.input, f.deps);
+  const records = f.write.mock.calls.map(([items]) => items.queryOptimizationCheckpoint as checkpoint.QueryOptimizationCheckpoint);
+  expect(records[0]?.aiUsage).toEqual(initial);
+  expect(records[records.length - 1]?.aiUsage).toEqual(updated);
+});

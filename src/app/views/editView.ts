@@ -1,3 +1,4 @@
+import type { AiUsageDates } from '@/domain/aiUsage';
 import { getUiLanguage, t } from '@/lib/i18n';
 import {
   applyBlockImprovement,
@@ -137,7 +138,7 @@ export interface EditViewCallbacks
   onDraftChange?: (markdown: string) => void;
   /** ブロック単位 AI 改善の提案を破棄する（accept / reject の両方で呼ぶ） */
   onClearImprovement?: () => void;
-  onModelUsed?: (model: string) => void;
+  onModelUsed?: (model: string, dates?: AiUsageDates) => void;
   /**
    * 編集メモを store（formulaEditNote）へ反映する（打鍵のたび＝input イベント）。
    * store 側は setStateSilently で受けるため、この呼び出しは再描画を誘発しない
@@ -1859,7 +1860,7 @@ function renderProposal(
       const next = applyBlockImprovement(editor.getMd(), blockId, manualEditInput.value);
       // accept ボタンと同じ順序（先に提案を引っ込めてから setMd）。理由は下の acceptBtn の
       // コメント参照。
-      if (result.modelUsed) callbacks.onModelUsed?.(result.modelUsed);
+      recordImprovementUsage(result, callbacks);
       callbacks.onClearImprovement?.();
       editor.setMd(next);
     } catch (err) {
@@ -1986,7 +1987,7 @@ function renderProposal(
       // 提案を先に引っ込めてから setMd する（順序が重要）。setMd はフォールバック経路では
       // ローカル rerenderBlocks を同期的に起こすため、先に引っ込めておかないとその再描画で
       // まだ nullified されていない古い提案を拾って復元してしまう。
-      if (result.modelUsed) callbacks.onModelUsed?.(result.modelUsed);
+      recordImprovementUsage(result, callbacks);
       callbacks.onClearImprovement?.();
       // setMd が onDraftChange（store 経由の再描画）またはローカル再描画のいずれかで反映する。
       editor.setMd(next);
@@ -2056,4 +2057,11 @@ function summarizeOperandKinds(texts: readonly string[]): string {
 
 function formatError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+function recordImprovementUsage(result: BlockImprovementResult, callbacks: EditViewCallbacks): void {
+  if (!result.modelUsed) return;
+  const { aiFirstUsedOn, aiLastUsedOn } = result;
+  if (aiFirstUsedOn || aiLastUsedOn) callbacks.onModelUsed?.(result.modelUsed, { aiFirstUsedOn, aiLastUsedOn });
+  else callbacks.onModelUsed?.(result.modelUsed);
 }
