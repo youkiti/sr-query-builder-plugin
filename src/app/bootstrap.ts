@@ -1355,19 +1355,20 @@ export async function runOptimizeQuery(
       : startingFormula ? startingFormula
       : state.currentFormulaMarkdown ? parsePubmedFormulaMd(state.currentFormulaMarkdown)
       : null;
-    const savedUsage = currentFormulaAiUsage(state);
-    const initialUsage = resume?.available ? checkpoint?.aiUsage ?? savedUsage
+    // 中断後に別の版を読み込めるため、旧記録の履歴を現在の保存版で補わない。
+    const initialUsage = resume?.available ? checkpoint?.aiUsage ?? { ...mergeAiUsage(), unknownHistory: true }
       : startingFormula ? state.queryOptimizationRun?.aiUsage ?? mergeAiUsage()
-      : initialFormula ? savedUsage : mergeAiUsage();
+      : initialFormula ? currentFormulaAiUsage(state) : mergeAiUsage();
+    const initialModel = resume?.available ? null
+      : startingFormula ? state.queryOptimizationRun?.formulaModel ?? null
+      : initialFormula ? state.currentFormulaModel : null;
     const snapshotUsage = () => {
       const dates = factory.usedOn?.();
       // 使用日を返せない代役と、応答が一度もなかった実行を区別する。
       const ownUsage = formulaAiUsage({ model: dates === null ? null : factory.model,
         aiFirstUsedOn: dates?.first, aiLastUsedOn: dates?.last });
       const aiUsage = mergeAiUsage(initialUsage, ownUsage);
-      // 旧記録では保存版にモデルがなくても中断前の初期式の由来を確定できない。
-      if (resume?.available && !checkpoint?.aiUsage) aiUsage.firstUsedOn = null;
-      return { aiUsage, formulaModel: dates === null ? state.currentFormulaModel : factory.model };
+      return { aiUsage, formulaModel: dates === null ? initialModel : factory.model };
     };
     if (!initialFormula) {
       const generated = await generateDraftFormula({ protocol: state.protocolDraft, blocks: state.blocksDraft,
@@ -1962,6 +1963,7 @@ async function runApplyExcessFilters(
   const newMd = appendExcessFilterBlocks(state.currentFormulaMarkdown, approved);
   await saveEditedFormula(
     {
+      fromSavedFormula: true,
       formulaMd: newMd,
       modelsUsed: state.excessFilterProposal?.modelUsed ? [state.excessFilterProposal.modelUsed] : [],
       aiFirstUsedOn: state.excessFilterProposal?.aiFirstUsedOn,

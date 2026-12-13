@@ -20,3 +20,10 @@ test('旧形式のモデルが混じると開始日は不明のまま、終了�
   expect(mergeAiUsage(known, legacy)).toEqual({ ...known, firstUsedOn: null });
   expect(mergeAiUsage(legacy, known)).toEqual({ ...known, models: ['a', 'b'], firstUsedOn: null });
 });
+
+test('モデル不明の履歴は空の利用と併合しても残り、後から使用したモデルの開始日を不明にする', () => {
+  const unknown = { ...empty, unknownHistory: true };
+  const checkpoint = mergeAiUsage(unknown, empty);
+  expect(checkpoint).toEqual(unknown);
+  expect(mergeAiUsage(checkpoint, known)).toEqual({ ...known, firstUsedOn: null });
+});

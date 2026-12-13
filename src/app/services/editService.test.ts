@@ -894,7 +894,8 @@ test.each([
   { name: '旧版と改善案', parent: 'a', first: null, proposal: true, models: 'a;b', last: '2026-12-13' },
   { name: '元の版と改善案', parent: 'a', first: '2026-12-10', proposal: true, models: 'a;b', last: '2026-12-13' },
 ])('手編集の利用期間を保存する（$name）', async ({ parent, first, proposal, models, last }) => {
-  const store = createStore(makeState({ currentFormulaModel: parent, currentFormulaAiFirstUsedOn: first,
+  const store = createStore(makeState({ currentFormulaCreatedBy: parent ? 'ai_draft' : 'user_edit',
+    currentFormulaModel: parent, currentFormulaAiFirstUsedOn: first,
     currentFormulaAiLastUsedOn: first, formulaEditDraft: proposal ? {
       formulaVersionId: 'parent-v', markdown: VALID_MD, modelsUsed: ['b'],
       aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13',
@@ -905,4 +906,36 @@ test.each([
   expect(getAppendBody(fetch).values[0]!.slice(-3)).toEqual([models ?? '', start ?? '', last ?? '']);
   expect(store.getState()).toMatchObject({ currentFormulaModelsUsed: models,
     currentFormulaAiFirstUsedOn: start, currentFormulaAiLastUsedOn: last });
+});
+
+test.each([
+  { createdBy: 'ai_draft', appVersion: '1.0', first: '' },
+  { createdBy: 'auto_optimize', appVersion: null, first: '' },
+  { createdBy: 'auto_optimize', appVersion: '1.0', first: '2026-12-12' },
+] as const)('モデル記録のない $createdBy（アプリ版 $appVersion）からの手編集', async ({ createdBy, appVersion, first }) => {
+  for (const proposal of [false, true]) {
+    const store = createStore(makeState({ currentFormulaCreatedBy: createdBy, currentFormulaAppVersion: appVersion,
+      formulaEditDraft: proposal ? { formulaVersionId: 'parent-v', markdown: VALID_MD, modelsUsed: ['edit'],
+        aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13' } : null }));
+    const google = emptySeedsGoogle();
+    await saveEditedFormula({ formulaMd: VALID_MD, note: '' }, { store, google });
+    const row = getAppendBody(google.fetch).values[0]!;
+    expect(row[SHEET_HEADERS.FormulaVersions.indexOf('model')]).toBe('');
+    expect(row.slice(-3)).toEqual(proposal ? ['edit', first, '2026-12-13'] : ['', '', '']);
+  }
+});
+
+test.each([true, false])('調整結果の編集では初期式を含む履歴と採用した提案を使う（履歴あり=%s）', async (known) => {
+  const store = createStore(makeState({ currentFormulaModel: 'other',
+    currentFormulaAiFirstUsedOn: '2026-12-01', currentFormulaAiLastUsedOn: '2026-12-02',
+    formulaEditDraft: { formulaVersionId: 'parent-v', markdown: VALID_MD, modelsUsed: ['edit'],
+      aiFirstUsedOn: '2026-12-13', aiLastUsedOn: '2026-12-13',
+      optimizationOrigin: { projectId: 'p', runId: 'run', model: 'opt',
+        aiUsage: known ? { models: ['base', 'opt'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-12' } : undefined },
+    } }));
+  const google = emptySeedsGoogle();
+  await saveEditedFormula({ formulaMd: VALID_MD, note: '' }, { store, google });
+  expect(getAppendBody(google.fetch).values[0]!.slice(-3)).toEqual(known
+    ? ['base;opt;edit', '2026-12-10', '2026-12-13']
+    : ['other;opt;edit', '', '2026-12-13']);
 });

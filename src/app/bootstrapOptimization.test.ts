@@ -1175,7 +1175,7 @@ test.each([true, false])('再開時に中断記録の利用履歴を優先し、
   f.buildFactory.mockResolvedValue({ model: 'next', forPurpose: jest.fn(),
     usedOn: () => ({ first: '2026-12-13', last: '2026-12-13' }) });
   await resume();
-  const expected = { models: [known ? 'prior' : 'saved', 'next'],
+  const expected = { models: known ? ['prior', 'next'] : ['next'],
     firstUsedOn: known ? '2026-12-10' : null, lastUsedOn: '2026-12-13' };
   expect(f.run.mock.calls[0]![1].getAiUsage?.()).toEqual(expected);
   expect(f.store.getState().queryOptimizationRun?.aiUsage).toEqual(expected);
@@ -1189,4 +1189,29 @@ test('旧記録からの再開は保存版のモデルがなくても再開日�
   expect(f.store.getState().queryOptimizationRun?.aiUsage).toEqual({
     models: ['next'], firstUsedOn: null, lastUsedOn: '2026-12-13',
   });
+});
+
+test('旧記録からの再開後に応答がないときは現在の保存版のモデルも日付も使わない', async () => {
+  const f = setup();
+  f.store.setState((s) => ({ ...s, currentFormulaModel: 'other',
+    currentFormulaAiFirstUsedOn: '2026-12-01', currentFormulaAiLastUsedOn: '2026-12-02' }));
+  f.buildFactory.mockResolvedValue({ model: 'next', forPurpose: jest.fn(), usedOn: () => null });
+  await prepareResume(f).resume();
+  expect(f.store.getState().queryOptimizationRun).toMatchObject({ formulaModel: null,
+    aiUsage: { models: [], firstUsedOn: null, lastUsedOn: null, unknownHistory: true } });
+});
+
+test('保留候補から再調整して応答がないときは直前の調整のモデルを使う', async () => {
+  const f = setupOutside();
+  f.buildFactory.mockResolvedValueOnce({ model: 'prior', forPurpose: jest.fn(),
+    usedOn: () => ({ first: '2026-12-10', last: '2026-12-11' }) });
+  await f.invoke();
+  addHeldTrial(f);
+  f.store.setState((s) => ({ ...s, currentFormulaModel: 'other' }));
+  f.buildFactory.mockResolvedValue({ model: 'next', forPurpose: jest.fn(), usedOn: () => null });
+  await runReadjustFromHeldOptimizationCandidate(f.store, f.runtime,
+    { google: f.runtime.google, store: f.runtime.store }, 'candidate-1');
+  expect(f.run).toHaveBeenCalledTimes(2);
+  expect(f.store.getState().queryOptimizationRun).toMatchObject({ formulaModel: 'prior',
+    aiUsage: { models: ['prior'], firstUsedOn: '2026-12-10', lastUsedOn: '2026-12-11' } });
 });

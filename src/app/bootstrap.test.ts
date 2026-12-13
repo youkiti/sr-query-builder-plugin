@@ -2840,6 +2840,50 @@ describe('startApp - wiring 層', () => {
     expect(handle.store.getState().validationResult?.formulaVersionId).toBe('fv-1');
   });
 
+  test('フィルタ承認では保存版とフィルタだけを記録し、未保存の編集下書きの由来を混ぜない', async () => {
+    const doc = buildDocument();
+    const { runtime, fetchMock } = makeRuntime({
+      currentProject: { projectId: 'p', spreadsheetId: 'SHEET-1', driveFolderId: 'D', title: 'T' },
+      'apiKeys.gemini': 'KEY',
+    });
+    mockValidationFetch(fetchMock, '100');
+    const handle = startApp(doc, {
+      getHash: () => '#/draft',
+      onHashChange: jest.fn().mockReturnValue(() => undefined),
+      setHash: jest.fn(),
+      runtime,
+    });
+    await flush();
+    seedDraftPrereqs(handle);
+    handle.store.setState((s) => ({
+      ...s, currentFormulaVersionId: 'fv-1', currentFormulaMarkdown: REVALIDATE_MD,
+      currentFormulaModel: 'saved', currentFormulaAiFirstUsedOn: '2026-12-10', currentFormulaAiLastUsedOn: '2026-12-11',
+      formulaEditDraft: {
+        formulaVersionId: 'fv-1', markdown: '未保存', modelsUsed: ['edit'],
+        aiFirstUsedOn: '2026-12-01', aiLastUsedOn: '2026-12-14',
+        optimizationOrigin: { projectId: 'p', runId: 'unsaved', model: 'opt' },
+      },
+      excessFilterProposal: {
+        formulaVersionId: 'fv-1', totalHits: 10001, error: null,
+        candidates: [{ label: '英語論文に限定', expression: 'english[la]', rationale: 'リスクあり' }],
+        modelUsed: 'filter', aiFirstUsedOn: '2026-12-12', aiLastUsedOn: '2026-12-13',
+      },
+    }));
+    const check = doc.querySelector<HTMLInputElement>('.draft__excess-check')!;
+    check.checked = true;
+    check.dispatchEvent(new Event('change'));
+    doc.querySelector<HTMLButtonElement>('.draft__excess-apply')!.click();
+    for (let i = 0; i < 40; i += 1) await flush();
+    const append = fetchMock.mock.calls.find((c) =>
+      (c[0] as string).includes('FormulaVersions') && (c[0] as string).includes(':append')
+    );
+    const body = JSON.parse((append![1] as RequestInit).body as string) as { values: string[][] };
+    const row = body.values[0]!;
+    expect(row[SHEET_HEADERS.FormulaVersions.indexOf('model')]).toBe('saved');
+    expect(row[SHEET_HEADERS.FormulaVersions.indexOf('note')]).toBe('過大ヒット絞り込みフィルタを承認して追加: 英語論文に限定');
+    expect(row.slice(-3)).toEqual(['saved;filter', '2026-12-10', '2026-12-13']);
+  });
+
   test('フィルタ承認で式が更新され新バージョン追記 + 再検証、拒否（見送り）では式不変（fix-plan 2-1）', async () => {
     const doc = buildDocument();
     const { runtime, fetchMock } = makeRuntime({

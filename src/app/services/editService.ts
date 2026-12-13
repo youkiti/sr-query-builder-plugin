@@ -34,6 +34,8 @@ export interface EditServiceDeps {
 }
 
 export interface SaveEditedFormulaInput {
+  /** 保存版に直接フィルタを足す場合は未保存の編集下書きを参照しない。 */
+  fromSavedFormula?: boolean;
   modelsUsed?: string[];
   aiFirstUsedOn?: string | null;
   aiLastUsedOn?: string | null;
@@ -67,13 +69,17 @@ export async function saveEditedFormula(
   const createdAt = (deps.now ?? nowIso)();
   const parentVersionId = state.currentFormulaVersionId;
   const protocolContext = await resolveProtocolContext(deps);
-  const draft = state.formulaEditDraft;
+  const draft = input.fromSavedFormula ? null : state.formulaEditDraft;
   const origin = draft?.formulaVersionId === state.currentFormulaVersionId
     && draft.optimizationOrigin?.projectId === state.project.projectId ? draft.optimizationOrigin : null;
-  const model = origin?.model ?? state.currentFormulaModel;
-  const usage = mergeAiUsage(
+  // 利用履歴のある調整結果には初期式の分も含まれる。現在の保存版は別の式かもしれない。
+  const model = origin?.aiUsage ? origin.model : origin?.model ?? state.currentFormulaModel;
+  const baseUsage = origin?.aiUsage ?? mergeAiUsage(
     parentVersionId ? currentFormulaAiUsage(state) : mergeAiUsage(),
-    origin?.aiUsage ?? formulaAiUsage({ model: origin?.model }),
+    formulaAiUsage({ model: origin?.model })
+  );
+  const usage = mergeAiUsage(
+    baseUsage,
     draft?.formulaVersionId === parentVersionId ? formulaAiUsage(draft) : mergeAiUsage(),
     formulaAiUsage(input)
   );

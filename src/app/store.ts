@@ -624,8 +624,13 @@ export function createStore(initial: AppState = INITIAL_STATE): AppStore {
 }
 
 export function currentFormulaAiUsage(state: AppState): AiUsage {
-  return formulaAiUsage({
+  const usage = formulaAiUsage({
     model: state.currentFormulaModel, modelsUsed: state.currentFormulaModelsUsed,
     aiFirstUsedOn: state.currentFormulaAiFirstUsedOn, aiLastUsedOn: state.currentFormulaAiLastUsedOn,
   });
+  if (!usage.models.length && (state.currentFormulaCreatedBy === 'ai_draft'
+    || (state.currentFormulaCreatedBy === 'auto_optimize' && !state.currentFormulaAppVersion))) {
+    usage.unknownHistory = true;
+  }
+  return usage;
 }
