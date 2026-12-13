@@ -58,10 +58,10 @@ Claude Opus 5.5 と同じ作り方（件数と MeSH を調べながら式を作�
 実行フォルダの根に、基準の `v1app`（各 3 本）を置く。生成は、コミット済みで変更の無い作業ツリーから行う。まず `--subset smoke`（固定小集合に含まれる 5 レビュー）で、応答したモデルと提供元、道具の呼び出し、費用を確かめる。条件を変えずに済めば、その 5 本も本番の 20 本に数える。小集合から見積もった合計が 50 ドルを超えるときは、残りを流す前に依頼者に聞く。
 
 ```bash
-P2F_COST_LIMIT_USD=50 npm run p2f:app -- --root <根> --version v1appast --subset smoke --runs 1
-P2F_COST_LIMIT_USD=50 npm run p2f:app -- --root <根> --version v1appast --subset fixed --runs 1
-npm run p2f:score -- --root <根> --version v1appast --subset fixed --runs 1
-npm run p2f:compare -- --root <根> --base v1app --candidate v1appast --subset fixed --runs 3 --candidate-runs-per-review 1
+P2F_COST_LIMIT_USD=50 npm run p2f:app -- --runs <根> --version v1appast --subset smoke --runs-per-review 1
+P2F_COST_LIMIT_USD=50 npm run p2f:app -- --runs <根> --version v1appast --subset fixed --runs-per-review 1
+npm run p2f:score -- --runs <根> --version v1appast --subset fixed --runs-per-review 1
+npm run p2f:compare -- --runs <根> --base v1app --candidate v1appast --subset fixed --runs-per-review 3 --candidate-runs-per-review 1
 npm run p2f:app-report -- --root <根> --base v1app --versions v1appast,v1appsol,v1appneo,v1appcar,v1appq35 --subset fixed
 ```
 
