@@ -49,12 +49,13 @@ test('出版日と限定語の概念を残し、別の否定行を順に付け�
 });
 
 test('引用符、大小文字、空白、タグの別名を吸収する', () => {
-  const alias = '("Randomized  Controlled Trial" [Publication Type] OR TRIAL[Title/Abstract] OR "drug therapy"[Subheading])'
+  const alias = '("Randomized  Controlled Trial" [Publication Type] OR "controlled clinical trial"[PT] OR Randomized[TIAB] OR placebo[tiab]'
+    + ' OR randomly[tiab] OR groups[tiab] OR TRIAL[Title/Abstract] OR "drug therapy"[Subheading])'
     + ' NOT ("Animals"[MeSH Terms] NOT (Humans[Mesh] AND Animals[MH]))';
   expect(plan('#1 pain[tiab]', `#2 ((${alias}))`, '#3 #1 AND #2')).toMatchObject({ status: 'ready', unfilteredQuery: '(pain[tiab])' });
 });
 
-test.each(['randomized controlled trial[pt] OR pain[tiab]', `${terms} NOT child[tiab]`])('概念を巻き込む可能性がある %s は保留する', (line) => {
+test.each(['randomized controlled trial[pt] OR pain[tiab]', 'randomized controlled trial[pt] OR drug therapy[sh]', `${terms} NOT child[tiab]`])('概念を巻き込む可能性がある %s は保留する', (line) => {
   expect(plan('#1 asthma[tiab]', `#2 ${line}`, '#3 #1 AND #2').status).toBe('undetermined');
 });
 
@@ -121,7 +122,7 @@ function setup(unfilteredHits = 5000, rebuiltHits = 10, captured = [...pmids].re
   return { args, runtime, path, scorePath, score, stdout, dir };
 }
 
-test.each([0, 5000, 5001])('除外後 %i 件の適用判定と再開、元の採点の保持', async (hits) => {
+test.each([5000, 5001])('除外後 %i 件の適用判定と再開、元の採点の保持', async (hits) => {
   const s = setup(hits);
   const before = readFileSync(s.scorePath, 'utf8');
   expect(await main(s.args, s.runtime)).toBe(0);
@@ -161,6 +162,24 @@ test.each([true, false])('測定失敗時は記録を残さず再開時に測り
   s.runtime.fetchImpl = fetchImpl;
   expect(await main(s.args, s.runtime)).toBe(0);
   expect(existsSync(s.path)).toBe(true);
+});
+
+test('フィルタを外した後に元の捕捉が減っていれば測定失敗として扱う', async () => {
+  const s = setup();
+  const fetchImpl = s.runtime.fetchImpl;
+  s.runtime.fetchImpl = async (input, init) => {
+    const params = new URL(String(input)).searchParams;
+    if (params.get('term')!.includes('randomized') || params.get('retmax') === '0') return fetchImpl(input, init);
+    return new Response(JSON.stringify({ esearchresult: { count: '1', idlist: pmids.slice(1) } }));
+  };
+  expect(await main(s.args, s.runtime)).toBe(1);
+  expect(existsSync(s.path)).toBe(false);
+});
+
+test('外した後が 0 件なら測定失敗として扱う', async () => {
+  const s = setup(0);
+  expect(await main(s.args, s.runtime)).toBe(1);
+  expect(existsSync(s.path)).toBe(false);
 });
 
 test('採点と提出が一致しなければ再開前に止める', async () => {

@@ -49,7 +49,8 @@ function classifyUnit(expression: string): 'filter' | 'concept' | 'unclear' {
   const words = terms.parts.map((part) => normalize(unwrap(part)));
   if (terms.operators.some((op) => op !== 'OR')) return 'unclear';
   if (!words.includes(marker)) return terms === parsed ? 'concept' : 'unclear';
-  return words.every((word) => vocabulary.has(word)) ? 'filter' : 'unclear';
+  // 語彙の一部だけの行は概念の行かもしれないので、手順書の 8 語がそろうときだけ外す。
+  return words.every((word) => vocabulary.has(word)) && new Set(words).size === vocabulary.size ? 'filter' : 'unclear';
 }
 
 function rebuild(units: RequiredUnit[]): string {
@@ -144,7 +145,10 @@ export async function main(args: string[], runtime: RunRuntime = defaultRuntime(
       row.matchesScore = rebuilt.hits === score.hits && isDeepStrictEqual(new Set(rebuilt.capturedPmids), new Set(score.outcome.capturedPmids));
       if (!row.matchesScore) counts.mismatches++;
       const result = await evaluateSearch(plan.unfilteredQuery, review.evaluablePmids, deps);
-      if (result.status === 'failure') { counts.measurementFailures++; continue; }
+      // 条件を 1 つ外した集合は元の集合を必ず含む。捕捉が減っていたら測定の食い違いとして測り直す。
+      const lost = result.status === 'success' && row.matchesScore
+        && score.outcome.capturedPmids.some((pmid) => !result.capturedPmids.includes(pmid));
+      if (result.status === 'failure' || lost) { counts.measurementFailures++; continue; }
       row.unfilteredHits = result.hits;
       row.applied = row.matchesScore && result.hits > 0 && result.hits <= FILTER_RULE_MAX_HITS;
       if (row.applied) {
