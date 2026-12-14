@@ -1,0 +1,470 @@
+{
+  "description": "想像した題で点検する手順書（v16o、1 レビュー 1 本）と、RCT フィルタを外した件数が 5,000 件以下なら外す規則（+rule）を、v15o（1 本）・保存済みの v1o（3 本の平均）と並べた集計。探索的な測定で採否の判定はしない。レビュー単位の行・式・PMID は含めない",
+  "subset": "fixed",
+  "reviews": 20,
+  "runsPerReview": {
+    "v1o": 3,
+    "v15o": 1,
+    "v16o": 1
+  },
+  "generatedAt": "2026-12-14T01:56:46.469Z",
+  "measured": {
+    "v1o": [
+      "2026-12-14T01:45:34.767Z",
+      "2026-12-14T01:46:53.103Z"
+    ],
+    "v15o": [
+      "2026-12-14T01:45:04.235Z",
+      "2026-12-14T01:45:33.142Z"
+    ],
+    "v16o": [
+      "2026-12-14T01:46:56.856Z",
+      "2026-12-14T01:47:26.230Z"
+    ],
+    "v15o+rule": [
+      "2026-12-14T01:55:34.232Z",
+      "2026-12-14T01:56:00.113Z"
+    ],
+    "v16o+rule": [
+      "2026-12-14T01:56:01.984Z",
+      "2026-12-14T01:56:37.014Z"
+    ]
+  },
+  "filterRule": {
+    "maxHits": 5000,
+    "note": "線は、PC で v15o と v1app の同じ 20 レビューを見た後に置いた。事前に決めた線ではない",
+    "v15o": {
+      "runs": 20,
+      "withFilter": 12,
+      "noFilter": 8,
+      "undetermined": 0,
+      "rebuiltMismatch": 0,
+      "applied": 8,
+      "overLimit": 4,
+      "recallImproved": 1
+    },
+    "v16o": {
+      "runs": 20,
+      "withFilter": 12,
+      "noFilter": 8,
+      "undetermined": 0,
+      "rebuiltMismatch": 0,
+      "applied": 6,
+      "overLimit": 6,
+      "recallImproved": 0
+    }
+  },
+  "groups": {
+    "all": {
+      "versions": {
+        "v1o": {
+          "reviews": 20,
+          "studyRecall": 0.9481352224428221,
+          "reviewsAtLeast95": 13,
+          "allCapturedRate": 0.6166666666666667,
+          "missedStudies": 138,
+          "medianHits": 1086.8333333333333,
+          "totalHits": 181574.3333333333
+        },
+        "v15o": {
+          "reviews": 20,
+          "studyRecall": 0.9711321754349427,
+          "reviewsAtLeast95": 15,
+          "allCapturedRate": 0.7,
+          "missedStudies": 93,
+          "medianHits": 1715.5,
+          "totalHits": 74340
+        },
+        "v16o": {
+          "reviews": 20,
+          "studyRecall": 0.9750418796354149,
+          "reviewsAtLeast95": 16,
+          "allCapturedRate": 0.75,
+          "missedStudies": 84,
+          "medianHits": 2373.5,
+          "totalHits": 92361
+        },
+        "v15o+rule": {
+          "reviews": 20,
+          "studyRecall": 0.9766877309904981,
+          "reviewsAtLeast95": 16,
+          "allCapturedRate": 0.7,
+          "missedStudies": 87,
+          "medianHits": 2470,
+          "totalHits": 82694
+        },
+        "v16o+rule": {
+          "reviews": 20,
+          "studyRecall": 0.9750418796354149,
+          "reviewsAtLeast95": 16,
+          "allCapturedRate": 0.75,
+          "missedStudies": 84,
+          "medianHits": 2982,
+          "totalHits": 100484
+        }
+      },
+      "differences": {
+        "v16o - v15o": {
+          "reviews": 20,
+          "studyRecall": {
+            "base": 0.9711321754349427,
+            "candidate": 0.9750418796354149,
+            "difference": 0.003909704200472208,
+            "confidenceInterval": [
+              -0.002591809992864374,
+              0.011680984252454013
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.7,
+            "candidate": 0.75,
+            "difference": 0.050000000000000044
+          },
+          "missedStudies": {
+            "base": 93,
+            "candidate": 84,
+            "difference": -9
+          },
+          "medianHitsRatio": {
+            "reviews": 20,
+            "median": 1.3534110811653068
+          }
+        },
+        "v15o+rule - v15o": {
+          "reviews": 20,
+          "studyRecall": {
+            "base": 0.9711321754349427,
+            "candidate": 0.9766877309904982,
+            "difference": 0.005555555555555536,
+            "confidenceInterval": [
+              0,
+              0.016666666666666673
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.7,
+            "candidate": 0.7,
+            "difference": 0
+          },
+          "missedStudies": {
+            "base": 93,
+            "candidate": 87,
+            "difference": -6
+          },
+          "medianHitsRatio": {
+            "reviews": 20,
+            "median": 1
+          }
+        },
+        "v16o+rule - v15o": {
+          "reviews": 20,
+          "studyRecall": {
+            "base": 0.9711321754349427,
+            "candidate": 0.9750418796354149,
+            "difference": 0.003909704200472208,
+            "confidenceInterval": [
+              -0.002591809992864374,
+              0.011680984252454013
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.7,
+            "candidate": 0.75,
+            "difference": 0.050000000000000044
+          },
+          "missedStudies": {
+            "base": 93,
+            "candidate": 84,
+            "difference": -9
+          },
+          "medianHitsRatio": {
+            "reviews": 20,
+            "median": 1.4926059533683445
+          }
+        }
+      }
+    },
+    "five": {
+      "versions": {
+        "v1o": {
+          "reviews": 5,
+          "studyRecall": 0.8251884176819744,
+          "reviewsAtLeast95": 0,
+          "allCapturedRate": 0,
+          "missedStudies": 133.33333333333331,
+          "medianHits": 32831.333333333336,
+          "totalHits": 153471.6666666667
+        },
+        "v15o": {
+          "reviews": 5,
+          "studyRecall": 0.901721684195911,
+          "reviewsAtLeast95": 1,
+          "allCapturedRate": 0.2,
+          "missedStudies": 90,
+          "medianHits": 7488,
+          "totalHits": 48389
+        },
+        "v16o": {
+          "reviews": 5,
+          "studyRecall": 0.9001675185416594,
+          "reviewsAtLeast95": 1,
+          "allCapturedRate": 0,
+          "missedStudies": 84,
+          "medianHits": 9527,
+          "totalHits": 58080
+        },
+        "v15o+rule": {
+          "reviews": 5,
+          "studyRecall": 0.9239439064181333,
+          "reviewsAtLeast95": 2,
+          "allCapturedRate": 0.2,
+          "missedStudies": 84,
+          "medianHits": 7488,
+          "totalHits": 51234
+        },
+        "v16o+rule": {
+          "reviews": 5,
+          "studyRecall": 0.9001675185416594,
+          "reviewsAtLeast95": 1,
+          "allCapturedRate": 0,
+          "missedStudies": 84,
+          "medianHits": 9527,
+          "totalHits": 58080
+        }
+      },
+      "differences": {
+        "v16o - v15o": {
+          "reviews": 5,
+          "studyRecall": {
+            "base": 0.901721684195911,
+            "candidate": 0.9001675185416594,
+            "difference": -0.0015541656542515936,
+            "confidenceInterval": [
+              -0.016126543209876543,
+              0.015982310215557648
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.2,
+            "candidate": 0,
+            "difference": -0.2
+          },
+          "missedStudies": {
+            "base": 90,
+            "candidate": 84,
+            "difference": -6
+          },
+          "medianHitsRatio": {
+            "reviews": 5,
+            "median": 1.2810272959526692
+          }
+        },
+        "v15o+rule - v15o": {
+          "reviews": 5,
+          "studyRecall": {
+            "base": 0.901721684195911,
+            "candidate": 0.9239439064181333,
+            "difference": 0.022222222222222254,
+            "confidenceInterval": [
+              0,
+              0.0666666666666667
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.2,
+            "candidate": 0.2,
+            "difference": 0
+          },
+          "missedStudies": {
+            "base": 90,
+            "candidate": 84,
+            "difference": -6
+          },
+          "medianHitsRatio": {
+            "reviews": 5,
+            "median": 1
+          }
+        },
+        "v16o+rule - v15o": {
+          "reviews": 5,
+          "studyRecall": {
+            "base": 0.901721684195911,
+            "candidate": 0.9001675185416594,
+            "difference": -0.0015541656542515936,
+            "confidenceInterval": [
+              -0.016126543209876543,
+              0.015982310215557648
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.2,
+            "candidate": 0,
+            "difference": -0.2
+          },
+          "missedStudies": {
+            "base": 90,
+            "candidate": 84,
+            "difference": -6
+          },
+          "medianHitsRatio": {
+            "reviews": 5,
+            "median": 1.2810272959526692
+          }
+        }
+      }
+    },
+    "other15": {
+      "versions": {
+        "v1o": {
+          "reviews": 15,
+          "studyRecall": 0.9891174906964381,
+          "reviewsAtLeast95": 13,
+          "allCapturedRate": 0.8222222222222223,
+          "missedStudies": 4.666666666666667,
+          "medianHits": 620.3333333333334,
+          "totalHits": 28102.666666666664
+        },
+        "v15o": {
+          "reviews": 15,
+          "studyRecall": 0.9942690058479532,
+          "reviewsAtLeast95": 14,
+          "allCapturedRate": 0.8666666666666667,
+          "missedStudies": 3,
+          "medianHits": 892,
+          "totalHits": 25951
+        },
+        "v16o": {
+          "reviews": 15,
+          "studyRecall": 1,
+          "reviewsAtLeast95": 15,
+          "allCapturedRate": 1,
+          "missedStudies": 0,
+          "medianHits": 1378,
+          "totalHits": 34281
+        },
+        "v15o+rule": {
+          "reviews": 15,
+          "studyRecall": 0.9942690058479532,
+          "reviewsAtLeast95": 14,
+          "allCapturedRate": 0.8666666666666667,
+          "missedStudies": 3,
+          "medianHits": 1213,
+          "totalHits": 31460
+        },
+        "v16o+rule": {
+          "reviews": 15,
+          "studyRecall": 1,
+          "reviewsAtLeast95": 15,
+          "allCapturedRate": 1,
+          "missedStudies": 0,
+          "medianHits": 2679,
+          "totalHits": 42404
+        }
+      },
+      "differences": {
+        "v16o - v15o": {
+          "reviews": 15,
+          "studyRecall": {
+            "base": 0.9942690058479532,
+            "candidate": 1,
+            "difference": 0.005730994152046809,
+            "confidenceInterval": [
+              0,
+              0.014970760233918138
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.8666666666666667,
+            "candidate": 1,
+            "difference": 0.1333333333333333
+          },
+          "missedStudies": {
+            "base": 3,
+            "candidate": 0,
+            "difference": -3
+          },
+          "medianHitsRatio": {
+            "reviews": 15,
+            "median": 1.5594170403587444
+          }
+        },
+        "v15o+rule - v15o": {
+          "reviews": 15,
+          "studyRecall": {
+            "base": 0.9942690058479532,
+            "candidate": 0.9942690058479532,
+            "difference": 0,
+            "confidenceInterval": [
+              0,
+              0
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.8666666666666667,
+            "candidate": 0.8666666666666667,
+            "difference": 0
+          },
+          "missedStudies": {
+            "base": 3,
+            "candidate": 3,
+            "difference": 0
+          },
+          "medianHitsRatio": {
+            "reviews": 15,
+            "median": 1
+          }
+        },
+        "v16o+rule - v15o": {
+          "reviews": 15,
+          "studyRecall": {
+            "base": 0.9942690058479532,
+            "candidate": 1,
+            "difference": 0.005730994152046809,
+            "confidenceInterval": [
+              0,
+              0.014970760233918138
+            ]
+          },
+          "allCapturedRate": {
+            "base": 0.8666666666666667,
+            "candidate": 1,
+            "difference": 0.1333333333333333
+          },
+          "missedStudies": {
+            "base": 3,
+            "candidate": 0,
+            "difference": -3
+          },
+          "medianHitsRatio": {
+            "reviews": 15,
+            "median": 1.6313526192337764
+          }
+        }
+      }
+    }
+  },
+  "v1oPerRunRecall": {
+    "runs": [
+      0.9510453554163144,
+      0.9397563575481712,
+      0.9536039543639809
+    ],
+    "sd": 0.007368218226671958
+  },
+  "selfCheck": {
+    "note": "会話記録からの集計。思考の中身は記録に残らないため、頭の中で 10 通りを作ったかは確かめられない。語の増加は、最初の count の時点の式と提出した式の検索語の差（見直し以外の直しも含む）",
+    "runs": 20,
+    "replayMatchesSubmission": 20,
+    "wroteTenTitlesAndAbstractOpenings": 0,
+    "listedTenTopicsInFinalReport": 2,
+    "reportedNotWrittenOrOnlyInHead": 5,
+    "addedTermsAfterFirstCount": 20,
+    "addedTermsMedian": 19.5,
+    "addedTermsRange": [
+      13,
+      145
+    ],
+    "measurementsMedian": 3,
+    "measurementsMax": 7
+  }
+}
