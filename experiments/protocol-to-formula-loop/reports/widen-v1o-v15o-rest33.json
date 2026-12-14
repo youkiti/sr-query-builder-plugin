@@ -1,0 +1,784 @@
+{
+  "description": "開発群の残り 33 件（固定小集合 20 件の外）で、v1o（旧）と v15o（語の組と近接を許した新）を 1 レビュー 1 本ずつ比べた集計。探索的な測定で採否の判定はしない。レビュー単位の行・式・PMID は含めない",
+  "base": "v1o",
+  "candidate": "v15o",
+  "subset": "development-minus-fixed",
+  "reviews": 33,
+  "runsPerReview": 1,
+  "generatedAt": "2026-12-14T02:05:08.288Z",
+  "measured": {
+    "v1o": [
+      "2026-12-14T02:00:29.040Z",
+      "2026-12-14T02:01:08.086Z"
+    ],
+    "v15o": [
+      "2026-12-14T02:00:29.645Z",
+      "2026-12-14T02:01:22.708Z"
+    ]
+  },
+  "rest33": {
+    "reviews": 33,
+    "base": {
+      "studyRecall": 0.9642623198490977,
+      "allCapturedRate": 0.6060606060606061,
+      "reviewsAtLeast95": 25,
+      "reviewsBelow80": 1,
+      "missedStudies": 29,
+      "failureRate": 0,
+      "hitsMedian": 2737,
+      "hitsTotal": 187229,
+      "reviewsWithHits": 33
+    },
+    "candidate": {
+      "studyRecall": 0.9685534379237102,
+      "allCapturedRate": 0.6363636363636364,
+      "reviewsAtLeast95": 26,
+      "reviewsBelow80": 1,
+      "missedStudies": 24,
+      "failureRate": 0,
+      "hitsMedian": 2733,
+      "hitsTotal": 167031,
+      "reviewsWithHits": 33
+    },
+    "studyRecallDifference": 0.0042911180746124655,
+    "confidenceInterval": [
+      -0.0028133575044330217,
+      0.013543788907753247
+    ],
+    "hitsRatio": {
+      "reviews": 33,
+      "median": 0.9984485600698148,
+      "q1": 0.7251746604914043,
+      "q3": 1.0836602961650423
+    },
+    "direction": {
+      "up": 4,
+      "same": 28,
+      "down": 1
+    },
+    "concentration": {
+      "netSum": 0.14160689646221492,
+      "absoluteSum": 0.24687005435695186,
+      "positiveSum": 0.1942384754095834,
+      "negativeSum": -0.052631578947368474,
+      "top": [
+        {
+          "k": 1,
+          "diffs": [
+            0.125
+          ],
+          "signedShareOfNet": 0.8827253694762942,
+          "shareOfAbsolute": 0.5063392574105454,
+          "meanDifferenceWithoutThem": 0.0005189655144442161
+        },
+        {
+          "k": 2,
+          "diffs": [
+            0.125,
+            -0.052631578947368474
+          ],
+          "signedShareOfNet": 0.5110515296968016,
+          "shareOfAbsolute": 0.7195347342149859,
+          "meanDifferenceWithoutThem": 0.0022334992067607547
+        },
+        {
+          "k": 3,
+          "diffs": [
+            0.125,
+            -0.052631578947368474,
+            0.032258064516129004
+          ],
+          "signedShareOfNet": 0.7388516250455224,
+          "shareOfAbsolute": 0.8502029296757717,
+          "meanDifferenceWithoutThem": 0.0012326803631151461
+        },
+        {
+          "k": 5,
+          "diffs": [
+            0.125,
+            -0.052631578947368474,
+            0.032258064516129004,
+            0.03076923076923077,
+            0.006211180124223614
+          ],
+          "signedShareOfNet": 1,
+          "shareOfAbsolute": 1,
+          "meanDifferenceWithoutThem": 0
+        }
+      ]
+    }
+  },
+  "techniques": {
+    "v1o": {
+      "runs": 33,
+      "withProximity": 3,
+      "withPair": 0,
+      "withEither": 3,
+      "withBoth": 0,
+      "withWholeAnd": 0,
+      "withNot": 0
+    },
+    "v15o": {
+      "runs": 33,
+      "withProximity": 25,
+      "withPair": 20,
+      "withEither": 25,
+      "withBoth": 20,
+      "withWholeAnd": 0,
+      "withNot": 0
+    }
+  },
+  "missedCauses": {
+    "v1o": {
+      "undiagnosedRuns": 0,
+      "undiagnosedMissedStudies": 0,
+      "undeterminedRuns": 0,
+      "missedStudies": 29,
+      "attribution": {
+        "single_concept": {
+          "studies": 25,
+          "proportion": 0.8620689655172413
+        },
+        "single_filter": {
+          "studies": 3,
+          "proportion": 0.10344827586206896
+        },
+        "multiple": {
+          "studies": 1,
+          "proportion": 0.034482758620689655
+        },
+        "none": {
+          "studies": 0,
+          "proportion": 0
+        },
+        "no_lines": {
+          "studies": 0,
+          "proportion": 0
+        },
+        "undetermined": {
+          "studies": 0,
+          "proportion": 0
+        }
+      },
+      "reviewsWithMissed": 13,
+      "reviewsWith": {
+        "single_concept": 12,
+        "single_filter": 3,
+        "multiple": 1
+      },
+      "formulasWithFilter": 17
+    },
+    "v15o": {
+      "undiagnosedRuns": 0,
+      "undiagnosedMissedStudies": 0,
+      "undeterminedRuns": 1,
+      "missedStudies": 24,
+      "attribution": {
+        "single_concept": {
+          "studies": 16,
+          "proportion": 0.6666666666666666
+        },
+        "single_filter": {
+          "studies": 3,
+          "proportion": 0.125
+        },
+        "multiple": {
+          "studies": 3,
+          "proportion": 0.125
+        },
+        "none": {
+          "studies": 0,
+          "proportion": 0
+        },
+        "no_lines": {
+          "studies": 2,
+          "proportion": 0.08333333333333333
+        },
+        "undetermined": {
+          "studies": 0,
+          "proportion": 0
+        }
+      },
+      "reviewsWithMissed": 12,
+      "reviewsWith": {
+        "single_concept": 10,
+        "single_filter": 3,
+        "multiple": 2
+      },
+      "formulasWithFilter": 17
+    }
+  },
+  "filterRule5000": {
+    "v1o": {
+      "withFilter": 16,
+      "noFilter": 17,
+      "undetermined": 0,
+      "failedRuns": 0,
+      "mismatches": 0,
+      "applied": 5
+    },
+    "v15o": {
+      "withFilter": 16,
+      "noFilter": 16,
+      "undetermined": 1,
+      "failedRuns": 0,
+      "mismatches": 0,
+      "applied": 6
+    },
+    "comparison": {
+      "reviews": 33,
+      "base": {
+        "studyRecall": 0.9642623198490977,
+        "allCapturedRate": 0.6060606060606061,
+        "reviewsAtLeast95": 25,
+        "reviewsBelow80": 1,
+        "missedStudies": 29,
+        "failureRate": 0,
+        "hitsMedian": 3855,
+        "hitsTotal": 196431,
+        "reviewsWithHits": 33
+      },
+      "candidate": {
+        "studyRecall": 0.9685534379237102,
+        "allCapturedRate": 0.6363636363636364,
+        "reviewsAtLeast95": 26,
+        "reviewsBelow80": 1,
+        "missedStudies": 24,
+        "failureRate": 0,
+        "hitsMedian": 3431,
+        "hitsTotal": 175651,
+        "reviewsWithHits": 33
+      },
+      "studyRecallDifference": 0.0042911180746124655,
+      "confidenceInterval": [
+        -0.0028133575044330217,
+        0.013543788907753247
+      ],
+      "hitsRatio": {
+        "reviews": 33,
+        "median": 0.9984485600698148,
+        "q1": 0.7251746604914043,
+        "q3": 1.0836602961650423
+      },
+      "direction": {
+        "up": 4,
+        "same": 28,
+        "down": 1
+      },
+      "concentration": {
+        "netSum": 0.14160689646221492,
+        "absoluteSum": 0.24687005435695186,
+        "positiveSum": 0.1942384754095834,
+        "negativeSum": -0.052631578947368474,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0.125
+            ],
+            "signedShareOfNet": 0.8827253694762942,
+            "shareOfAbsolute": 0.5063392574105454,
+            "meanDifferenceWithoutThem": 0.0005189655144442161
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0.125,
+              -0.052631578947368474
+            ],
+            "signedShareOfNet": 0.5110515296968016,
+            "shareOfAbsolute": 0.7195347342149859,
+            "meanDifferenceWithoutThem": 0.0022334992067607547
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0.125,
+              -0.052631578947368474,
+              0.032258064516129004
+            ],
+            "signedShareOfNet": 0.7388516250455224,
+            "shareOfAbsolute": 0.8502029296757717,
+            "meanDifferenceWithoutThem": 0.0012326803631151461
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0.125,
+              -0.052631578947368474,
+              0.032258064516129004,
+              0.03076923076923077,
+              0.006211180124223614
+            ],
+            "signedShareOfNet": 1,
+            "shareOfAbsolute": 1,
+            "meanDifferenceWithoutThem": 0
+          }
+        ]
+      }
+    },
+    "effectOnV1o": {
+      "reviews": 33,
+      "base": {
+        "studyRecall": 0.9642623198490977,
+        "allCapturedRate": 0.6060606060606061,
+        "reviewsAtLeast95": 25,
+        "reviewsBelow80": 1,
+        "missedStudies": 29,
+        "failureRate": 0,
+        "hitsMedian": 2737,
+        "hitsTotal": 187229,
+        "reviewsWithHits": 33
+      },
+      "candidate": {
+        "studyRecall": 0.9642623198490977,
+        "allCapturedRate": 0.6060606060606061,
+        "reviewsAtLeast95": 25,
+        "reviewsBelow80": 1,
+        "missedStudies": 29,
+        "failureRate": 0,
+        "hitsMedian": 3855,
+        "hitsTotal": 196431,
+        "reviewsWithHits": 33
+      },
+      "studyRecallDifference": 0,
+      "confidenceInterval": [
+        0,
+        0
+      ],
+      "hitsRatio": {
+        "reviews": 33,
+        "median": 1,
+        "q1": 1,
+        "q3": 1
+      },
+      "direction": {
+        "up": 0,
+        "same": 33,
+        "down": 0
+      },
+      "concentration": {
+        "netSum": 0,
+        "absoluteSum": 0,
+        "positiveSum": 0,
+        "negativeSum": 0,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0,
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          }
+        ]
+      }
+    },
+    "effectOnV15o": {
+      "reviews": 33,
+      "base": {
+        "studyRecall": 0.9685534379237102,
+        "allCapturedRate": 0.6363636363636364,
+        "reviewsAtLeast95": 26,
+        "reviewsBelow80": 1,
+        "missedStudies": 24,
+        "failureRate": 0,
+        "hitsMedian": 2733,
+        "hitsTotal": 167031,
+        "reviewsWithHits": 33
+      },
+      "candidate": {
+        "studyRecall": 0.9685534379237102,
+        "allCapturedRate": 0.6363636363636364,
+        "reviewsAtLeast95": 26,
+        "reviewsBelow80": 1,
+        "missedStudies": 24,
+        "failureRate": 0,
+        "hitsMedian": 3431,
+        "hitsTotal": 175651,
+        "reviewsWithHits": 33
+      },
+      "studyRecallDifference": 0,
+      "confidenceInterval": [
+        0,
+        0
+      ],
+      "hitsRatio": {
+        "reviews": 33,
+        "median": 1,
+        "q1": 1,
+        "q3": 1
+      },
+      "direction": {
+        "up": 0,
+        "same": 33,
+        "down": 0
+      },
+      "concentration": {
+        "netSum": 0,
+        "absoluteSum": 0,
+        "positiveSum": 0,
+        "negativeSum": 0,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0,
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "signedShareOfNet": null,
+            "shareOfAbsolute": null,
+            "meanDifferenceWithoutThem": 0
+          }
+        ]
+      }
+    }
+  },
+  "referenceDevelopment53": {
+    "note": "33 件は両版 1 本ずつ、固定小集合 20 件は v1o 3 本の平均（2026-10-08 生成、今日の採点し直し）と v15o 1 本。20 件のうち 5 件は改善案を考えるときに読んだレビュー",
+    "all": {
+      "reviews": 53,
+      "base": {
+        "studyRecall": 0.958176622714654,
+        "allCapturedRate": 0.6100628930817609,
+        "reviewsAtLeast95": 38,
+        "reviewsBelow80": 2,
+        "missedStudies": 167,
+        "failureRate": 0,
+        "hitsMedian": 2504,
+        "hitsTotal": 368803.3333333333,
+        "reviewsWithHits": 53
+      },
+      "candidate": {
+        "studyRecall": 0.969526546418515,
+        "allCapturedRate": 0.660377358490566,
+        "reviewsAtLeast95": 41,
+        "reviewsBelow80": 1,
+        "missedStudies": 117,
+        "failureRate": 0,
+        "hitsMedian": 2558,
+        "hitsTotal": 241371,
+        "reviewsWithHits": 53
+      },
+      "studyRecallDifference": 0.011349923703861009,
+      "confidenceInterval": [
+        0.0021610013705909486,
+        0.02304123326230253
+      ],
+      "hitsRatio": {
+        "reviews": 53,
+        "median": 0.9825732295142752,
+        "q1": 0.7089494163424125,
+        "q3": 1.118883946623534
+      },
+      "direction": {
+        "up": 10,
+        "same": 41,
+        "down": 2
+      },
+      "concentration": {
+        "netSum": 0.6015459563046252,
+        "absoluteSum": 0.7343005231340701,
+        "positiveSum": 0.6679232397193476,
+        "negativeSum": -0.06637728341472249,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0.1874999999999999
+            ],
+            "signedShareOfNet": 0.3116968837291114,
+            "shareOfAbsolute": 0.2553450448322311,
+            "meanDifferenceWithoutThem": 0.007962422236627409
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376
+            ],
+            "signedShareOfNet": 0.5784991545754291,
+            "shareOfAbsolute": 0.47391199678739193,
+            "meanDifferenceWithoutThem": 0.004971610375375127
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376,
+              0.125
+            ],
+            "signedShareOfNet": 0.7862970770615035,
+            "shareOfAbsolute": 0.6441420266755461,
+            "meanDifferenceWithoutThem": 0.00257104258288263
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376,
+              0.125,
+              0.06060606060606055,
+              -0.052631578947368474
+            ],
+            "signedShareOfNet": 0.7995537228341396,
+            "shareOfAbsolute": 0.7983536008007001,
+            "meanDifferenceWithoutThem": 0.0025120343226133213
+          }
+        ]
+      }
+    },
+    "withoutFive": {
+      "reviews": 48,
+      "base": {
+        "studyRecall": 0.9720295607388915,
+        "allCapturedRate": 0.673611111111111,
+        "reviewsAtLeast95": 38,
+        "reviewsBelow80": 1,
+        "missedStudies": 33.666666666666664,
+        "failureRate": 0,
+        "hitsMedian": 2439.5,
+        "hitsTotal": 215331.6666666667,
+        "reviewsWithHits": 48
+      },
+      "candidate": {
+        "studyRecall": 0.9765895529000361,
+        "allCapturedRate": 0.7083333333333334,
+        "reviewsAtLeast95": 40,
+        "reviewsBelow80": 1,
+        "missedStudies": 27,
+        "failureRate": 0,
+        "hitsMedian": 2441.5,
+        "hitsTotal": 192982,
+        "reviewsWithHits": 48
+      },
+      "studyRecallDifference": 0.004559992161144777,
+      "confidenceInterval": [
+        -0.0008799138043620244,
+        0.01145836757693568
+      ],
+      "hitsRatio": {
+        "reviews": 48,
+        "median": 0.9964102989922534,
+        "q1": 0.8015963170410353,
+        "q3": 1.1390211088565767
+      },
+      "direction": {
+        "up": 6,
+        "same": 41,
+        "down": 1
+      },
+      "concentration": {
+        "netSum": 0.2188796237349423,
+        "absoluteSum": 0.32414278162967924,
+        "positiveSum": 0.27151120268231077,
+        "negativeSum": -0.052631578947368474,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0.125
+            ],
+            "signedShareOfNet": 0.5710901630175125,
+            "shareOfAbsolute": 0.38563252703497725,
+            "meanDifferenceWithoutThem": 0.0019974388028711127
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0.125,
+              0.06060606060606055
+            ],
+            "signedShareOfNet": 0.8479823632684275,
+            "shareOfAbsolute": 0.5726058734761781,
+            "meanDifferenceWithoutThem": 0.0007233383288887335
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0.125,
+              0.06060606060606055,
+              -0.052631578947368474
+            ],
+            "signedShareOfNet": 0.6075233472610535,
+            "shareOfAbsolute": 0.734977463806695,
+            "meanDifferenceWithoutThem": 0.001909003157250005
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0.125,
+              0.06060606060606055,
+              -0.052631578947368474,
+              0.032258064516129004,
+              0.03076923076923077
+            ],
+            "signedShareOfNet": 0.8954774939736057,
+            "shareOfAbsolute": 0.929420465031279,
+            "meanDifferenceWithoutThem": 0.0005320429486253592
+          }
+        ]
+      }
+    },
+    "fixed20": {
+      "reviews": 20,
+      "base": {
+        "studyRecall": 0.9481352224428221,
+        "allCapturedRate": 0.6166666666666667,
+        "reviewsAtLeast95": 13,
+        "reviewsBelow80": 1,
+        "missedStudies": 138,
+        "failureRate": 0,
+        "hitsMedian": 1086.8333333333333,
+        "hitsTotal": 181574.3333333333,
+        "reviewsWithHits": 20
+      },
+      "candidate": {
+        "studyRecall": 0.9711321754349427,
+        "allCapturedRate": 0.7,
+        "reviewsAtLeast95": 15,
+        "reviewsBelow80": 0,
+        "missedStudies": 93,
+        "failureRate": 0,
+        "hitsMedian": 1715.5,
+        "hitsTotal": 74340,
+        "reviewsWithHits": 20
+      },
+      "studyRecallDifference": 0.022996952992120567,
+      "confidenceInterval": [
+        0.002749482583567636,
+        0.048585542884095785
+      ],
+      "hitsRatio": {
+        "reviews": 20,
+        "median": 0.9466653607377493,
+        "q1": 0.5035909899229402,
+        "q3": 1.1673059331519626
+      },
+      "direction": {
+        "up": 6,
+        "same": 13,
+        "down": 1
+      },
+      "concentration": {
+        "netSum": 0.45993905984241024,
+        "absoluteSum": 0.48743046877711826,
+        "positiveSum": 0.47368476430976425,
+        "negativeSum": -0.013745704467354014,
+        "top": [
+          {
+            "k": 1,
+            "diffs": [
+              0.1874999999999999
+            ],
+            "signedShareOfNet": 0.4076627022376472,
+            "shareOfAbsolute": 0.3846702494212274,
+            "meanDifferenceWithoutThem": 0.01433889788644265
+          },
+          {
+            "k": 2,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376
+            ],
+            "signedShareOfNet": 0.756608554358761,
+            "shareOfAbsolute": 0.713935318884665,
+            "meanDifferenceWithoutThem": 0.00621917959343981
+          },
+          {
+            "k": 3,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376,
+              0.06060606060606055
+            ],
+            "signedShareOfNet": 0.8883783166982024,
+            "shareOfAbsolute": 0.8382731772834455,
+            "meanDifferenceWithoutThem": 0.0030199512985797667
+          },
+          {
+            "k": 5,
+            "diffs": [
+              0.1874999999999999,
+              0.16049382716049376,
+              0.06060606060606055,
+              0.043209876543209846,
+              0.01666666666666683
+            ],
+            "signedShareOfNet": 1.0185619615280028,
+            "shareOfAbsolute": 0.9611143762755744,
+            "meanDifferenceWithoutThem": -0.0005691580756013762
+          }
+        ]
+      }
+    }
+  }
+}
