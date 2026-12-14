@@ -1,0 +1,59 @@
+{
+  "version": "v16o",
+  "subset": "fixed",
+  "reviews": 20,
+  "runsPerReview": 1,
+  "generatedAt": "2026-12-14T01:47:26.230Z",
+  "measuredFrom": "2026-12-14T01:46:56.856Z",
+  "measuredTo": "2026-12-14T01:47:26.230Z",
+  "summary": {
+    "reviews": 20,
+    "allCapturedRate": 0.75,
+    "studyRecall": 0.9750418796354149,
+    "pmidRecall": 0.9479113878493237,
+    "missedStudies": 84,
+    "failures": {
+      "zeroHits": 0,
+      "invalidSubmission": 0,
+      "noSubmission": 0
+    },
+    "failureRate": 0,
+    "f7": 0.38851241631532574,
+    "reviewsWithoutSuccessfulRuns": 0,
+    "medianHits": 2373.5,
+    "tiers": {
+      "cc-by": {
+        "reviews": 5,
+        "allCapturedRate": 0.8,
+        "studyRecall": 0.9706185567010308,
+        "pmidRecall": 0.8991938972120639,
+        "missedStudies": 57,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0,
+        "f7": 0.506614102832741,
+        "reviewsWithoutSuccessfulRuns": 0,
+        "medianHits": 1378
+      },
+      "cc-by-nc": {
+        "reviews": 15,
+        "allCapturedRate": 0.7333333333333333,
+        "studyRecall": 0.9765163206135429,
+        "pmidRecall": 0.964150551395077,
+        "missedStudies": 27,
+        "failures": {
+          "zeroHits": 0,
+          "invalidSubmission": 0,
+          "noSubmission": 0
+        },
+        "failureRate": 0,
+        "f7": 0.3491451874761874,
+        "reviewsWithoutSuccessfulRuns": 0,
+        "medianHits": 3008
+      }
+    }
+  }
+}

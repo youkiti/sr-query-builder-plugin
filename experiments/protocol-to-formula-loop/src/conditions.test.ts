@@ -243,6 +243,18 @@ test('語の組と近接を許す版は、v1o から手順書の 2 か所だけ�
   expect(changed.filter((line) => !added.includes(line))).toEqual(base.filter((line) => !removed.includes(line)));
 });
 
+test('提出前に見直す版は、v15o の件数確認と提出の間に 2 行だけを足す', () => {
+  expect(loadConditions('v16o')).toEqual({ ...loadConditions('v15o'), version: 'v16o' });
+  const lines = (version: string) => procedureBody(readFileSync(join(__dirname, '../harness', version, 'procedure.md'), 'utf8')).split('\n');
+  const base = lines('v15o'), changed = lines('v16o');
+  const index = changed.findIndex((line) => line.startsWith('- `TOOL count formula.md`'));
+  expect(index).toBeGreaterThanOrEqual(0);
+  expect(changed[index + 1]).toContain('提出の前に 1 回だけ見直します');
+  expect(changed[index + 2]).toContain('10 通りのそれぞれが');
+  expect(changed[index + 3]).toMatch(/^- `TOOL submit formula\.md`/);
+  expect([...changed.slice(0, index + 1), ...changed.slice(index + 3)]).toEqual(base);
+});
+
 test('Gemini の推論を強くした版と三本を束ねる版を読み込み、手順の本文を保つ', () => {
   const single = loadConditions('v1g38h');
   const combined = loadConditions('v4g38h');
