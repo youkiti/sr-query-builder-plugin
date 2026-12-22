@@ -18,11 +18,18 @@ function setup(model: string, send: typeof fetch) {
   return { request, charges, rows: () => readSelectLedger(root), data: () => readFileSync(join(root, 'select-ledger.jsonl'), 'utf8') };
 }
 
-test('要求はそのまま送り、Anthropic の読み出しと二種類の書き込みを分ける', async () => {
-  const raw = { model: opus, usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 20, cache_creation_input_tokens: 7,
+test('単価を設定していない Claude は送信前に止める', async () => {
+  const send = jest.fn();
+  const s = setup('claude-sonnet-5-5', send);
+  await expect(s.request(url, init)).rejects.toThrow('モデルの単価がありません');
+  expect(send).not.toHaveBeenCalled();
+});
+
+test.each([opus, 'claude-opus-5-6'])('要求はそのまま送り、Anthropic の読み出しと二種類の書き込みを分ける（%s）', async (model) => {
+  const raw = { model, stop_reason: 'end_turn', usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 20, cache_creation_input_tokens: 7,
     cache_creation: { ephemeral_5m_input_tokens: 4, ephemeral_1h_input_tokens: 3 }, output_tokens_details: { thinking_tokens: 2 } } };
   const send = jest.fn(async () => json(raw));
-  const s = setup(opus, send);
+  const s = setup(model, send);
   const response = await s.request(url, init);
   expect(send).toHaveBeenCalledWith(url, init);
   expect(await response.json()).toEqual(raw);
@@ -55,7 +62,8 @@ test('OpenRouter の上流の費用を足す', async () => {
 
 test.each([[astra, astra + '-mini', ''], [opus, opus + '-2026', ''], [qwen, qwen, 'FAKE_SECRET']])(
   'モデルか提供元が異なれば終了行を残して停止する: %s', async (expected, model, provider) => {
-    const s = setup(expected, async () => json({ model, provider, usage: { cost: 0.01, input_tokens: 1, output_tokens: 1 } }));
+    const s = setup(expected, async () => json({ model, provider, ...(expected === opus ? { stop_reason: 'end_turn' } : {}),
+      usage: { cost: 0.01, input_tokens: 1, output_tokens: 1 } }));
     await expect(s.request(url, init)).rejects.toThrow(FatalRunError);
     expect(s.data()).toContain('"type":"end"');
     expect(s.data()).not.toContain('FAKE_SECRET');
@@ -63,7 +71,7 @@ test.each([[astra, astra + '-mini', ''], [opus, opus + '-2026', ''], [qwen, qwen
   });
 
 test.each([
-  { model: opus, raw: { content: [{}] } },
+  { model: opus, raw: { content: [{}], stop_reason: 'end_turn' } },
   { model: astra, raw: { model: 1, output: [{}] } },
   { model: qwen, raw: { model: qwen, choices: [{}] } },
 ])('中身がある応答でモデルか提供元が欠ければ終了行を残して停止する: $model', async ({ model, raw }) => {

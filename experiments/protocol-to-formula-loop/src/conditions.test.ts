@@ -297,3 +297,12 @@ test.each([{ thinkingLevel: undefined }, { thinkingLevel: 'low' }, { thinkingLev
   'アプリの接続と併用できない条件を拒否する: %j', (change) => {
     expect(() => validateConditions({ ...loadConditions('v1selast'), ...change }, 'v1selast')).toThrow();
   });
+
+test.each([['v11selopus56', 'v11selopus'], ['v11app56', 'v1app']])(
+  'Opus 5.6 の条件は版名とモデルだけを替える（%s）', (version, previous) => {
+    expect(loadConditions(version)).toEqual({ ...loadConditions(previous), version, model: 'claude-opus-5-6' });
+  });
+
+test('Gemini の定例測定の条件は版名だけを替える', () => {
+  expect(loadConditions('v11appgl')).toEqual({ ...loadConditions('v1appgl'), version: 'v11appgl' });
+});

@@ -3,7 +3,7 @@ import { redact } from '../../query-optimization-bench/ncbiEval';
 import { FatalRunError } from './openrouterAppProvider';
 import type { Charge, createSelectLedger, Job } from './selectLedger';
 
-// Anthropic の料金ページ、2026-12-13 確認。100 万トークンあたりのドル。
+// Anthropic の料金ページで Opus 5.5 は 2026-12-13、5.6 は 2026-12-23 確認。100 万トークンあたりのドル。
 const opus = { input: 4, write5m: 5, write1h: 8, read: 0.20, output: 20 };
 type Obj = Record<string, unknown>;
 const object = (value: unknown): value is Obj => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -29,8 +29,10 @@ function reservation(model: string, body: unknown) {
   const input = Buffer.byteLength(body) + 4096;
   const output = tokens(data.max_tokens ?? data.max_output_tokens) ?? 16000;
   const price = MODEL_PRICING[model];
-  // Anthropic のキャッシュの単価は Opus 5.5 の分しか持っていない。
-  if (!price || (resolveProviderId(model) === 'anthropic' && model !== 'claude-opus-5-5')) throw new FatalRunError('モデルの単価がありません');
+  // Anthropic のキャッシュの単価は Opus 5.5 と 5.6 の分だけを持つ。
+  if (!price || (resolveProviderId(model) === 'anthropic' && model !== 'claude-opus-5-5' && model !== 'claude-opus-5-6')) {
+    throw new FatalRunError('モデルの単価がありません');
+  }
   const rates = price.longPrompt && input > price.longPrompt.threshold ? price.longPrompt : price;
   const write = resolveProviderId(model) === 'anthropic' ? opus.write5m : rates.cacheWritePerMillion;
   return (input * (write ?? rates.inputPerMillion) + output * rates.outputPerMillion) / 1_000_000;

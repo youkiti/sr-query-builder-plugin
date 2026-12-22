@@ -22,9 +22,9 @@ import * as ncbi from './ncbi';
 
 jest.mock('dotenv', () => ({ config: jest.fn() }));
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
-const reply = (content: unknown[]) => ({ content, model: 'claude-fixed-response', usage: { input_tokens: 10, output_tokens: 2 } });
+const reply = (content: unknown[], stop_reason = 'end_turn') => ({ content, stop_reason, model: 'claude-fixed-response', usage: { input_tokens: 10, output_tokens: 2 } });
 const text = (value: string) => reply([{ type: 'text', text: value }]);
-const call = (name: string, input: unknown) => reply([{ type: 'tool_use', id: 'call1', name, input }]);
+const call = (name: string, input: unknown) => reply([{ type: 'tool_use', id: 'call1', name, input }], 'tool_use');
 const extraction = () => text(JSON.stringify({ framework_type: 'pico', research_question: '合成疑問', study_design: 'RCT',
   inclusion_criteria: '合成組入', exclusion_criteria: '合成除外', blocks: [{ block_label: 'A', description: '概念 A' },
     { block_label: 'B', description: '概念 B' }], combination_expression: '#1 AND #2', suggested_filter_ids: ['RCTfilter'] }));
@@ -219,8 +219,25 @@ test.each([undefined, '{', '{"status":"error"}'])('未記録・読めない・�
   expect(readFileSync(`${s.dir}.failed-20260101T000001Z/途中.txt`, 'utf8')).toBe('保存');
 });
 
-test('PubMed の通信失敗を提出なしにしない', async () => {
-  const s = setup([extraction(), call('write_formula', { content: formula }), call('tool', { command: 'count' }), done()]);
+test.each(['max_tokens', 'refusal', 'unknown'])('抽出の停止理由が %s なら 3 回まで試し、失敗分も記録する', async (reason) => {
+  const s = setup(Array.from({ length: 3 }, () => reply([], reason)));
+  expect(await main(s.args, s.runtime)).toBe(0);
+  expect(s.agent()).toMatchObject({ status: 'extraction_failed', extractionCalls: 3, generationCalls: 0,
+    promptTokens: 30, outputTokens: 6, respondedModels: ['claude-fixed-response'] });
+});
+
+test('生成の拒否は提出なしとして記録し、抽出の再試行分も使用量に含める', async () => {
+  const s = setup([reply([], 'max_tokens'), extraction(), reply([], 'refusal')]);
+  expect(await main(s.args, s.runtime)).toBe(0);
+  expect(s.agent()).toMatchObject({ status: 'no_submission', extractionCalls: 2, generationCalls: 1,
+    promptTokens: 30, outputTokens: 6 });
+  await main(s.args, s.runtime);
+  expect(s.fetchImpl).toHaveBeenCalledTimes(3);
+});
+
+test.each(['end_turn', 'refusal'])('PubMed の通信失敗を提出なしにしない（%s）', async (reason) => {
+  const s = setup([extraction(), call('write_formula', { content: formula }), call('tool', { command: 'count' }),
+    reason === 'end_turn' ? done() : reply([], reason)]);
   const fetchImpl = s.runtime.fetchImpl;
   s.runtime.fetchImpl = async (input, init) => String(input).includes('eutils') ? json({}, 400) : fetchImpl(input, init);
   expect(await main(s.args, s.runtime)).toBe(1);

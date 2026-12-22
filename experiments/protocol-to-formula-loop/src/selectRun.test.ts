@@ -24,7 +24,7 @@ function reply(model: string, step: number) {
   const input = step === 1 ? { content: formula } : { command: 'submit' };
   const text = step === 0 ? extraction : '終了';
   const usage = { input_tokens: 10, output_tokens: 2 };
-  if (model.startsWith('claude')) return json({ model, usage, content: [name
+  if (model.startsWith('claude')) return json({ model, usage, stop_reason: name ? 'tool_use' : 'end_turn', content: [name
     ? { type: 'tool_use', id: name, name, input } : { type: 'text', text }] });
   if (model.startsWith('gpt')) return json({ model, usage, status: 'completed', output: [name
     ? { type: 'function_call', name, call_id: name, arguments: JSON.stringify(input) }
@@ -122,6 +122,33 @@ test.each([401, 402, 403])('HTTP %i で後続の版も止める', async (status)
   s.failures.set(loadConditions(astra).model, status);
   expect(await s.run()).toBe(1);
   expect(existsSync(s.dir(opus))).toBe(false);
+});
+
+test.each([1, 6])('スキーマの強制に %i 回失敗しても抽出は 1 回と数え、全応答を記録する', async (failures) => {
+  const version = 'v11selopus56';
+  const s = setup([version]);
+  for (let i = 0; i < failures; i++) {
+    s.fetchImpl.mockResolvedValueOnce(json({ model: loadConditions(version).model, stop_reason: 'schema_enforcement_failed',
+      content: [], usage: { input_tokens: 10, output_tokens: 2 } }));
+  }
+  expect(await s.run()).toBe(0);
+  const agent = JSON.parse(readFileSync(join(s.dir(version), 'agent.json'), 'utf8'));
+  expect(agent).toMatchObject(failures === 6
+    ? { status: 'extraction_failed', extractionCalls: 1, generationCalls: 0, httpAttempts: 6,
+      promptTokens: 60, outputTokens: 12, finishReasons: { schema_enforcement_failed: 6 } }
+    : { status: 'completed', extractionCalls: 1, generationCalls: 3, httpAttempts: 5,
+      promptTokens: 50, outputTokens: 10, finishReasons: { schema_enforcement_failed: 1, end_turn: 2, tool_use: 2 } });
+});
+
+test.each(['max_tokens', 'refusal', 'unknown'])('生成の停止理由が %s なら再送せず提出なしとする', async (reason) => {
+  const s = setup();
+  const model = loadConditions(opus).model;
+  s.fetchImpl.mockResolvedValueOnce(reply(model, 0));
+  s.fetchImpl.mockResolvedValueOnce(json({ model, stop_reason: reason, content: [], usage: { input_tokens: 10, output_tokens: 2 } }));
+  expect(await s.run()).toBe(0);
+  expect(JSON.parse(readFileSync(join(s.dir(opus), 'agent.json'), 'utf8'))).toMatchObject({
+    status: 'no_submission', extractionCalls: 1, generationCalls: 1, httpAttempts: 2, promptTokens: 20, outputTokens: 4,
+  });
 });
 
 test('524 の送信は select では初回込みで 6 回、app-anthropic では 1 回に限る', async () => {
