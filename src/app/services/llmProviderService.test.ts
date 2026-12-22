@@ -69,15 +69,16 @@ describe('getOpenRouterApiKey', () => {
 
 describe('resolveSelectedModelKey', () => {
   test.each([
-    [undefined, 'a', undefined, undefined, 'claude-opus-5-5', 'anthropic', 'Anthropic', 'a'],
-    [undefined, 'a', 'g', undefined, 'claude-opus-5-5', 'anthropic', 'Anthropic', 'a'],
+    [undefined, 'a', undefined, undefined, 'claude-opus-5-6', 'anthropic', 'Anthropic', 'a'],
+    [undefined, 'a', 'g', undefined, 'claude-opus-5-6', 'anthropic', 'Anthropic', 'a'],
     [undefined, undefined, 'g', undefined, 'gemini-3.5-flash-lite', 'gemini', 'Gemini', 'g'],
-    [undefined, undefined, undefined, undefined, 'claude-opus-5-5', 'anthropic', 'Anthropic', null],
-    [undefined, undefined, undefined, 'or', 'claude-opus-5-5', 'anthropic', 'Anthropic', null],
+    [undefined, undefined, undefined, undefined, 'claude-opus-5-6', 'anthropic', 'Anthropic', null],
+    [undefined, undefined, undefined, 'or', 'claude-opus-5-6', 'anthropic', 'Anthropic', null],
     ['gemini-3.5-flash', 'a', 'g', 'or', 'gemini-3.6-flash', 'gemini', 'Gemini', 'g'],
     ['gemini-3.5-flash', 'a', undefined, 'or', 'gemini-3.6-flash', 'gemini', 'Gemini', null],
     ['qwen/qwen3-235b-a22b-2507', 'a', 'g', 'or', 'qwen/qwen3-235b-a22b-2507', 'openrouter', 'OpenRouter', 'or'],
     ['qwen/qwen3-235b-a22b-2507', 'a', 'g', undefined, 'qwen/qwen3-235b-a22b-2507', 'openrouter', 'OpenRouter', null],
+    ['claude-opus-5-5', 'a', 'g', 'or', 'claude-opus-5-6', 'anthropic', 'Anthropic', 'a'],
     ['claude-sonnet-5-5', 'a', 'g', 'or', 'claude-sonnet-5-5', 'anthropic', 'Anthropic', 'a'],
     ['claude-sonnet-5-5', undefined, 'g', 'or', 'claude-sonnet-5-5', 'anthropic', 'Anthropic', null],
   ])('保存モデル=%s Anthropic=%s Gemini=%s OpenRouter=%s', async (
@@ -118,9 +119,9 @@ describe('buildLlmProviderFactory', () => {
   });
 
   test.each([
-    ['a', undefined, 'claude-opus-5-5', 'anthropic'],
+    ['a', undefined, 'claude-opus-5-6', 'anthropic'],
     [undefined, 'g', 'gemini-3.5-flash-lite', 'gemini'],
-    ['a', 'g', 'claude-opus-5-5', 'anthropic'],
+    ['a', 'g', 'claude-opus-5-6', 'anthropic'],
   ])('モデル未保存で Anthropic=%s Gemini=%s なら %s / %s', async (anthropic, gemini, model, providerId) => {
     const { store } = memoryStore({
       [STORAGE_KEY_ANTHROPIC]: anthropic,
@@ -289,7 +290,7 @@ test('optimize_query は送信ごとに hook と新しい signal を使い、ロ
 });
 
 test.each([undefined, '', 'test-anthropic-key'])('Anthropic キーの読み取りと不足エラー: %s', async (key) => {
-  const { store } = memoryStore({ [STORAGE_KEY_LLM_MODEL]: 'claude-opus-5-5', [STORAGE_KEY_ANTHROPIC]: key });
+  const { store } = memoryStore({ [STORAGE_KEY_LLM_MODEL]: 'claude-opus-5-6', [STORAGE_KEY_ANTHROPIC]: key });
   await expect(getAnthropicApiKey(store)).resolves.toBe(key || null);
   const fetch = jest.fn().mockResolvedValue(jsonResponse({ content: [{ type: 'text', text: 'ok' }],
     id: 'log', webViewLink: 'https://example.test/log', usage: { input_tokens: 2, output_tokens: 3 } }));
@@ -301,7 +302,7 @@ test.each([undefined, '', 'test-anthropic-key'])('Anthropic キーの読み取�
   } else {
     const provider = (await result).forPurpose('extract_protocol');
     expect(provider.providerId).toBe('anthropic');
-    expect(provider.model).toBe('claude-opus-5-5');
+    expect(provider.model).toBe('claude-opus-5-6');
     await expect(provider.chat([{ role: 'user', content: 'q' }])).resolves.toMatchObject({ text: 'ok' });
     expect(fetch).toHaveBeenCalledWith('https://api.anthropic.com/v1/messages', expect.objectContaining({
       headers: expect.objectContaining({ 'x-api-key': key }),
@@ -310,7 +311,7 @@ test.each([undefined, '', 'test-anthropic-key'])('Anthropic キーの読み取�
 });
 
 test.each([
-  ['claude-opus-5-5', 'anthropic', STORAGE_KEY_ANTHROPIC],
+  ['claude-opus-5-6', 'anthropic', STORAGE_KEY_ANTHROPIC],
   ['gemini-3.5-flash-lite', 'gemini', STORAGE_KEY_GEMINI],
   ['openai/gpt-test', 'openrouter', STORAGE_KEY_OPENROUTER],
 ])('解決したプロバイダを保持し Anthropic にだけ medium を指定: %s', async (model, providerId, key) => {
@@ -420,7 +421,7 @@ test('同意を待ってから送信する', async () => {
   expect(fetch).toHaveBeenCalled();
 });
 
-test.each(['claude-opus-5-5', 'openai/gpt-test'])('送信先の許可が無いと送信せず、再試行しない: %s', async (model) => {
+test.each(['claude-opus-5-6', 'openai/gpt-test'])('送信先の許可が無いと送信せず、再試行しない: %s', async (model) => {
   const fetch = jest.fn();
   const hostPermissions = { contains: jest.fn().mockResolvedValue(false), request: jest.fn() };
   const factory = await buildLlmProviderFactory({
@@ -556,7 +557,7 @@ test('Astra は送信許可、同意の順で確認し、費用を記録する',
 test('OpenAI のキーだけでは自動選択せず、Sol の明示選択でそのキーを使う', async () => {
   const { store, data } = memoryStore({ [STORAGE_KEY_OPENAI]: 'dummy' });
   const initial = await resolveSelectedModelKey(store);
-  expect(initial.model).toBe('claude-opus-5-5');
+  expect(initial.model).toBe('claude-opus-5-6');
   expect(initial.apiKey === null).toBe(true);
   data[STORAGE_KEY_LLM_MODEL] = 'gpt-6.2-sol';
   const selected = await resolveSelectedModelKey(store);
@@ -584,4 +585,58 @@ test.each(['許可なし', '同意拒否', '同意処理なし'])('Astra は %s 
   await expect(provider.chat([])).rejects.toThrow(expected);
   await expect(provider.chatWithTools!('指示', [], [])).rejects.toThrow(expected);
   expect(fetch.mock.calls.length).toBe(0);
+});
+
+test.each([
+  ['schema_enforcement_failed', '成功', 3],
+  ['schema_enforcement_failed', 'schema_enforcement_failed', 3],
+  ['max_tokens', 'truncated', 1],
+  ['refusal', 'refusal', 1],
+  ['pause_turn', 'unexpected_stop', 1],
+] as const)('保存済み Opus 5.5 を 5.6 で送信し、%s → %s の全試行を計上する', async (reason, outcome, attempts) => {
+  const { store } = memoryStore({ [STORAGE_KEY_LLM_MODEL]: 'claude-opus-5-5', [STORAGE_KEY_ANTHROPIC]: 'fake' });
+  const rows: Record<string, unknown>[] = [];
+  const sends: string[] = [];
+  const fetch: typeof globalThis.fetch = async (url, init) => {
+    if (String(url).includes('api.anthropic.com')) {
+      sends.push(JSON.parse(String(init?.body)).model);
+      return jsonResponse({ model: 'reported', content: [{ type: 'text', text: '{}' }],
+        stop_reason: outcome === '成功' && sends.length === 3 ? 'end_turn' : reason,
+        usage: { input_tokens: 1000000, output_tokens: 1000000 } });
+    }
+    if (String(url).includes(':append')) {
+      const row = JSON.parse(String(init?.body)).values[0];
+      rows.push(Object.fromEntries(SHEET_HEADERS.LLMApiLog.map((key, i) => [key, row[i]])));
+    }
+    return jsonResponse({ id: 'log', webViewLink: 'link', values: [SHEET_HEADERS.LLMApiLog] });
+  };
+  const ensureAiConsent = jest.fn(async () => undefined);
+  let cost = 0;
+  const factory = await buildLlmProviderFactory({
+    store, google: { fetch, getAccessToken: async () => 'fake' }, spreadsheetId: 'sheet', llmLogFolderId: 'folder',
+    hostPermissions: { contains: async () => true, request: jest.fn() }, ensureAiConsent,
+    onCostAccumulate: amount => { cost += amount; },
+  });
+  expect(factory.model).toBe('claude-opus-5-6');
+  const beforeAttempt = jest.fn();
+  const provider = factory.forPurpose('extract_protocol', undefined, {
+    beforeAttempt, sleep: async () => { expect(factory.usedOn?.()).toBeNull(); },
+  });
+  const result = provider.chat([], { responseSchema: { type: 'object' } });
+  if (outcome === '成功') {
+    await expect(result).resolves.toMatchObject({ text: '{}' });
+    const day = String(rows[2]!.timestamp).slice(0, 10);
+    expect(factory.usedOn?.()).toEqual({ first: day, last: day });
+  } else {
+    await expect(result).rejects.toMatchObject({ name: 'LlmResponseError', kind: outcome });
+    expect(factory.usedOn?.()).toBeNull();
+  }
+  expect(ensureAiConsent).toHaveBeenCalledTimes(1);
+  expect(beforeAttempt).toHaveBeenCalledTimes(attempts);
+  expect(sends).toEqual(Array(attempts).fill('claude-opus-5-6'));
+  expect(cost).toBe(24 * attempts);
+  expect(rows).toHaveLength(attempts);
+  expect(rows.filter(row => row.error)).toHaveLength(outcome === '成功' ? 2 : attempts);
+  for (const row of rows) expect(row).toMatchObject({ model_reported: 'reported',
+    tokens_in: 1000000, tokens_out: 1000000, cost_estimate_usd: 24 });
 });

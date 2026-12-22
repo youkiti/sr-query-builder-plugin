@@ -36,6 +36,8 @@ export const MODEL_PRICING: Readonly<Record<string, ModelPricing>> = {
     longPrompt: { threshold: 272_000, inputPerMillion: 4, outputPerMillion: 15,
       cachedInputPerMillion: 0.20, cacheWritePerMillion: 5 },
   },
+  // 2026-12-23 時点の Anthropic 単価（USD / 100 万トークン）。
+  'claude-opus-5-6': { inputPerMillion: 4, outputPerMillion: 20 },
   // 2026-10-08 時点の Anthropic 単価（USD / 100 万トークン）。
   'claude-opus-5-5': { inputPerMillion: 4, outputPerMillion: 20 },
   'claude-sonnet-5-5': { inputPerMillion: 2, outputPerMillion: 10 },

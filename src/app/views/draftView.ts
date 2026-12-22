@@ -1109,7 +1109,7 @@ function renderQueryOptimization(container: HTMLElement, state: AppState, callba
   draftNotice.textContent = t('draft.optimize.aiGeneratedSearchFormulasAre');
   const costNotice = doc.createElement('p');
   costNotice.className = 'optimization__cost-notice';
-  costNotice.textContent = setup?.model === 'claude-opus-5-5'
+  costNotice.textContent = setup?.model === 'claude-opus-5-6'
     ? t('draft.optimize.guideAboutOrLessPer')
     : t('draft.optimize.costsHaveNotBeenBenchmarked');
   const benchmark = doc.createElement('a');

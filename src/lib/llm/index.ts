@@ -1,5 +1,8 @@
 export {
   LlmProviderError,
+  LlmResponseError,
+  asLlmResponseError,
+  type LlmResponseFailureKind,
   type ChatMessage,
   type ChatOptions,
   type ChatResponse,

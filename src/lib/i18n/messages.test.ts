@@ -1,13 +1,13 @@
 import { messageAreas } from './messages';
 
-const areas = ['common', 'shell', 'guide', 'home', 'protocol', 'blocks', 'seeds',
+const areas = ['llm', 'common', 'shell', 'guide', 'home', 'protocol', 'blocks', 'seeds',
   'draft', 'expand', 'edit', 'export', 'done', 'history', 'settings', 'popup', 'options'];
 
 function placeholders(value: string): string[] {
   return [...new Set(Array.from(value.matchAll(/\{(\w+)\}/g), match => match[1]!))].sort();
 }
 
-test('登録領域は指定の 16 個で、領域間のキー重複がない', () => {
+test('登録領域は指定の 17 個で、領域間のキー重複がない', () => {
   expect(Object.keys(messageAreas).sort()).toEqual(areas.sort());
   const keys = Object.values(messageAreas).flatMap(area => Object.keys(area.ja));
   expect(keys.length).toBe(new Set(keys).size);

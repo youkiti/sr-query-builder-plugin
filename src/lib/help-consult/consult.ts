@@ -1,12 +1,14 @@
 ﻿// 小節選択と回答を一度ずつ送り、終了理由・中止・タイムアウトと送信失敗を分類する。
 import { createProvider } from '../llm/providerFactory';
-import { LlmProviderError, type ChatResponse } from '../llm/LLMProvider';
+import { asLlmResponseError, LlmProviderError, type ChatResponse } from '../llm/LLMProvider';
 import { ensureLlmHostPermission, LlmHostPermissionMissingError, type LlmHostPermissions } from '../llm/hostPermissions';
 import { CONSULT_MODELS, type ConsultProviderId } from './model';
 import { buildAnswerPrompt, buildSelectionPrompt, validateSelectedIds } from './prompt';
 import type { ConsultFailureKind, ConsultResult, HelpLanguage, HelpSection } from './types';
 
 export function classifyConsultError(error: unknown): ConsultFailureKind {
+  const failure = asLlmResponseError(error);
+  if (failure) return failure.kind === 'truncated' ? 'truncated' : 'invalid_response';
   if (error instanceof LlmHostPermissionMissingError) {
     return 'permission_missing';
   }
@@ -28,7 +30,7 @@ export function classifyConsultError(error: unknown): ConsultFailureKind {
 }
 
 function responseFailure(response: ChatResponse): ConsultFailureKind | null {
-  if (['MAX_TOKENS', 'length', 'max_tokens'].includes(response.finishReason ?? '')) {
+  if (['MAX_TOKENS', 'length', 'max_tokens', 'model_context_window_exceeded'].includes(response.finishReason ?? '')) {
     return 'truncated';
   }
   if (['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'OTHER', 'content_filter', 'refusal']

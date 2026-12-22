@@ -1,6 +1,7 @@
 import { requestMetadata } from './requestMetadata';
 import {
   LlmProviderError,
+  LlmResponseError,
   type ChatMessage,
   type ChatOptions,
   type ChatResponse,
@@ -26,7 +27,7 @@ const ENDPOINT = 'https://api.anthropic.com/v1/messages';
 interface AnthropicResponse {
   model?: string;
   content?: unknown[];
-  stop_reason?: string;
+  stop_reason?: string | null;
   usage?: {
     input_tokens: number;
     output_tokens: number;
@@ -71,7 +72,7 @@ export class AnthropicProvider implements LLMProvider {
       };
     }
     options.onRequestSent?.(requestMetadata(body));
-    return this.readResponse(await this.request(body, options.signal));
+    return this.readResponse(await this.request(body, options.signal), options.responseSchema ? 'schema' : 'text');
   }
 
   async chatWithTools(system: string, messages: readonly ToolChatMessage[], tools: readonly ToolDefinition[],
@@ -85,14 +86,20 @@ export class AnthropicProvider implements LLMProvider {
     };
     options.onRequestSent?.(requestMetadata(body));
     const json = await this.request(body, options.signal);
+    const response = this.readResponse(json, 'tools');
     const content = json.content ?? [];
+    if (json.stop_reason === 'end_turn') {
+      return { ...response, content, toolCalls: [], stopReason: json.stop_reason };
+    }
     const toolCalls: ToolCall[] = [];
     for (const block of content) {
       if (block && typeof block === 'object' && 'type' in block && block.type === 'tool_use'
         && 'id' in block && typeof block.id === 'string' && 'name' in block && typeof block.name === 'string'
-        && 'input' in block) toolCalls.push({ id: block.id, name: block.name, input: block.input });
+        && block.id && block.name && 'input' in block && block.input && typeof block.input === 'object'
+        && !Array.isArray(block.input)) toolCalls.push({ id: block.id, name: block.name, input: block.input });
     }
-    return { ...this.readResponse(json), content, toolCalls, stopReason: json.stop_reason ?? null };
+    if (!toolCalls.length) throw new LlmResponseError('unexpected_stop', this.providerId, response);
+    return { ...response, content, toolCalls, stopReason: json.stop_reason ?? null };
   }
 
   private thinking(): Record<string, unknown> {
@@ -126,11 +133,19 @@ export class AnthropicProvider implements LLMProvider {
     return await res.json() as AnthropicResponse;
   }
 
-  private readResponse(json: AnthropicResponse): ChatResponse {
-    return {
-      text: (json.content ?? []).map((block) => block && typeof block === 'object'
-        && 'type' in block && block.type === 'text' && 'text' in block && typeof block.text === 'string'
-        ? block.text : '').join(''),
+  // 終了理由                         構造化         文章       道具
+  // end_turn                         最後の文章     全文       全文のみ
+  // tool_use                         想定外         全文       有効な呼び出し必須
+  // max_tokens / コンテキスト超過     途切れ         全文       途切れ
+  // refusal                          拒否           全文       拒否
+  // schema_enforcement_failed        形式失敗       形式失敗   形式失敗
+  // その他（欠落を含む）              想定外         全文       想定外
+  private readResponse(json: AnthropicResponse, mode: 'schema' | 'text' | 'tools'): ChatResponse {
+    const texts = (json.content ?? []).flatMap((block) => block && typeof block === 'object'
+      && 'type' in block && block.type === 'text' && 'text' in block && typeof block.text === 'string'
+      ? [block.text] : []);
+    const response: ChatResponse = {
+      text: texts.join(''),
       tokensIn: json.usage ? json.usage.input_tokens
         + (json.usage.cache_creation_input_tokens ?? 0)
         + (json.usage.cache_read_input_tokens ?? 0) : null,
@@ -139,5 +154,22 @@ export class AnthropicProvider implements LLMProvider {
       finishReason: json.stop_reason ?? null,
       modelReported: json.model ?? null,
     };
+    if (json.stop_reason === 'schema_enforcement_failed') {
+      throw new LlmResponseError('schema_enforcement_failed', this.providerId, response);
+    }
+    if (mode === 'text') return response;
+    switch (json.stop_reason) {
+      case 'end_turn':
+        if (mode === 'schema') response.text = texts[texts.length - 1] ?? '';
+        return response;
+      case 'max_tokens':
+      case 'model_context_window_exceeded':
+        throw new LlmResponseError('truncated', this.providerId, response);
+      case 'refusal':
+        throw new LlmResponseError('refusal', this.providerId, response);
+      case 'tool_use':
+        if (mode === 'tools') return response;
+    }
+    throw new LlmResponseError('unexpected_stop', this.providerId, response);
   }
 }

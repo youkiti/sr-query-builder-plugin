@@ -5,7 +5,7 @@ import { createProvider } from './providerFactory';
 
 describe('createProvider', () => {
   test.each([
-    ['anthropic', 'claude-opus-5-5'],
+    ['anthropic', 'claude-opus-5-6'],
     ['openrouter', 'gemini-3.5-flash-lite'],
   ] as const)('provider: %s でモデル省略なら %s を使う', (providerId, model) => {
     const provider = createProvider({ provider: providerId, apiKey: 'k' });
@@ -47,7 +47,7 @@ describe('createProvider', () => {
     const provider = createProvider({ apiKey: 'k' });
     expect(provider).toBeInstanceOf(AnthropicProvider);
     expect(provider.providerId).toBe('anthropic');
-    expect(provider.model).toBe('claude-opus-5-5');
+    expect(provider.model).toBe('claude-opus-5-6');
   });
 
   test('model / fetch オプションを渡せる', () => {
@@ -73,7 +73,7 @@ describe('createProvider', () => {
 
 test.each([undefined, 'anthropic'] as const)('Anthropic の解決と effort の引き渡し: %s', async (provider) => {
   const fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
-  const result = createProvider({ provider, apiKey: 'test-key', model: 'claude-opus-5-5', fetch, effort: 'max' });
+  const result = createProvider({ provider, apiKey: 'test-key', model: 'claude-opus-5-6', fetch, effort: 'max' });
   expect(result).toBeInstanceOf(AnthropicProvider);
   await result.chat([]);
   expect(JSON.parse(fetch.mock.calls[0][1].body).output_config).toEqual({ effort: 'max' });

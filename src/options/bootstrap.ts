@@ -30,6 +30,7 @@ import {
   DEFAULT_MODEL as DEFAULT_MODEL_ID,
   MAX_CUSTOM_MODELS as MAX_CUSTOM_MODELS_LIMIT,
   resolveProviderId,
+  replaceSavedModelId,
   resolveEffectiveModel,
   type CustomModel as CustomModelEntry,
 } from '@/lib/llm/modelRegistry';
@@ -204,7 +205,7 @@ function renderCustomModelsList(
 function parseCustomModels(raw: string | undefined): CustomModelEntry[] {
   if (!raw) return [];
   try {
-    return JSON.parse(raw) as CustomModelEntry[];
+    return (JSON.parse(raw) as CustomModelEntry[]).filter(({ id }) => replaceSavedModelId(id) === id);
   } catch {
     return [];
   }
@@ -386,6 +387,11 @@ export async function startOptions(doc: Document, deps: OptionsDeps): Promise<vo
   addCustomModelBtn?.addEventListener('click', async () => {
     const id = customModelIdInput?.value.trim() ?? '';
     const label = customModelLabelInput?.value.trim();
+    const replacement = replaceSavedModelId(id);
+    if (replacement !== id) {
+      if (status) setText(status, () => t('options.replacedId', { old: id, replacement }));
+      return;
+    }
     if (!id) {
       if (status) setText(status, () => t('options.missingId'));
       return;

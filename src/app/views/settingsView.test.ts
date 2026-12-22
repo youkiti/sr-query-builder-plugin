@@ -196,7 +196,7 @@ describe('createSettingsView - Gemini プラン判定', () => {
     expect(next.querySelector<HTMLInputElement>('#settings-openai-key')!.value === input.value).toBe(true);
     expect(next.querySelector('.settings__status')?.textContent).toContain('OpenAI: 保存済み');
     const select = next.querySelector<HTMLSelectElement>('#settings-llm-model')!;
-    expect(select.value).toBe('claude-opus-5-5');
+    expect(select.value).toBe('claude-opus-5-6');
     expect(Array.from(select.querySelectorAll<HTMLOptionElement>('optgroup[label="OpenAI"] option'), o => o.value))
       .toEqual(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol']);
     hostPermissions.request.mockClear();
@@ -204,6 +204,24 @@ describe('createSettingsView - Gemini プラン判定', () => {
     select.dispatchEvent(new Event('change'));
     expect(store['llm.selectedModel']).toBe('gpt-6.3-astra');
     expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
+  });
+
+  test('置き換え済みのカスタムモデルを一覧から除き、再追加時は後継を案内する', async () => {
+    const id = 'claude-opus-5-5';
+    const store = { 'llm.customModels': JSON.stringify([{ id }, { id: 'vendor/keep' }]) };
+    const deps = buildDeps(store);
+    const container = render(deps);
+    await flush();
+    const select = container.querySelector<HTMLSelectElement>('#settings-llm-model')!;
+    const ids = Array.from(select.options, option => option.value);
+    expect(ids).not.toContain(id);
+    expect(ids).toContain('vendor/keep');
+    container.querySelector<HTMLInputElement>('#settings-custom-model-id')!.value = id;
+    container.querySelector<HTMLButtonElement>('.settings__custom-model-form > button')!.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(container.querySelector('.settings__status')?.textContent)
+      .toContain('claude-opus-5-5 は claude-opus-5-6 に置き換わっています');
+    expect(deps.writeKey).not.toHaveBeenCalledWith('llm.customModels', expect.anything());
   });
 
   test('選択が空のとき、空 ID の一覧外モデルを追加しない', async () => {
@@ -239,10 +257,10 @@ describe('createSettingsView - Gemini プラン判定', () => {
   });
 
   test.each([
-    ['a', '', 'claude-opus-5-5'],
+    ['a', '', 'claude-opus-5-6'],
     ['', 'g', 'gemini-3.5-flash-lite'],
-    ['a', 'g', 'claude-opus-5-5'],
-    ['', '', 'claude-opus-5-5'],
+    ['a', 'g', 'claude-opus-5-6'],
+    ['', '', 'claude-opus-5-6'],
   ])('モデル未保存の初期表示: Anthropic=%s Gemini=%s → %s', async (anthropic, gemini, model) => {
     const store: Record<string, string> = { 'apiKeys.anthropic': anthropic, 'apiKeys.gemini': gemini };
     const deps = buildDeps(store, jest.fn(async () => 'paid' as const));
@@ -253,13 +271,14 @@ describe('createSettingsView - Gemini プラン判定', () => {
   });
 
   test.each([
+    ['claude-opus-5-5', '', '', 'claude-opus-5-6'],
     ['gemini-3.5-flash', '', '', 'gemini-3.6-flash'],
     ['qwen/qwen3-235b-a22b-2507', 'a', 'g', 'qwen/qwen3-235b-a22b-2507'],
     [undefined, '', '', undefined],
     ['', '  ', '  ', undefined],
     [undefined, '', 'g', 'gemini-3.5-flash-lite'],
-    [undefined, 'a', '', 'claude-opus-5-5'],
-    [undefined, 'a', 'g', 'claude-opus-5-5'],
+    [undefined, 'a', '', 'claude-opus-5-6'],
+    [undefined, 'a', 'g', 'claude-opus-5-6'],
   ])('保存モデル=%s 入力 Anthropic=%s Gemini=%s → %s', async (saved, anthropic, gemini, model) => {
     const store: Record<string, string> = { 'apiKeys.openrouter': 'or' };
     if (saved !== undefined) store['llm.selectedModel'] = saved;
@@ -454,11 +473,11 @@ describe('createSettingsView - Gemini プラン判定', () => {
     expect(values).toContain('gemini-3.5-flash-lite');
   });
 
-  test('モデル未保存なら既定で claude-opus-5-5 が選択される', async () => {
+  test('モデル未保存なら既定で claude-opus-5-6 が選択される', async () => {
     const container = render(buildDeps({}));
     await flush();
     const select = container.querySelector('#settings-llm-model') as HTMLSelectElement;
-    expect(select.value).toBe('claude-opus-5-5');
+    expect(select.value).toBe('claude-opus-5-6');
   });
 
   test('保存済み gemini-3.5-flash は後継を選択し、保存操作で書き戻す', async () => {
@@ -478,7 +497,7 @@ describe('createSettingsView - Gemini プラン判定', () => {
 
 describe('設定画面の Anthropic 設定', () => {
   test.each(['', 'saved-key'])('キーの保存・復元と pending の解除: %s', async (key) => {
-    const store: Record<string, string> = { 'llm.selectedModel': 'claude-opus-5-5',
+    const store: Record<string, string> = { 'llm.selectedModel': 'claude-opus-5-6',
       'apiKeys.anthropic': key, pendingOpenAppTab: '1' };
     const deps: SettingsViewCallbacks = {
       readKey: async (k) => store[k], writeKey: async (k, v) => { store[k] = v; },
@@ -559,8 +578,8 @@ test.each([false, true])('アプリ内の保存クリックで送信許可を求
 });
 
 test.each([
-  ['claude-opus-5-5', 'https://api.anthropic.com/*', true],
-  ['claude-opus-5-5', 'https://api.anthropic.com/*', false],
+  ['claude-opus-5-6', 'https://api.anthropic.com/*', true],
+  ['claude-opus-5-6', 'https://api.anthropic.com/*', false],
   ['qwen/qwen3-235b-a22b-2507', 'https://openrouter.ai/*', true],
   ['qwen/qwen3-235b-a22b-2507', 'https://openrouter.ai/*', false],
 ] as const)('アプリ内のモデル変更で許可を先に要求し、即時保存する: %s / %s / %s', async (model, origin, allowed) => {

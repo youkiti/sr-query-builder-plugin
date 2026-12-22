@@ -1,3 +1,4 @@
+import { llmJa, llmEn } from './llm';
 import { commonJa, commonEn } from './common';
 import { shellJa, shellEn } from './shell';
 import { guideJa, guideEn } from './guide';
@@ -16,6 +17,7 @@ import { popupJa, popupEn } from './popup';
 import { optionsJa, optionsEn } from './options';
 
 export const messageAreas = {
+  llm: { ja: llmJa, en: llmEn },
   common: { ja: commonJa, en: commonEn },
   shell: { ja: shellJa, en: shellEn },
   guide: { ja: guideJa, en: guideEn },
@@ -35,6 +37,7 @@ export const messageAreas = {
 } as const;
 
 export const jaMessages = {
+  ...llmJa,
   ...commonJa,
   ...shellJa,
   ...guideJa,
@@ -54,6 +57,7 @@ export const jaMessages = {
 } as const;
 
 export const enMessages = {
+  ...llmEn,
   ...commonEn,
   ...shellEn,
   ...guideEn,

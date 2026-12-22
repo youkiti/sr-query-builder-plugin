@@ -1,5 +1,5 @@
 import { SHEET_HEADERS } from '@/domain/sheetsSchema';
-import type { LLMProvider } from '@/lib/llm';
+import { LlmResponseError, type LLMProvider } from '@/lib/llm';
 import {
   createStore,
   type AppState,
@@ -1068,7 +1068,7 @@ describe('fetchBoundaryCandidates', () => {
       ).rejects.toThrow('esearch failed: HTTP 503');
     });
 
-    test('LLM の応答から specific 式を組み立てられなければ現式へフォールバックする（design_failed）', async () => {
+    test.each(['不正な形式', '途中終了'])('specific 式の応答が%sなら現式へフォールバックする（design_failed）', async reason => {
       const store = createStore(makeState());
       const esearchUrls: string[] = [];
       const eutilsFetch = jest.fn().mockImplementation(async (url: string) => {
@@ -1083,6 +1083,12 @@ describe('fetchBoundaryCandidates', () => {
         .mockReturnValue(
           insideProvider({ designText: 'not json at all', picks: [{ pmid: '222', reason: 'ok' }] })
         );
+      if (reason === '途中終了') {
+        forPurpose.mockReturnValueOnce({
+          chat: jest.fn().mockRejectedValue(new LlmResponseError('truncated', 'anthropic',
+            { text: '', tokensIn: 1, tokensOut: 1, raw: {} })),
+        });
+      }
       const result = await fetchBoundaryCandidates({
         google: {
           fetch: emptySeedGoogleFetch() as unknown as typeof fetch,
@@ -1105,7 +1111,7 @@ describe('fetchBoundaryCandidates', () => {
       expect(forPurpose).toHaveBeenCalledWith('pick_seed');
     });
 
-    test('設計 LLM の呼び出しが SkillResponseError 以外で失敗したら伝播する（API キー欠落等）', async () => {
+    test('設計 LLM の呼び出しが応答以外の理由で失敗したら伝播する（API キー欠落等）', async () => {
       const store = createStore(makeState());
       const eutilsFetch = jest.fn();
       const forPurpose = jest.fn().mockReturnValue({

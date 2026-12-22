@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { LlmProviderId } from '@/domain/llmApiLog';
 
 /**
@@ -101,5 +102,30 @@ export class LlmProviderError extends Error {
     this.providerId = providerId;
     this.status = status;
     this.responseBody = responseBody;
+  }
+}
+
+export type LlmResponseFailureKind = 'schema_enforcement_failed' | 'truncated' | 'refusal' | 'unexpected_stop';
+
+/** HTTP 200 で返ったが、結果として使えない応答。課金された使用量を残すため応答を持つ。 */
+export class LlmResponseError extends LlmProviderError {
+  constructor(readonly kind: LlmResponseFailureKind, providerId: LlmProviderId, readonly response: ChatResponse) {
+    super(t(`llm.responseError.${kind}`), providerId, null, '');
+    this.name = 'LlmResponseError';
+  }
+}
+
+/** tsx でモジュールが重複しても判定できるよう、instanceof でなく name と kind で見る。 */
+export function asLlmResponseError(err: unknown): LlmResponseError | null {
+  if (!err || typeof err !== 'object' || !('name' in err) || err.name !== 'LlmResponseError'
+    || !('kind' in err)) return null;
+  switch (err.kind) {
+    case 'schema_enforcement_failed':
+    case 'truncated':
+    case 'refusal':
+    case 'unexpected_stop':
+      return err as LlmResponseError;
+    default:
+      return null;
   }
 }

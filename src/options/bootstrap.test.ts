@@ -108,7 +108,7 @@ describe('startOptions', () => {
     expect(next.querySelector<HTMLInputElement>('#openai-api-key')!.value === input.value).toBe(true);
     expect(next.querySelector('#options-status')?.textContent).toContain('OpenAI: 保存済み');
     const select = next.querySelector<HTMLSelectElement>('#llm-model-select')!;
-    expect(select.value).toBe('claude-opus-5-5');
+    expect(select.value).toBe('claude-opus-5-6');
     expect(Array.from(select.querySelectorAll<HTMLOptionElement>('optgroup[label="OpenAI"] option'), o => o.value))
       .toEqual(['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-sol']);
     hostPermissions.request.mockClear();
@@ -116,6 +116,24 @@ describe('startOptions', () => {
     select.dispatchEvent(new Event('change'));
     expect(store['llm.selectedModel']).toBe('gpt-6.3-astra');
     expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.openai.com/*'] });
+  });
+
+  test('置き換え済みのカスタムモデルを一覧から除き、再追加時は後継を案内する', async () => {
+    const id = 'claude-opus-5-5';
+    const store = { 'llm.customModels': JSON.stringify([{ id }, { id: 'vendor/keep' }]) };
+    const deps = readStoredValues(store);
+    const container = buildDocument();
+    await startOptions(container, deps);
+    const select = container.querySelector<HTMLSelectElement>('#llm-model-select')!;
+    const ids = Array.from(select.options, option => option.value);
+    expect(ids).not.toContain(id);
+    expect(ids).toContain('vendor/keep');
+    container.querySelector<HTMLInputElement>('#custom-model-id')!.value = id;
+    container.querySelector<HTMLButtonElement>('#add-custom-model')!.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(container.querySelector('#options-status')?.textContent)
+      .toContain('claude-opus-5-5 は claude-opus-5-6 に置き換わっています');
+    expect(deps.writeKey).not.toHaveBeenCalledWith('llm.customModels', expect.anything());
   });
 
   test('選択が空のとき、空 ID の一覧外モデルを追加しない', async () => {
@@ -151,10 +169,10 @@ describe('startOptions', () => {
   });
 
   test.each([
-    ['a', '', 'claude-opus-5-5'],
+    ['a', '', 'claude-opus-5-6'],
     ['', 'g', 'gemini-3.5-flash-lite'],
-    ['a', 'g', 'claude-opus-5-5'],
-    ['', '', 'claude-opus-5-5'],
+    ['a', 'g', 'claude-opus-5-6'],
+    ['', '', 'claude-opus-5-6'],
   ])('モデル未保存の初期表示: Anthropic=%s Gemini=%s → %s', async (anthropic, gemini, model) => {
     const store: Record<string, string> = { 'apiKeys.anthropic': anthropic, 'apiKeys.gemini': gemini };
     const container = buildDocument();
@@ -165,13 +183,14 @@ describe('startOptions', () => {
   });
 
   test.each([
+    ['claude-opus-5-5', '', '', 'claude-opus-5-6'],
     ['gemini-3.5-flash', '', '', 'gemini-3.6-flash'],
     ['qwen/qwen3-235b-a22b-2507', 'a', 'g', 'qwen/qwen3-235b-a22b-2507'],
     [undefined, '', '', undefined],
     ['', '  ', '  ', undefined],
     [undefined, '', 'g', 'gemini-3.5-flash-lite'],
-    [undefined, 'a', '', 'claude-opus-5-5'],
-    [undefined, 'a', 'g', 'claude-opus-5-5'],
+    [undefined, 'a', '', 'claude-opus-5-6'],
+    [undefined, 'a', 'g', 'claude-opus-5-6'],
   ])('保存モデル=%s 入力 Anthropic=%s Gemini=%s → %s', async (saved, anthropic, gemini, model) => {
     const store: Record<string, string> = { 'apiKeys.openrouter': 'or' };
     if (saved !== undefined) store['llm.selectedModel'] = saved;
@@ -250,12 +269,12 @@ describe('startOptions', () => {
     expect(groups).toContain('OpenRouter');
   });
 
-  test('モデル未保存なら既定で claude-opus-5-5 が選択される', async () => {
+  test('モデル未保存なら既定で claude-opus-5-6 が選択される', async () => {
     const doc = buildDocument();
     const deps = readStoredValues({});
     await startOptions(doc, deps);
     const select = doc.getElementById('llm-model-select') as HTMLSelectElement;
-    expect(select.value).toBe('claude-opus-5-5');
+    expect(select.value).toBe('claude-opus-5-6');
   });
 
   test('保存済み gemini-3.5-flash は後継を選択し、保存操作で書き戻す', async () => {
@@ -911,7 +930,7 @@ describe('Options の Anthropic 設定', () => {
     doc.body.innerHTML = `<p id="options-status"></p><div id="anthropic-card"></div>
       <input id="anthropic-api-key" /><select id="llm-model-select"></select><button id="save-keys"></button>
       <input id="custom-model-id" /><button id="add-custom-model"></button>`;
-    const store: Record<string, string> = { 'llm.selectedModel': 'claude-opus-5-5',
+    const store: Record<string, string> = { 'llm.selectedModel': 'claude-opus-5-6',
       'apiKeys.anthropic': key, pendingOpenAppTab: '1' };
     const deps: OptionsDeps = {
       readKey: async (k) => store[k], writeKey: async (k, v) => { store[k] = v; },
@@ -995,7 +1014,7 @@ test.each([false, true])('Options の保存クリックで送信許可を求め�
   expect(hostPermissions.request).toHaveBeenCalledWith({ origins: ['https://api.anthropic.com/*'] });
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(data['apiKeys.anthropic']).toBe('fake');
-  expect(data['llm.selectedModel']).toBe('claude-opus-5-5');
+  expect(data['llm.selectedModel']).toBe('claude-opus-5-6');
   expect(doc.body.textContent?.includes('許可がないため、このプロバイダには送信できません')).toBe(!allowed);
   hostPermissions.request.mockResolvedValue(true);
   Array.from(doc.querySelectorAll('button')).find((button) => button.textContent?.startsWith('Anthropic への'))!.click();
@@ -1004,8 +1023,8 @@ test.each([false, true])('Options の保存クリックで送信許可を求め�
 });
 
 test.each([
-  ['claude-opus-5-5', 'https://api.anthropic.com/*', true],
-  ['claude-opus-5-5', 'https://api.anthropic.com/*', false],
+  ['claude-opus-5-6', 'https://api.anthropic.com/*', true],
+  ['claude-opus-5-6', 'https://api.anthropic.com/*', false],
   ['qwen/qwen3-235b-a22b-2507', 'https://openrouter.ai/*', true],
   ['qwen/qwen3-235b-a22b-2507', 'https://openrouter.ai/*', false],
 ] as const)('Options のモデル変更で許可を先に要求し、即時保存する: %s / %s / %s', async (model, origin, allowed) => {

@@ -15,8 +15,8 @@ test('道具の要求と応答を扱い、thinking を含む配列を次の往�
     { type: 'text', text: 'b' }];
   const raw = { content, stop_reason: 'tool_use', usage: { input_tokens: 10, output_tokens: 20,
     cache_creation_input_tokens: 30, cache_read_input_tokens: 40 } };
-  const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(raw)).mockResolvedValueOnce(jsonResponse({}));
-  const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-5', fetch });
+  const fetch = jest.fn().mockResolvedValueOnce(jsonResponse(raw)).mockResolvedValueOnce(jsonResponse({ stop_reason: 'end_turn' }));
+  const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-6', fetch });
   const tools = [{ name: 'tool', description: '道具', inputSchema: { type: 'object' } }];
   const signal = new AbortController().signal;
   const result = await provider.chatWithTools('system', [{ role: 'user', content: 'start' }], tools, { signal });
@@ -25,7 +25,7 @@ test('道具の要求と応答を扱い、thinking を含む配列を次の往�
     toolCalls: [{ id: 'toolu_1', name: 'tool', input: { command: 'check' } }] });
   expect(result.content).toBe(content);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-    model: 'claude-opus-5-5', system: 'system', messages: [{ role: 'user', content: 'start' }],
+    model: 'claude-opus-5-6', system: 'system', messages: [{ role: 'user', content: 'start' }],
     tools: [{ name: 'tool', description: '道具', input_schema: { type: 'object' } }],
     max_tokens: 16000, thinking: { type: 'adaptive' }, cache_control: { type: 'ephemeral' },
   });
@@ -39,14 +39,15 @@ test('道具の要求と応答を扱い、thinking を含む配列を次の往�
   expect(second).not.toHaveProperty('tool_choice');
 });
 
-test.each(['claude-haiku-4-5-20251001', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'])(
+test.each(['claude-haiku-4-5-20251001', 'claude-opus-5-5', 'claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5'])(
   'chat と道具呼び出しでモデルに応じて thinking を指定する: %s', async (model) => {
-    const fetch = jest.fn().mockResolvedValue(jsonResponse({}));
+    const fetch = jest.fn().mockResolvedValue(jsonResponse({ stop_reason: 'end_turn' }));
     const provider = new AnthropicProvider({ apiKey: 'test-key', model, fetch });
     await provider.chat([]);
     await provider.chatWithTools('', [], []);
     for (const [, init] of fetch.mock.calls) {
       const body = JSON.parse(init.body);
+      for (const key of ['tool_choice', 'temperature', 'top_p', 'top_k']) expect(body).not.toHaveProperty(key);
       if (model === 'claude-haiku-4-5-20251001') expect(body).not.toHaveProperty('thinking');
       else expect(body.thinking).toEqual({ type: 'adaptive' });
     }
@@ -55,7 +56,7 @@ test.each(['claude-haiku-4-5-20251001', 'claude-opus-5-5', 'claude-sonnet-5-5', 
 
 test('道具呼び出しの失敗もキーを除去した共通の例外になる', async () => {
   const fetch = jest.fn().mockResolvedValue(jsonResponse({ error: 'test-secret' }, 529));
-  const provider = new AnthropicProvider({ apiKey: 'test-secret', model: 'claude-opus-5-5', fetch });
+  const provider = new AnthropicProvider({ apiKey: 'test-secret', model: 'claude-opus-5-6', fetch });
   await expect(provider.chatWithTools('', [], [])).rejects.toMatchObject({ status: 529,
     responseBody: '{"error":"[REDACTED]"}' });
 });
@@ -68,11 +69,11 @@ test('Messages API のヘッダ・ロール・system・既定値を送り、text
       cache_creation_input_tokens: 30, cache_read_input_tokens: 40 },
   };
   const fetch = jest.fn().mockResolvedValue(jsonResponse(raw));
-  const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-5', fetch });
+  const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-6', fetch });
   const signal = new AbortController().signal;
   const result = await provider.chat([
     { role: 'system', content: 's1' }, { role: 'user', content: 'q' },
-    { role: 'system', content: 's2' }, { role: 'model', content: 'a' },
+    { role: 'system', content: 's2' }, { role: 'model', content: 'a' }, { role: 'user', content: '続き' },
   ], { temperature: 0.3, signal, responseFormat: 'json' });
   expect(provider.providerId).toBe('anthropic');
   expect(fetch).toHaveBeenCalledWith('https://api.anthropic.com/v1/messages', {
@@ -82,8 +83,9 @@ test('Messages API のヘッダ・ロール・system・既定値を送り、text
     body: expect.any(String),
   });
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-    model: 'claude-opus-5-5', max_tokens: 16000, thinking: { type: 'adaptive' },
-    system: 's1\n\ns2', messages: [{ role: 'user', content: 'q' }, { role: 'assistant', content: 'a' }],
+    model: 'claude-opus-5-6', max_tokens: 16000, thinking: { type: 'adaptive' },
+    system: 's1\n\ns2', messages: [{ role: 'user', content: 'q' }, { role: 'assistant', content: 'a' },
+      { role: 'user', content: '続き' }],
   });
   expect(result).toEqual({ modelReported: null, finishReason: 'end_turn', text: 'ab', tokensIn: 80, tokensOut: 20, raw });
   expect(result.raw).toBe(raw);
@@ -91,12 +93,12 @@ test('Messages API のヘッダ・ロール・system・既定値を送り、text
 
 test.each<AnthropicEffort | undefined>([undefined, 'low', 'medium', 'high', 'xhigh', 'max'])(
   'スキーマと effort=%s を同じ output_config に入れる', async (effort) => {
-    const fetch = jest.fn().mockResolvedValue(jsonResponse({}));
-    const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-5', fetch, effort });
+    const fetch = jest.fn().mockResolvedValue(jsonResponse({ stop_reason: 'end_turn' }));
+    const provider = new AnthropicProvider({ apiKey: 'test-key', model: 'claude-opus-5-6', fetch, effort });
     const schema = { type: 'object', properties: {}, additionalProperties: false };
     await provider.chat([], { responseSchema: schema, maxOutputTokens: 512 });
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-      model: 'claude-opus-5-5', messages: [], max_tokens: 512, thinking: { type: 'adaptive' },
+      model: 'claude-opus-5-6', messages: [], max_tokens: 512, thinking: { type: 'adaptive' },
       output_config: { format: { type: 'json_schema', schema }, ...(effort ? { effort } : {}) },
     });
   }
@@ -160,8 +162,8 @@ test('fetch 未注入なら globalThis.fetch を使う', async () => {
 });
 
 test('記録する生成設定は chat と道具呼び出しの送信本文に一致する', async () => {
-  const fetch = jest.fn().mockResolvedValue(jsonResponse({ model: 'claude-actual' }));
-  const provider = new AnthropicProvider({ apiKey: 'fake', model: 'claude-opus-5-5', effort: 'medium', fetch });
+  const fetch = jest.fn().mockResolvedValue(jsonResponse({ model: 'claude-actual', stop_reason: 'end_turn' }));
+  const provider = new AnthropicProvider({ apiKey: 'fake', model: 'claude-opus-5-6', effort: 'medium', fetch });
   const onRequestSent = jest.fn();
   const response = await provider.chat([], { temperature: 0.1, responseSchema: { type: 'object' }, onRequestSent });
   expect(response.modelReported).toBe('claude-actual');
@@ -179,4 +181,51 @@ test('記録する生成設定は chat と道具呼び出しの送信本文に�
     expect(body).not.toHaveProperty('temperature');
   }
   expect(onRequestSent.mock.calls[1]![0].generationSettingsSent.cache_control).toEqual({ type: 'ephemeral' });
+});
+
+describe.each(['claude-opus-5-6', 'claude-opus-5-5', 'claude-haiku-5-5'])('%s の終了理由', model => {
+  const schemaFailure = 'schema_enforcement_failed';
+  const unexpected = 'unexpected_stop';
+  test.each([
+    ['end_turn', null, null, null],
+    ['tool_use', unexpected, null, null],
+    ['max_tokens', 'truncated', null, 'truncated'],
+    ['model_context_window_exceeded', 'truncated', null, 'truncated'],
+    ['refusal', 'refusal', null, 'refusal'],
+    [schemaFailure, schemaFailure, schemaFailure, schemaFailure],
+    ['stop_sequence', unexpected, null, unexpected],
+    ['pause_turn', unexpected, null, unexpected],
+    ['unknown', unexpected, null, unexpected],
+    [null, unexpected, null, unexpected],
+    [undefined, unexpected, null, unexpected],
+  ] as const)('%s の構造化出力・文章・道具を区別する', async (reason, schemaError, textError, toolError) => {
+    const call = { id: 'a', name: 'tool', input: { command: 'submit' } };
+    const raw = {
+      ...(reason === undefined ? {} : { stop_reason: reason }), model: 'reported',
+      usage: { input_tokens: 11, output_tokens: 12 },
+      content: [{ type: 'text', text: '{"n":' }, { type: 'text', text: '{"n":1}' }, { type: 'tool_use', ...call }],
+    };
+    const fetch = jest.fn().mockResolvedValue(jsonResponse(raw));
+    const provider = new AnthropicProvider({ apiKey: 'fake', model, fetch });
+    const full = { text: '{"n":{"n":1}', tokensIn: 11, tokensOut: 12, modelReported: 'reported',
+      finishReason: reason ?? null, raw };
+    const failure = (kind: string) => ({ name: 'LlmResponseError', kind, providerId: 'anthropic',
+      status: null, responseBody: '', response: full });
+    const schema = provider.chat([], { responseSchema: { type: 'object' } });
+    if (schemaError) await expect(schema).rejects.toMatchObject(failure(schemaError));
+    else await expect(schema).resolves.toEqual({ ...full, text: '{"n":1}' });
+    const text = provider.chat([]);
+    if (textError) await expect(text).rejects.toMatchObject(failure(textError));
+    else await expect(text).resolves.toEqual(full);
+    const tools = provider.chatWithTools('', [], []);
+    if (toolError) await expect(tools).rejects.toMatchObject(failure(toolError));
+    else await expect(tools).resolves.toMatchObject({ ...full, toolCalls: reason === 'tool_use' ? [call] : [] });
+  });
+
+  test('有効な道具の呼び出しがない tool_use は想定外の終了とする', async () => {
+    const raw = { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'a', name: 'tool', input: null }] };
+    const fetch = jest.fn().mockResolvedValue(jsonResponse(raw));
+    await expect(new AnthropicProvider({ apiKey: 'fake', model, fetch }).chatWithTools('', [], []))
+      .rejects.toMatchObject({ kind: 'unexpected_stop', response: { raw, finishReason: 'tool_use' } });
+  });
 });

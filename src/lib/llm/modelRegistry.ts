@@ -27,7 +27,7 @@ export const BUILTIN_MODELS: readonly ModelDef[] = [
   { id: 'qwen/qwen3-235b-a22b-2507', label: 'Qwen3 235B Instruct', provider: 'openrouter' },
   { id: 'deepseek/deepseek-v4-flash', label: 'DeepSeek V4 Flash', provider: 'openrouter' },
   { id: 'qwen/qwen4-35b-a3b', label: 'Qwen4 35B-A3B', provider: 'openrouter' },
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', provider: 'anthropic' },
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', provider: 'anthropic' },
   { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', provider: 'anthropic' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', provider: 'anthropic' },
   { id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra', provider: 'openai' },
@@ -48,13 +48,15 @@ export function usesAgentDraft(providerId: LlmProviderId | undefined, modelId?: 
     || AGENT_DRAFT_MODELS.some((model) => model.provider === providerId && model.id === modelId);
 }
 
-export const DEFAULT_MODEL = 'claude-opus-5-5';
+export const DEFAULT_MODEL = 'claude-opus-5-6';
 export const LEGACY_DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 export const MODEL_BENCHMARK_URL = 'https://github.com/youkiti/sr-query-builder-plugin#benchmark';
 
 // Gemini 2.0 Flash は 2026-06-01 に停止済み。
 // Gemini 3.5 Flash への要求は Google が 3.6 Flash へ転送するため、保存済みの選択を置き換える。
 export const MODEL_ID_REPLACEMENTS: Readonly<Record<string, string>> = {
+  // 5.5 を選んでいた利用者も 5.6 に切り替える（2026-12-23、依頼者の決定）
+  'claude-opus-5-5': 'claude-opus-5-6',
   'gemini-2.0-flash': 'gemini-3.5-flash-lite',
   'gemini-3.5-flash': 'gemini-3.6-flash',
 };

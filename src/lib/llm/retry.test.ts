@@ -1,4 +1,5 @@
-import { LlmProviderError, type ChatResponse, type LLMProvider } from './LLMProvider';
+import { setUiLanguage } from '../i18n';
+import { LlmProviderError, LlmResponseError, asLlmResponseError, type ChatResponse, type LLMProvider } from './LLMProvider';
 import { withRetry, RETRYABLE_STATUSES } from './retry';
 import { withSignalDeadline } from './signalDeadline';
 
@@ -172,4 +173,42 @@ test.each([400, 401, 402, 403, 404, 413])('Anthropic HTTP %i は再試行しな�
   await expect(withRetry({ providerId: 'anthropic', model: 'claude-foo', chat }, { sleep: noSleep }).chat([]))
     .rejects.toBe(error);
   expect(chat).toHaveBeenCalledTimes(1);
+});
+
+test('形式の失敗が続いても既定の3回目まで予算と期限を毎回確認する', async () => {
+  const error = new LlmResponseError('schema_enforcement_failed', 'anthropic', okResponse());
+  const { provider, calls } = buildProvider([error, error, okResponse()]);
+  const beforeAttempt = jest.fn();
+  const createSignal = jest.fn(() => new AbortController().signal);
+  await expect(withRetry(provider, { beforeAttempt, createSignal, sleep: noSleep }).chat([])).resolves.toEqual(okResponse());
+  expect(calls()).toBe(3);
+  expect(beforeAttempt).toHaveBeenCalledTimes(3);
+  expect(createSignal).toHaveBeenCalledTimes(3);
+});
+
+test.each([['ja', '決められた形式'], ['en', 'required format']] as const)(
+  '形式の失敗が3回続いたら表示言語 %s の例外を返す', async (language, message) => {
+    setUiLanguage(language);
+    try {
+      const error = new LlmResponseError('schema_enforcement_failed', 'anthropic', okResponse());
+      const { provider, calls } = buildProvider([error, error, error]);
+      await expect(withRetry(provider, { sleep: noSleep }).chat([])).rejects.toBe(error);
+      expect(error.message).toContain(message);
+      expect(calls()).toBe(3);
+    } finally { setUiLanguage('ja'); }
+  }
+);
+
+test.each(['truncated', 'refusal', 'unexpected_stop'] as const)('%s は再試行しない', async kind => {
+  const error = new LlmResponseError(kind, 'anthropic', okResponse());
+  const { provider, calls } = buildProvider([error]);
+  await expect(withRetry(provider, { sleep: noSleep }).chat([])).rejects.toBe(error);
+  expect(calls()).toBe(1);
+});
+
+test('異なるモジュール由来でも名前と種類で応答の例外を判別する', () => {
+  const error = { name: 'LlmResponseError', kind: 'schema_enforcement_failed', response: okResponse() };
+  expect(asLlmResponseError(error)).toBe(error);
+  expect(asLlmResponseError({ ...error, kind: 'unknown' })).toBeNull();
+  expect(asLlmResponseError({ ...error, name: 'Error' })).toBeNull();
 });

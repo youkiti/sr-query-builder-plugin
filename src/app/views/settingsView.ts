@@ -8,6 +8,7 @@ import {
   BUILTIN_MODELS,
   DEFAULT_MODEL,
   MODEL_BENCHMARK_URL,
+  replaceSavedModelId,
   resolveEffectiveModel,
   MAX_CUSTOM_MODELS,
   resolveProviderId as resolveProvider,
@@ -45,7 +46,7 @@ export interface SettingsViewCallbacks {
 function parseCustomModels(raw: string | undefined): CustomModel[] {
   if (!raw) return [];
   try {
-    return JSON.parse(raw) as CustomModel[];
+    return (JSON.parse(raw) as CustomModel[]).filter(({ id }) => replaceSavedModelId(id) === id);
   } catch {
     return [];
   }
@@ -596,6 +597,11 @@ export function createSettingsView(callbacks: SettingsViewCallbacks): RenderView
       void (async () => {
         const id = customModelIdInput.value.trim();
         const label = customModelLabelInput.value.trim();
+        const replacement = replaceSavedModelId(id);
+        if (replacement !== id) {
+          status.textContent = t('settings.replacedId', { old: id, replacement });
+          return;
+        }
         if (!id.includes('/') && !id.startsWith('claude-') && !id.startsWith('gpt-')) {
           status.textContent = t('settings.invalidId');
           return;

@@ -214,7 +214,7 @@ https://www.googleapis.com/auth/drive.file          # Sheets 読み書き + LLM 
 | saved_by | string(email) | | 保存した人のメール。古い行は null |
 | app_version | string | | 保存時の拡張バージョン。Methods 文案で優先する |
 | models_used | string | | 寄与した AI モデル ID を重複なく `;` 区切りで記録。手編集では元の版と採用した AI 提案のモデル、自動調整では初期式にした版と run のモデルを併合する（AI を呼ばずに終わった run のモデルは数えない） |
-| ai_first_used_on | string(date) | | `models_used` に寄与した AI 呼び出しの最初の日（UTC、`YYYY-MM-DD`）。応答が返った呼び出しだけを、`LLMApiLog.timestamp` と同じ時刻で数える。`ai_draft` は式の生成の呼び出し、`auto_optimize` は run の呼び出し（外側の確認は式に寄与しないので除く）と初期式にした版、`user_edit` は元の版と採用した AI 提案を併合する。プロトコルからのブロック抽出や、採用しなかった提案の呼び出しは数えない。AI を使っていない版と、列の導入前の版では空。日付の無い版から派生して新しく AI を使った版では、最初の日が分からないのでこの列だけ空にする |
+| ai_first_used_on | string(date) | | `models_used` に寄与した AI 呼び出しの最初の日（UTC、`YYYY-MM-DD`）。使える応答が返った呼び出しだけを、`LLMApiLog.timestamp` と同じ時刻で数える。`ai_draft` は式の生成の呼び出し、`auto_optimize` は run の呼び出し（外側の確認は式に寄与しないので除く）と初期式にした版、`user_edit` は元の版と採用した AI 提案を併合する。プロトコルからのブロック抽出や、採用しなかった提案の呼び出しは数えない。AI を使っていない版と、列の導入前の版では空。日付の無い版から派生して新しく AI を使った版では、最初の日が分からないのでこの列だけ空にする |
 | ai_last_used_on | string(date) | | 同じ数え方での最後の日（UTC）。2 つの日付は `#/export` の Methods 文案に入れ、空のときはプレースホルダを残す |
 
 > `formula_md` は 50,000 文字上限に当たる可能性は低いが、超えた場合は Drive へ退避して URL を格納する（`LLMApiLog` と同方針）。

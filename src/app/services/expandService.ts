@@ -34,6 +34,7 @@ import {
 import { parsePubmedFormulaMd, type PubmedFormula } from '@/lib/search-formula-md';
 import { nowIso } from '@/utils/iso8601';
 import type { AppStore } from '../store';
+import { asLlmResponseError } from '@/lib/llm/LLMProvider';
 import type { LlmProviderFactory } from './llmProviderService';
 
 /**
@@ -651,8 +652,8 @@ async function fetchInsideCandidates(
 const INSIDE_PICK_LIMIT = 5;
 
 /**
- * design-specific-query skill を呼び、specific 式を組み立てる。応答が壊れている
- * （SkillResponseError）ときは例外にせず fallback='design_failed' の結果を返す
+ * design-specific-query skill を呼び、specific 式を組み立てる。応答が使えないか、
+ * skill が応答を解釈できないときは例外にせず fallback='design_failed' の結果を返す
  * （API キー欠落・通信エラー等はそのまま伝播させ、画面のエラー表示に載せる）。
  */
 async function designInsideSpecificQuery(
@@ -676,7 +677,7 @@ async function designInsideSpecificQuery(
     );
     return { query: design.query, rationale: design.rationale, hits: 0, fallback: null };
   } catch (err) {
-    if (err instanceof SkillResponseError) {
+    if (err instanceof SkillResponseError || asLlmResponseError(err)) {
       return { query: null, rationale: null, hits: 0, fallback: 'design_failed' };
     }
     throw err;
