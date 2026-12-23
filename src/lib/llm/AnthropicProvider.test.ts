@@ -222,8 +222,11 @@ describe.each(['claude-opus-5-6', 'claude-opus-5-5', 'claude-haiku-5-5'])('%s �
     else await expect(tools).resolves.toMatchObject({ ...full, toolCalls: reason === 'tool_use' ? [call] : [] });
   });
 
-  test('有効な道具の呼び出しがない tool_use は想定外の終了とする', async () => {
-    const raw = { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'a', name: 'tool', input: null }] };
+  test.each([
+    ['だけ', []],
+    ['と有効な呼び出しの混在', [{ type: 'tool_use', id: 'b', name: 'tool', input: {} }]],
+  ])('壊れた道具の呼び出し%sは想定外の終了とする', async (_, valid) => {
+    const raw = { stop_reason: 'tool_use', content: [...valid, { type: 'tool_use', id: 'a', name: 'tool', input: null }] };
     const fetch = jest.fn().mockResolvedValue(jsonResponse(raw));
     await expect(new AnthropicProvider({ apiKey: 'fake', model, fetch }).chatWithTools('', [], []))
       .rejects.toMatchObject({ kind: 'unexpected_stop', response: { raw, finishReason: 'tool_use' } });

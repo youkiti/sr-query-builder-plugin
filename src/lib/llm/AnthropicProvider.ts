@@ -92,13 +92,16 @@ export class AnthropicProvider implements LLMProvider {
       return { ...response, content, toolCalls: [], stopReason: json.stop_reason };
     }
     const toolCalls: ToolCall[] = [];
+    let requested = 0;
     for (const block of content) {
+      if (block && typeof block === 'object' && 'type' in block && block.type === 'tool_use') requested++;
       if (block && typeof block === 'object' && 'type' in block && block.type === 'tool_use'
         && 'id' in block && typeof block.id === 'string' && 'name' in block && typeof block.name === 'string'
         && block.id && block.name && 'input' in block && block.input && typeof block.input === 'object'
         && !Array.isArray(block.input)) toolCalls.push({ id: block.id, name: block.name, input: block.input });
     }
-    if (!toolCalls.length) throw new LlmResponseError('unexpected_stop', this.providerId, response);
+    // 壊れた呼び出しだけを捨てると、会話に残した呼び出しへの結果が欠けて次の送信が拒まれる。
+    if (!toolCalls.length || toolCalls.length !== requested) throw new LlmResponseError('unexpected_stop', this.providerId, response);
     return { ...response, content, toolCalls, stopReason: json.stop_reason ?? null };
   }
 
@@ -135,7 +138,7 @@ export class AnthropicProvider implements LLMProvider {
 
   // 終了理由                         構造化         文章       道具
   // end_turn                         最後の文章     全文       全文のみ
-  // tool_use                         想定外         全文       有効な呼び出し必須
+  // tool_use                         想定外         全文       すべて有効な呼び出し
   // max_tokens / コンテキスト超過     途切れ         全文       途切れ
   // refusal                          拒否           全文       拒否
   // schema_enforcement_failed        形式失敗       形式失敗   形式失敗
