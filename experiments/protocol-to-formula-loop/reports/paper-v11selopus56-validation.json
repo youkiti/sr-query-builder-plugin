@@ -1,0 +1,602 @@
+{
+  "version": "v11selopus56",
+  "subset": "validation",
+  "runsPerReview": 3,
+  "bootstrap": {
+    "resamples": 10000,
+    "seed": 20261005,
+    "unit": "review"
+  },
+  "overall": {
+    "reviews": 74,
+    "version": {
+      "studyRecall": 0.9703342155952457,
+      "studyRecallCI": [
+        0.9578392648681353,
+        0.9816138291778849
+      ],
+      "studyRecallRange": [
+        0.75,
+        1
+      ],
+      "reportRecall": 0.9569602043123987,
+      "allCapturedRate": 0.6756756756756755,
+      "missedStudies": 82.33333333333333,
+      "medianHits": 2527.5,
+      "nnr": {
+        "n": 74,
+        "q1": 63.951688815060905,
+        "median": 140.64380081300814,
+        "q3": 421.71785714285716,
+        "infinite": 0
+      }
+    },
+    "original": {
+      "studyRecall": 0.9137615894010411,
+      "studyRecallCI": [
+        0.8767079674501649,
+        0.9453308139858742
+      ],
+      "studyRecallRange": [
+        0.025,
+        1
+      ],
+      "reportRecall": 0.8920007011767249,
+      "allCapturedRate": 0.581081081081081,
+      "missedStudies": 228,
+      "medianHits": 1929,
+      "nnr": {
+        "n": 74,
+        "q1": 32.78947368421052,
+        "median": 95.1577380952381,
+        "q3": 430.9166666666667,
+        "infinite": 0
+      }
+    },
+    "difference": {
+      "studyRecall": 0.056572626194204556,
+      "studyRecallCI": [
+        0.02596056067888449,
+        0.0934040250365118
+      ],
+      "allCapturedRate": 0.09459459459459452
+    },
+    "hitsRatio": {
+      "n": 74,
+      "q1": 0.6564882869723438,
+      "median": 1.6171059453480203,
+      "q3": 3.7134555982638577
+    },
+    "hitsRatioBothAllCaptured": {
+      "reviews": 36,
+      "ratio": 1.0848825381783027,
+      "confidenceInterval": [
+        0.6979641017196809,
+        1.681545565959935
+      ]
+    }
+  },
+  "cc-by": {
+    "reviews": 13,
+    "version": {
+      "studyRecall": 0.9758562334089393,
+      "studyRecallCI": [
+        0.9517124668178787,
+        0.9958258795468098
+      ],
+      "studyRecallRange": [
+        0.8888888888888888,
+        1
+      ],
+      "reportRecall": 0.9678769765979068,
+      "allCapturedRate": 0.6923076923076923,
+      "missedStudies": 9.333333333333334,
+      "medianHits": 3122.6666666666665,
+      "nnr": {
+        "n": 13,
+        "q1": 91.48717948717949,
+        "median": 152.43382352941177,
+        "q3": 410.6885245901639,
+        "infinite": 0
+      }
+    },
+    "original": {
+      "studyRecall": 0.9305957270530189,
+      "studyRecallCI": [
+        0.8492997620361235,
+        1
+      ],
+      "studyRecallRange": [
+        0.6111111111111112,
+        1
+      ],
+      "reportRecall": 0.9077483860581995,
+      "allCapturedRate": 0.7692307692307693,
+      "missedStudies": 53,
+      "medianHits": 3035,
+      "nnr": {
+        "n": 13,
+        "q1": 112.4074074074074,
+        "median": 161.16666666666666,
+        "q3": 434,
+        "infinite": 0
+      }
+    },
+    "difference": {
+      "studyRecall": 0.04526050635592049,
+      "studyRecallCI": [
+        -0.01053468495328961,
+        0.11438720122158459
+      ],
+      "allCapturedRate": -0.07692307692307698
+    },
+    "hitsRatio": {
+      "n": 13,
+      "q1": 0.43180512466965415,
+      "median": 1.259628736388219,
+      "q3": 2.0883816213052384
+    },
+    "hitsRatioBothAllCaptured": {
+      "reviews": 9,
+      "ratio": 1.142501117584385,
+      "confidenceInterval": [
+        0.5699362013494024,
+        2.2449016585882644
+      ]
+    }
+  },
+  "cc-by-nc": {
+    "reviews": 61,
+    "version": {
+      "studyRecall": 0.9691573921267537,
+      "studyRecallCI": [
+        0.954178827300415,
+        0.9820428711933374
+      ],
+      "studyRecallRange": [
+        0.75,
+        1
+      ],
+      "reportRecall": 0.9546336790712248,
+      "allCapturedRate": 0.6721311475409835,
+      "missedStudies": 72.99999999999999,
+      "medianHits": 2100.3333333333335,
+      "nnr": {
+        "n": 61,
+        "q1": 56.853470437018,
+        "median": 134.45833333333334,
+        "q3": 424.5238095238095,
+        "infinite": 0
+      }
+    },
+    "original": {
+      "studyRecall": 0.9101739862948818,
+      "studyRecallCI": [
+        0.8673397206930841,
+        0.944945049835465
+      ],
+      "studyRecallRange": [
+        0.025,
+        1
+      ],
+      "reportRecall": 0.8886446371855912,
+      "allCapturedRate": 0.5409836065573771,
+      "missedStudies": 175,
+      "medianHits": 1541,
+      "nnr": {
+        "n": 61,
+        "q1": 31.765625,
+        "median": 79,
+        "q3": 421.6666666666667,
+        "infinite": 0
+      }
+    },
+    "difference": {
+      "studyRecall": 0.05898340583187189,
+      "studyRecallCI": [
+        0.02476318004468691,
+        0.10152115403744084
+      ],
+      "allCapturedRate": 0.13114754098360637
+    },
+    "hitsRatio": {
+      "n": 61,
+      "q1": 0.7609756097560976,
+      "median": 1.6861660079051384,
+      "q3": 3.767280491059514
+    },
+    "hitsRatioBothAllCaptured": {
+      "reviews": 27,
+      "ratio": 1.0663294755873298,
+      "confidenceInterval": [
+        0.6211128677163165,
+        1.847109974072049
+      ]
+    }
+  },
+  "failedRuns": 0,
+  "failures": {
+    "zero_hits": 0,
+    "invalid_submission": 0,
+    "no_submission": 0
+  },
+  "spread": {
+    "meanRecallSd": 0.002179455728488873,
+    "medianHitsMaxOverMin": 1.2160461614823566,
+    "reviewsInHitsRatio": 74,
+    "perRun": [
+      {
+        "run": 1,
+        "studyRecall": 0.9695908302757286,
+        "reportRecall": 0.9570623509307826,
+        "allCapturedRate": 0.6621621621621622,
+        "missedStudies": 79,
+        "medianHits": 2492,
+        "failed": 0,
+        "scoredFrom": "2026-12-23T00:11:21.074Z",
+        "scoredTo": "2026-12-23T00:12:30.069Z"
+      },
+      {
+        "run": 2,
+        "studyRecall": 0.9720178475193114,
+        "reportRecall": 0.9579753696017755,
+        "allCapturedRate": 0.6891891891891891,
+        "missedStudies": 79,
+        "medianHits": 2196.5,
+        "failed": 0,
+        "scoredFrom": "2026-12-23T06:00:39.845Z",
+        "scoredTo": "2026-12-23T06:03:35.871Z"
+      },
+      {
+        "run": 3,
+        "studyRecall": 0.9693939689906972,
+        "reportRecall": 0.9558428924046385,
+        "allCapturedRate": 0.6756756756756757,
+        "missedStudies": 89,
+        "medianHits": 2430.5,
+        "failed": 0,
+        "scoredFrom": "2026-12-23T06:00:41.065Z",
+        "scoredTo": "2026-12-23T06:03:36.811Z"
+      }
+    ]
+  },
+  "searchDate": {
+    "medianBoundary": "2021-02-01",
+    "olderLast": "2020-10-21",
+    "older": {
+      "reviews": 37,
+      "version": {
+        "studyRecall": 0.965574986491632,
+        "studyRecallCI": [
+          0.9456315782629073,
+          0.9821955337605862
+        ],
+        "studyRecallRange": [
+          0.75,
+          1
+        ],
+        "reportRecall": 0.9529903301676096,
+        "allCapturedRate": 0.6216216216216216,
+        "missedStudies": 26.666666666666668,
+        "medianHits": 1588.6666666666667,
+        "nnr": {
+          "n": 37,
+          "q1": 63.372093023255815,
+          "median": 169.25,
+          "q3": 432.969696969697,
+          "infinite": 0
+        }
+      },
+      "original": {
+        "studyRecall": 0.876409999357054,
+        "studyRecallCI": [
+          0.8087090095212808,
+          0.9310615180089166
+        ],
+        "studyRecallRange": [
+          0.025,
+          1
+        ],
+        "reportRecall": 0.8543382917188888,
+        "allCapturedRate": 0.4864864864864865,
+        "missedStudies": 108,
+        "medianHits": 1768,
+        "nnr": {
+          "n": 37,
+          "q1": 49,
+          "median": 97.85714285714286,
+          "q3": 421.6666666666667,
+          "infinite": 0
+        }
+      },
+      "difference": {
+        "studyRecall": 0.08916498713457821,
+        "studyRecallCI": [
+          0.03787741710354398,
+          0.15742968011210942
+        ],
+        "allCapturedRate": 0.1351351351351352
+      },
+      "hitsRatio": {
+        "n": 37,
+        "q1": 0.7882262064479408,
+        "median": 1.657057057057057,
+        "q3": 3.3124406457739792
+      },
+      "hitsRatioBothAllCaptured": {
+        "reviews": 14,
+        "ratio": 1.0260876501783358,
+        "confidenceInterval": [
+          0.5861577164061844,
+          1.845736966833595
+        ]
+      }
+    },
+    "newer": {
+      "reviews": 37,
+      "version": {
+        "studyRecall": 0.9750934446988598,
+        "studyRecallCI": [
+          0.9591158531612037,
+          0.9888125161570428
+        ],
+        "studyRecallRange": [
+          0.8333333333333334,
+          1
+        ],
+        "reportRecall": 0.960930078457188,
+        "allCapturedRate": 0.7297297297297297,
+        "missedStudies": 55.666666666666664,
+        "medianHits": 2971.6666666666665,
+        "nnr": {
+          "n": 37,
+          "q1": 65.9298245614035,
+          "median": 127.17117117117117,
+          "q3": 413.3,
+          "infinite": 0
+        }
+      },
+      "original": {
+        "studyRecall": 0.951113179445028,
+        "studyRecallCI": [
+          0.9200651030358223,
+          0.9776038281109275
+        ],
+        "studyRecallRange": [
+          0.6261682242990654,
+          1
+        ],
+        "reportRecall": 0.9296631106345614,
+        "allCapturedRate": 0.6756756756756757,
+        "missedStudies": 120,
+        "medianHits": 2086,
+        "nnr": {
+          "n": 37,
+          "q1": 28.894736842105264,
+          "median": 92.45833333333333,
+          "q3": 434,
+          "infinite": 0
+        }
+      },
+      "difference": {
+        "studyRecall": 0.023980265253831456,
+        "studyRecallCI": [
+          -0.0018658628691680648,
+          0.053269274742199085
+        ],
+        "allCapturedRate": 0.05405405405405406
+      },
+      "hitsRatio": {
+        "n": 37,
+        "q1": 0.4393871113114015,
+        "median": 1.5771548336389836,
+        "q3": 3.767280491059514
+      },
+      "hitsRatioBothAllCaptured": {
+        "reviews": 22,
+        "ratio": 1.124039597576524,
+        "confidenceInterval": [
+          0.6047120658225682,
+          2.0636586018112175
+        ]
+      }
+    }
+  },
+  "lostByOriginal": {
+    "formulas": 162,
+    "excludedFormulas": 28,
+    "capturedByAny": {
+      "studies": 179,
+      "pairs": {
+        "single_concept": 178,
+        "single_filter": 73,
+        "multiple": 39,
+        "none": 0,
+        "no_lines": 8,
+        "excluded": 74
+      },
+      "totalPairs": 372,
+      "attributablePairs": 298,
+      "shares": {
+        "single_concept": 0.5973154362416108,
+        "single_filter": 0.24496644295302014,
+        "multiple": 0.13087248322147652,
+        "none": 0,
+        "no_lines": 0.026845637583892617
+      }
+    },
+    "missedByAll": {
+      "studies": 49,
+      "pairs": {
+        "single_concept": 34,
+        "single_filter": 29,
+        "multiple": 12,
+        "none": 0,
+        "no_lines": 6,
+        "excluded": 21
+      },
+      "totalPairs": 102,
+      "attributablePairs": 81,
+      "shares": {
+        "single_concept": 0.41975308641975306,
+        "single_filter": 0.35802469135802467,
+        "multiple": 0.14814814814814814,
+        "none": 0,
+        "no_lines": 0.07407407407407407
+      }
+    },
+    "all": {
+      "studies": 228,
+      "pairs": {
+        "single_concept": 212,
+        "single_filter": 102,
+        "multiple": 51,
+        "none": 0,
+        "no_lines": 14,
+        "excluded": 95
+      },
+      "totalPairs": 474,
+      "attributablePairs": 379,
+      "shares": {
+        "single_concept": 0.5593667546174143,
+        "single_filter": 0.2691292875989446,
+        "multiple": 0.1345646437994723,
+        "none": 0,
+        "no_lines": 0.036939313984168866
+      }
+    }
+  },
+  "app": {
+    "all": {
+      "runs": 222,
+      "status": {
+        "completed": 222
+      },
+      "respondedModels": [
+        "claude-opus-5-6"
+      ],
+      "seconds": {
+        "n": 222,
+        "q1": 58.564,
+        "median": 73.105,
+        "q3": 88.35275,
+        "max": 137.069
+      },
+      "modelCalls": {
+        "n": 222,
+        "q1": 10,
+        "median": 11,
+        "q3": 13,
+        "max": 20
+      },
+      "requests": 2503,
+      "costUsd": 48.22390820000001,
+      "costPerRunUsd": 0.21722481171171176,
+      "listCostUsd": 102.4834360000003,
+      "listCostPerRunUsd": 0.46163709909910045,
+      "requestsWithoutListCost": 0,
+      "startedFrom": "2026-12-22T23:46:13.051Z",
+      "startedTo": "2026-12-23T05:59:15.046Z"
+    },
+    "outsideScoredRuns": {
+      "requests": 0,
+      "costUsd": 0
+    },
+    "ledgerTotalUsd": 48.22390820000015,
+    "perRun": [
+      {
+        "runs": 74,
+        "status": {
+          "completed": 74
+        },
+        "respondedModels": [
+          "claude-opus-5-6"
+        ],
+        "seconds": {
+          "n": 74,
+          "q1": 59.38775,
+          "median": 73.5135,
+          "q3": 87.50975,
+          "max": 135.019
+        },
+        "modelCalls": {
+          "n": 74,
+          "q1": 10,
+          "median": 11,
+          "q3": 13,
+          "max": 18
+        },
+        "requests": 847,
+        "costUsd": 16.072131,
+        "costPerRunUsd": 0.21719095945945943,
+        "listCostUsd": 34.47258800000001,
+        "listCostPerRunUsd": 0.4658457837837839,
+        "requestsWithoutListCost": 0,
+        "startedFrom": "2026-12-22T23:46:13.051Z",
+        "startedTo": "2026-12-23T00:09:37.669Z"
+      },
+      {
+        "runs": 74,
+        "status": {
+          "completed": 74
+        },
+        "respondedModels": [
+          "claude-opus-5-6"
+        ],
+        "seconds": {
+          "n": 74,
+          "q1": 59.038,
+          "median": 72.045,
+          "q3": 89.57525000000001,
+          "max": 122.325
+        },
+        "modelCalls": {
+          "n": 74,
+          "q1": 10,
+          "median": 11,
+          "q3": 12.75,
+          "max": 20
+        },
+        "requests": 835,
+        "costUsd": 16.2709866,
+        "costPerRunUsd": 0.2198781972972973,
+        "listCostUsd": 34.34897199999997,
+        "listCostPerRunUsd": 0.46417529729729684,
+        "requestsWithoutListCost": 0,
+        "startedFrom": "2026-12-23T05:13:25.300Z",
+        "startedTo": "2026-12-23T05:36:32.071Z"
+      },
+      {
+        "runs": 74,
+        "status": {
+          "completed": 74
+        },
+        "respondedModels": [
+          "claude-opus-5-6"
+        ],
+        "seconds": {
+          "n": 74,
+          "q1": 56.55325,
+          "median": 73.4305,
+          "q3": 88.4665,
+          "max": 137.069
+        },
+        "modelCalls": {
+          "n": 74,
+          "q1": 9,
+          "median": 11,
+          "q3": 13,
+          "max": 17
+        },
+        "requests": 821,
+        "costUsd": 15.880790600000001,
+        "costPerRunUsd": 0.2146052783783784,
+        "listCostUsd": 33.66187599999998,
+        "listCostPerRunUsd": 0.45489021621621595,
+        "requestsWithoutListCost": 0,
+        "startedFrom": "2026-12-23T05:36:44.645Z",
+        "startedTo": "2026-12-23T05:59:15.046Z"
+      }
+    ]
+  }
+}
