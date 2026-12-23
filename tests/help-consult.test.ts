@@ -1,6 +1,7 @@
 // 三社の実際の送信形式を偽の fetch で受け、終了理由・中止・失敗分類を検証する。
 import { consultHelp } from '../src/lib/help-consult/consult';
-import { CONSULT_MODELS, type ConsultProviderId } from '../src/lib/help-consult/model';
+import * as registry from '../src/lib/llm/modelRegistry';
+import { chooseConsultProvider, CONSULT_MODELS, type ConsultProviderId } from '../src/lib/help-consult/model';
 import { createProvider } from '../src/lib/llm/providerFactory';
 import type { HelpSection } from '../src/lib/help-consult/types';
 
@@ -84,8 +85,9 @@ describe.each(providers)('%s のヘルプ相談', providerId => {
     }
   });
 
-  test.each([null, 'unknown-reason'])('不明な終了理由 %s は空でなければ受け付ける', async reason => {
-    const fetch = jest.fn().mockResolvedValueOnce(response(providerId, '{"sectionIds":["a"]}', reason))
+  test.each([null, 'unknown-reason'])('回答文の不明な終了理由 %s は空でなければ受け付ける', async reason => {
+    const fetch = jest.fn().mockResolvedValueOnce(response(providerId, '{"sectionIds":["a"]}',
+      providerId === 'anthropic' ? normal.anthropic : reason))
       .mockResolvedValueOnce(response(providerId, '回答', reason));
     expect(await consultHelp({ ...params, fetch })).toMatchObject({ status: 'success', answer: '回答' });
   });
@@ -188,4 +190,28 @@ test.each(['RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'OTHER'])('G
   const fetch = jest.fn().mockResolvedValue(response('gemini', '{"sectionIds":[]}', finish));
   expect(await consultHelp({ providerId: 'gemini', apiKey, question: '', lang: 'ja', sections, fetch }))
     .toEqual({ status: 'failure', kind: 'invalid_response' });
+});
+
+test('相談先の判定では保存済みの Opus 5.5 を 5.6 に置き換える', () => {
+  const resolve = jest.spyOn(registry, 'resolveProviderId');
+  try {
+    expect(chooseConsultProvider(new Set(['anthropic', 'gemini']), 'claude-opus-5-5')).toBe('anthropic');
+    expect(resolve).toHaveBeenCalledWith('claude-opus-5-6');
+  } finally { resolve.mockRestore(); }
+});
+
+test.each([
+  ['model_context_window_exceeded', 'truncated', 1],
+  ['model_context_window_exceeded', 'truncated', 2],
+  ['schema_enforcement_failed', 'invalid_response', 1],
+  ['schema_enforcement_failed', 'invalid_response', 2],
+  ['unknown', 'invalid_response', 1],
+  [null, 'invalid_response', 1],
+] as const)('相談の終了理由 %s を %s に分類し、第 %i 段で止める', async (reason, kind, target) => {
+  const fetch = jest.fn();
+  if (target === 2) fetch.mockResolvedValueOnce(response('anthropic', '{"sectionIds":["a"]}'));
+  fetch.mockResolvedValue(response('anthropic', '{"sectionIds":["a"]}', reason));
+  expect(await consultHelp({ providerId: 'anthropic', apiKey, question: '質問', lang: 'ja', sections, permissions, fetch }))
+    .toEqual({ status: 'failure', kind });
+  expect(fetch).toHaveBeenCalledTimes(target);
 });

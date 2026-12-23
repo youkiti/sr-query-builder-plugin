@@ -1,3 +1,4 @@
+import * as registry from '@/lib/llm/modelRegistry';
 import { SHEET_HEADERS } from '@/domain/sheetsSchema';
 import { readFileSync } from 'fs';
 import { localizeDom, setUiLanguage } from '@/lib/i18n';
@@ -188,6 +189,22 @@ test('保存言語で起動し、他ページの変更で動的表示を更新�
 });
 
 describe('startPopup / 選択モデルの API キー', () => {
+  test('保存済みの Opus 5.5 は 5.6 としてキーを解決する', async () => {
+    const doc = buildDocument();
+    const { deps } = makeDeps({
+      [STORAGE_KEY_LLM_MODEL]: 'claude-opus-5-5', [STORAGE_KEY_ANTHROPIC]: 'a',
+      recentProjects: [{ projectId: 'p', spreadsheetId: 's', driveFolderId: 'd', title: 'A' }],
+    });
+    const resolve = jest.spyOn(registry, 'resolveEffectiveModel');
+    try {
+      await startPopup(doc, deps);
+      doc.querySelector<HTMLButtonElement>('#popup-recent button')!.click();
+      await flushAsync();
+      expect(resolve).toHaveReturnedWith('claude-opus-5-6');
+      expect(deps.openAppTab).toHaveBeenCalledTimes(1);
+    } finally { resolve.mockRestore(); }
+  });
+
   test.each([
     [undefined, 'a', undefined, undefined, 'Anthropic', 'a'],
     [undefined, 'a', 'g', undefined, 'Anthropic', 'a'],

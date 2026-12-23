@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from 'dotenv';
-import { createProvider, LlmProviderError, resolveProviderId, withRetry, type ChatResponse, type LLMProvider } from '../../../src/lib/llm';
+import { asLlmResponseError, createProvider, LlmProviderError, resolveProviderId, withRetry, type ChatResponse, type LLMProvider } from '../../../src/lib/llm';
 import { extractProtocol } from '../../../src/features/formula/skills/extractProtocol';
 import { SkillResponseError } from '../../../src/features/formula/skills/parseSkillJson';
 import { buildSeedContext, generateDraftFormula } from '../../../src/app/services/draftService';
@@ -98,15 +98,43 @@ export async function runAgent(dir: string, runtime: RunRuntime, router?: Router
           ? createProvider({ provider: 'gemini', apiKey: runtime.env.GEMINI_API_KEY!, model: run.conditions.model, fetch: runtime.fetchImpl })
           : createProvider({ provider: 'anthropic', apiKey: runtime.env.ANTHROPIC_API_KEY!,
             model: run.conditions.model, effort: 'medium', fetch: runtime.fetchImpl });
-    const retried = withRetry(original, {
+    const recordResponse = (reply: ChatResponse) => {
+      if (stats) {
+        if (reply.finishReason) stats.finishReasons[reply.finishReason] = (stats.finishReasons[reply.finishReason] ?? 0) + 1;
+        return;
+      }
+      agent.promptTokens += reply.tokensIn ?? 0; agent.outputTokens += reply.tokensOut ?? 0;
+      const model = reply.modelReported
+        ?? (reply.raw && typeof reply.raw === 'object' && 'model' in reply.raw ? reply.raw.model : undefined);
+      if (typeof model === 'string' && !agent.respondedModels.includes(model)) agent.respondedModels.push(model);
+    };
+    const recorded = async <T extends ChatResponse>(call: () => Promise<T>): Promise<T> => {
+      try {
+        const reply = await call();
+        recordResponse(reply);
+        return reply;
+      } catch (error) {
+        const failed = asLlmResponseError(error);
+        if (failed) recordResponse(failed.response);
+        throw error;
+      }
+    };
+    const wrap = (inner: LLMProvider, invoke: typeof recorded): LLMProvider => ({ providerId, model: agent.model,
+      chat: (messages, options) => invoke(() => inner.chat(messages, options)),
+      ...(inner.chatWithTools ? {
+        chatWithTools: (system, messages, tools, options) => invoke(() => inner.chatWithTools!(system, messages, tools, options)),
+      } : {}),
+    });
+    // 再試行で捨てた応答も送信ごとに記録し、抽出・生成の呼び出しは再試行の外で数える。
+    const retried = withRetry(wrap(original, recorded), {
       createSignal: () => AbortSignal.timeout(300_000), sleep: runtime.sleep, maxAttempts: 6,
-      ...(select ? { isRetryable: (error: unknown) => error instanceof LlmProviderError && error.status !== null
-        && (error.status === 429 || (error.status >= 500 && error.status <= 599)) } : {}),
+      ...(select ? { isRetryable: (error: unknown) => asLlmResponseError(error)?.kind === 'schema_enforcement_failed'
+        || (error instanceof LlmProviderError && error.status !== null
+          && (error.status === 429 || (error.status >= 500 && error.status <= 599))) } : {}),
     });
     const counted = async <T extends ChatResponse>(call: () => Promise<T>): Promise<T> => {
       if (extracting) agent.extractionCalls++; else agent.generationCalls++;
-      let reply: T;
-      try { reply = await call(); }
+      try { return await call(); }
       catch (error) {
         // 提出後に生成側が失敗を吸収した場合も、後続の実行は始めない。
         if (control && error instanceof Error && (error instanceof FatalRunError || error.name === 'FatalRunError'
@@ -117,27 +145,17 @@ export async function runAgent(dir: string, runtime: RunRuntime, router?: Router
         }
         throw error;
       }
-      if (stats) {
-        if (reply.finishReason) stats.finishReasons[reply.finishReason] = (stats.finishReasons[reply.finishReason] ?? 0) + 1;
-        return reply;
-      }
-      agent.promptTokens += reply.tokensIn ?? 0; agent.outputTokens += reply.tokensOut ?? 0;
-      const model = reply.modelReported
-        ?? (reply.raw && typeof reply.raw === 'object' && 'model' in reply.raw ? reply.raw.model : undefined);
-      if (typeof model === 'string' && !agent.respondedModels.includes(model)) agent.respondedModels.push(model);
-      return reply;
     };
-    const provider: LLMProvider = { providerId, model: run.conditions.model,
-      chat: (messages, options) => counted(() => retried.chat(messages, options)),
-      ...(original.chatWithTools ? {
-        chatWithTools: (system, messages, tools, options) => counted(() => retried.chatWithTools!(system, messages, tools, options)),
-      } : {}),
-    };
+    const provider = wrap(retried, counted);
     const parsed = parseManualProtocol(readFileSync(join(dir, 'protocol.md'), 'utf8'));
     const extract = async () => {
       for (let attempt = 1; ; attempt++) {
         try { return await extractProtocol(parsed.plainText, provider); }
-        catch (error) { if (!(error instanceof SkillResponseError) || attempt >= 3) throw error; }
+        catch (error) {
+          const kind = asLlmResponseError(error)?.kind;
+          if (attempt >= 3 || (!(error instanceof SkillResponseError)
+            && kind !== 'truncated' && kind !== 'refusal' && kind !== 'unexpected_stop')) throw error;
+        }
       }
     };
     const draft = await extract();
@@ -187,9 +205,15 @@ export async function runAgent(dir: string, runtime: RunRuntime, router?: Router
       query: expandFormula(parsePubmedFormulaMd(result.markdown)) });
     agent.status = 'completed';
   } catch (error) {
-    agent.status = extracting && error instanceof SkillResponseError ? 'extraction_failed'
-      // 測定が失敗した実行で提出に至らなかったときは、通信の失敗が原因かもしれないので、作り直しの対象に残す。
-      : !extracting && !measurementFailed && error instanceof Error && error.message.startsWith('AI が検索式を提出できませんでした') ? 'no_submission' : 'error';
+    const responseError = asLlmResponseError(error);
+    if (extracting) {
+      agent.status = error instanceof SkillResponseError || responseError ? 'extraction_failed' : 'error';
+    } else {
+      // モデルの応答による失敗を通信失敗と同じように作り直すと成績が良いほうへ偏る。
+      // 測定が失敗した場合は通信が原因かもしれないので、作り直しの対象に残す。
+      const noSubmission = responseError || (error instanceof Error && error.message.startsWith('AI が検索式を提出できませんでした'));
+      agent.status = !measurementFailed && noSubmission ? 'no_submission' : 'error';
+    }
     agent.note = safeText(runtime, String(error));
   }
   if (fatal && (mismatch || agent.status !== 'completed')) {

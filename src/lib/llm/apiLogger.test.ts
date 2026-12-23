@@ -1,5 +1,5 @@
 import type { LlmApiLogEntry } from '@/domain/llmApiLog';
-import { LlmProviderError, type ChatResponse, type LLMProvider } from './LLMProvider';
+import { LlmProviderError, LlmResponseError, type ChatResponse, type LLMProvider } from './LLMProvider';
 import { buildPromptSummary, withLogging } from './apiLogger';
 import { withRetry } from './retry';
 import { withSignalDeadline } from './signalDeadline';
@@ -270,7 +270,7 @@ test('成功通知にログと同じ試行開始時刻を渡す', async () => {
   const onResponse = jest.fn();
   const response = { text: 'ok', tokensIn: 1, tokensOut: 1, raw: {} };
   await withLogging(makeProvider(async () => response), 'draft_block', { ...deps, onResponse }).chat([]);
-  expect(onResponse).toHaveBeenCalledWith(response, recorded.entries[0]!.timestamp);
+  expect(onResponse).toHaveBeenCalledWith(response, recorded.entries[0]!.timestamp, true);
 });
 
 test.each([0.5, 0, null])('ログの費用は報告額 %s が無いときだけ概算する', async (costUsd) => {
@@ -278,4 +278,38 @@ test.each([0.5, 0, null])('ログの費用は報告額 %s が無いときだけ�
   const provider = makeProvider(async () => ({ text: '', raw: {}, tokensIn: 1_000_000, tokensOut: 0, costUsd }));
   await withLogging(provider, 'draft_block', deps).chat([]);
   expect(recorded.entries[0]?.costEstimateUsd).toBe(costUsd ?? 1.25);
+});
+
+test.each([
+  ['schema_enforcement_failed', 'schema_enforcement_failed'],
+  ['truncated', 'max_tokens'], ['refusal', 'refusal'], ['unexpected_stop', 'pause_turn'],
+] as const)('%s の課金・終了理由・生の応答を試行ごとに残す', async (kind, finishReason) => {
+  const { deps, recorded } = makeDeps();
+  const response = { text: '途中', tokensIn: 1000000, tokensOut: 1000000,
+    raw: { stop_reason: finishReason }, modelReported: 'reported', finishReason };
+  const error = new LlmResponseError(kind, 'anthropic', response);
+  const chat = jest.fn().mockRejectedValueOnce(error).mockRejectedValueOnce(error)
+    .mockResolvedValue({ ...response, finishReason: 'end_turn', raw: {}, text: '完了' });
+  const onResponse = jest.fn();
+  const beforeAttempt = jest.fn();
+  const wrapped = withRetry(withLogging({ providerId: 'anthropic', model: 'claude-opus-5-6', chat },
+    'draft_block', { ...deps, onResponse }), { beforeAttempt, sleep: async () => undefined });
+  const retry = kind === 'schema_enforcement_failed';
+  if (retry) await expect(wrapped.chat([])).resolves.toMatchObject({ text: '完了' });
+  else await expect(wrapped.chat([])).rejects.toBe(error);
+  const attempts = retry ? 3 : 1;
+  expect(chat).toHaveBeenCalledTimes(attempts);
+  expect(beforeAttempt).toHaveBeenCalledTimes(attempts);
+  expect(recorded.entries).toHaveLength(attempts);
+  expect(onResponse).toHaveBeenCalledTimes(attempts);
+  expect(onResponse.mock.calls.map(args => args[2])).toEqual(retry ? [false, false, true] : [false]);
+  expect(recorded.entries.reduce((sum, entry) => sum + (entry.costEstimateUsd ?? 0), 0)).toBe(24 * attempts);
+  for (let index = 0; index < (retry ? 2 : 1); index++) {
+    const message = `LlmResponseError: ${kind} (stop_reason=${finishReason})`;
+    expect(recorded.entries[index]).toMatchObject({ tokensIn: 1000000, tokensOut: 1000000,
+      modelReported: 'reported', costEstimateUsd: 24, error: message });
+    expect(JSON.parse(recorded.uploads[index * 2 + 1]!.content)).toMatchObject({
+      raw: response.raw, error: message, model_reported: 'reported',
+    });
+  }
 });

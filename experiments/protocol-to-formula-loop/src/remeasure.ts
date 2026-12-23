@@ -29,10 +29,10 @@ const decisions: Record<Decision, string> = { below: '下がった', within: '�
 type Interval = [number, number];
 interface Target {
   version: string; label: string; defaultFor: 'anthropic' | 'gemini';
-  baseline: { measuredOn: string; studyRecall: number; allCapturedRate: number; missedStudies: number };
+  baseline: { version?: string; measuredOn: string; studyRecall: number; allCapturedRate: number; missedStudies: number };
 }
 export interface Settings {
-  subset: 'fixed'; reviews: number; runsPerReview: number; baselineRunsPerReview: number; maxAttemptsPerTarget: number;
+  subset: 'validation'; reviews: number; runsPerReview: number; baselineRunsPerReview: number; maxAttemptsPerTarget: number;
   bootstrap: { resamples: number; seed: number }; caseSetSha256: string; rule: Rule; ruleConfirmedOn: string | null; targets: Target[];
 }
 interface Revision { commit: string | null; dirty: boolean | null }
@@ -89,10 +89,10 @@ function settingsFor(runtime: Runtime): Settings {
   if (s.ruleConfirmedOn !== null && (typeof s.ruleConfirmedOn !== 'string' || !validDate(s.ruleConfirmedOn))) {
     throw new Error('判定の規則の確認日が不正です');
   }
-  if (s.subset !== 'fixed' || !Object.keys(rules).includes(s.rule)
+  if (s.subset !== 'validation' || !Object.keys(rules).includes(s.rule)
     || ![s.reviews, s.runsPerReview, s.baselineRunsPerReview, s.maxAttemptsPerTarget, s.bootstrap.resamples].every((n) => Number.isSafeInteger(n) && n > 0)
-    || !Number.isSafeInteger(s.bootstrap.seed) || s.reviews * s.runsPerReview > s.maxAttemptsPerTarget || s.maxAttemptsPerTarget > 25
-    || (!runtime.settings && (s.reviews !== 20 || s.runsPerReview !== 1 || s.baselineRunsPerReview !== 3 || s.maxAttemptsPerTarget !== 25
+    || !Number.isSafeInteger(s.bootstrap.seed) || s.reviews * s.runsPerReview > s.maxAttemptsPerTarget || s.maxAttemptsPerTarget > 84
+    || (!runtime.settings && (s.reviews !== 74 || s.runsPerReview !== 1 || s.baselineRunsPerReview !== 1 || s.maxAttemptsPerTarget !== 84
       || s.bootstrap.resamples !== 10000 || s.bootstrap.seed !== 20261005))
     || !Array.isArray(s.targets) || s.targets.length !== 2 || new Set(s.targets.map((t) => t.version)).size !== 2
     || new Set(s.targets.map((t) => t.defaultFor)).size !== 2
@@ -113,7 +113,7 @@ export function caseSetSha256(reviews: EvaluableReview[], casesDir: string): str
   return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
 }
 
-function fixedReviews(s: Settings, runtime: Runtime) {
+function validationReviews(s: Settings, runtime: Runtime) {
   const reviews = targetReviews({ root: '', version: s.targets[0]!.version, subset: s.subset,
     runsPerReview: s.runsPerReview, openTestSet: false }, runtime).sort((a, b) => order(a.pmcid, b.pmcid));
   const actual = caseSetSha256(reviews, runtime.casesDir!);
@@ -159,7 +159,7 @@ function loadScores(root: string, version: string, reviews: EvaluableReview[], c
 }
 
 function preflight(options: Options, s: Settings, runtime: Runtime) {
-  const reviews = fixedReviews(s, runtime);
+  const reviews = validationReviews(s, runtime);
   const targets = s.targets.map((target) => {
     const { version, defaultFor, baseline } = target;
     const conditions = loadConditions(version, runtime.harnessDir);
@@ -167,7 +167,15 @@ function preflight(options: Options, s: Settings, runtime: Runtime) {
     if (runner !== `app-${defaultFor}` || resolveEffectiveModel(null, { [defaultFor]: '有効' }) !== model) {
       throw new Error('既定モデルが変わっている。新しい版の harness と基準の測定が要る');
     }
-    const base = loadScores(join(options.data, 'baseline'), version, reviews, s.baselineRunsPerReview, conditions);
+    const baselineVersion = baseline.version ?? version;
+    const baselineConditions = loadConditions(baselineVersion, runtime.harnessDir);
+    // Opus の基準は費用に上限を設けた p2f:select（app）、定例は p2f:app（app-anthropic）で測る。
+    // 生成のコードと推論の強さ（medium）は同じ。
+    if (baselineConditions.model !== model || (baselineConditions.runner !== runner
+      && !(defaultFor === 'anthropic' && baselineConditions.runner === 'app'))) {
+      throw new Error(`${baselineVersion} の基準のモデルまたは実行役が ${version} と一致しません`);
+    }
+    const base = loadScores(join(options.data, 'baseline'), baselineVersion, reviews, s.baselineRunsPerReview, baselineConditions);
     for (const key of ['studyRecall', 'allCapturedRate', 'missedStudies'] as const) {
       if (Math.abs(base.summary[key]! - baseline[key]) > 1e-9) throw new Error(`${version} の基準値が一致しません（${key}）`);
     }
@@ -230,7 +238,7 @@ async function measure(options: Options, s: Settings, runtime: Runtime, prepared
   const root = join(options.dir, 'runs');
   const args = ['--runs', root, '--version', version, '--subset', s.subset, '--runs-per-review', String(s.runsPerReview)];
   const sleep = runtime.sleep ?? wait;
-  const inspect = () => inventory(root, version, fixedReviews(s, runtime), s.runsPerReview, runtime);
+  const inspect = () => inventory(root, version, validationReviews(s, runtime), s.runsPerReview, runtime);
   const limit = s.maxAttemptsPerTarget + options.allowExtraAttempts;
   const withinBudget = ({ usage, pending }: ReturnType<typeof inspect>) => {
     const shortage = usage.attempts + pending - limit;
@@ -258,7 +266,7 @@ async function measure(options: Options, s: Settings, runtime: Runtime, prepared
     if (code !== 1 || retry >= delays.length) return 1;
     await sleep(delays[retry]!);
   }
-  const { rows, summary, measuredFrom, measuredTo } = loadScores(root, version, fixedReviews(s, runtime), s.runsPerReview);
+  const { rows, summary, measuredFrom, measuredTo } = loadScores(root, version, validationReviews(s, runtime), s.runsPerReview);
   const { studyRecall, allCapturedRate, missedStudies, medianHits, failureRate, failures } = summary;
   const { difference, confidenceInterval } = comparePaired(base, rows, { ...s.bootstrap, allowUnequalRuns: true }).studyRecall;
   return { version, label: target.label, model, ...usage, measuredFrom, measuredTo, baseline: target.baseline,
@@ -292,9 +300,9 @@ function recordTable(path: string, result: Result): void {
   const previous = existsSync(path) ? readFileSync(path, 'utf8') : '';
   let table = previous || `# 既定モデルの再測定
 
-固定小集合の各レビューを ${result.runsPerReview} 本ずつ生成し、研究単位の平均再現率を初回、3 か月ごと、既定モデルや手順書を変えるリリース前に測る。
+検証群の各レビューを ${result.runsPerReview} 本ずつ生成し、研究単位の平均再現率を初回、3 か月ごと、既定モデルや手順書を変えるリリース前に測る。
 判定の規則: ${rules[rule]}。基準との差は今回から基準を引いた値。
-固定小集合は開発中に繰り返し使ったレビューなので、変化の検知に限って使う。
+検証群は、手順書の採否の判定・モデルの比較・既定モデルの確認に使ってきた集合で、未使用の集合ではない。変化の検知に限って使う。
 
 | 測定日 | きっかけ | アプリの版とコミット | モデル | 平均再現率 | 基準との差（95% 信頼区間） | 全捕捉の割合 | 取りこぼし研究数 | ヒット件数の中央値 | 失敗率 | 判定 |
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---|
@@ -319,7 +327,7 @@ function publish(repo: string, dir: string, result: Result): number {
   recordTable(join(repo, 'remeasurements.md'), result);
   if (overall === 'within') return 0;
   const body = [
-    `${id}（${triggers[result.trigger]}）にアプリ ${result.appVersion} で固定小集合 ${result.reviews} 件を各 ${result.runsPerReview} 本測定しました。`,
+    `${id}（${triggers[result.trigger]}）にアプリ ${result.appVersion} で検証群 ${result.reviews} 件を各 ${result.runsPerReview} 本測定しました。`,
     `判定の規則は「${rules[rule]}」です。差は今回 − 基準で、括弧内は 95% 信頼区間です。`,
     ...result.targets.map((t) => `- ${t.label}（${t.model}）の平均再現率は今回 ${decimal(t.summary.studyRecall)}、`
       + `基準（${t.baseline.measuredOn}）${decimal(t.baseline.studyRecall)}（${interval(t.baselineInterval)}）、`

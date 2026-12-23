@@ -1,4 +1,5 @@
 import {
+  asLlmResponseError,
   LlmProviderError,
   type ChatOptions,
   type ChatResponse,
@@ -32,12 +33,12 @@ export interface RetryOptions {
   baseDelayMs?: number;
   /** テスト時に差し替え可能な sleep 実装 */
   sleep?: (ms: number) => Promise<void>;
-  /** 再試行可否の判定。既定は LlmProviderError かつ status が RETRYABLE_STATUSES */
+  /** 再試行可否の判定。既定は一時的な HTTP エラーと構造化出力の形式失敗 */
   isRetryable?: (err: unknown) => boolean;
 }
 
 function defaultIsRetryable(err: unknown): boolean {
-  return (
+  return asLlmResponseError(err)?.kind === 'schema_enforcement_failed' || (
     err instanceof LlmProviderError && err.status !== null && RETRYABLE_STATUSES.has(err.status)
   );
 }

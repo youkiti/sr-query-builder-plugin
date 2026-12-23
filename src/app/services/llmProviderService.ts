@@ -27,7 +27,7 @@ import {
  * - chrome.storage から選択モデルのプロバイダの API キーを取得
  * - Gemini / OpenRouter / Anthropic / OpenAI のプロバイダを生成
  * - withLogging で Drive へ prompt/response を保存し、LLMApiLog に行追記
- * - withRetry で 429/5xx の一時的エラーを指数バックオフで自動再試行
+ * - withRetry で 429/5xx の一時的エラーと形式失敗を指数バックオフで自動再試行
  *
  * skill は呼び出すたびに purpose が変わるため、`LlmProviderFactory.forPurpose(purpose)`
  * の形で提供する（LLMProvider 自体は purpose を持たないという §4.9 の方針に従う）。
@@ -72,7 +72,7 @@ export interface LlmFactoryDeps {
 export type LlmAttemptOptions = Pick<RetryOptions, 'beforeAttempt' | 'createSignal' | 'sleep'>;
 
 export interface LlmProviderFactory {
-  /** 応答を受け取った試行の開始日（UTC）。未応答なら null。 */
+  /** 使える応答を受け取った試行の開始日（UTC）。該当なしなら null。 */
   usedOn?: () => { first: string; last: string } | null;
   executedBy?: string | null;
   providerId?: LlmProviderId;
@@ -176,12 +176,14 @@ export async function buildLlmProviderFactory(deps: LlmFactoryDeps): Promise<Llm
         withLogging(withSignalDeadline(baseProvider), purpose, {
           executedBy,
           promptVersion: getPromptVersion(purpose, providerId, selectedModel),
-          onResponse: (response, startedAt) => {
-            const day = startedAt.slice(0, 10);
-            dates = {
-              first: dates && dates.first < day ? dates.first : day,
-              last: dates && dates.last > day ? dates.last : day,
-            };
+          onResponse: (response, startedAt, usable) => {
+            if (usable) {
+              const day = startedAt.slice(0, 10);
+              dates = {
+                first: dates && dates.first < day ? dates.first : day,
+                last: dates && dates.last > day ? dates.last : day,
+              };
+            }
             const cost = responseCostUsd(selectedModel, response);
             if (cost !== null) deps.onCostAccumulate?.(cost);
           },

@@ -7,7 +7,7 @@ import { AI_CONSENT_VERSION } from '../../src/lib/llm/aiDisclosure';
 test('ホームの相談で検索・回答・アクセシビリティ・Escape を確認する', async ({ page }) => {
   await injectAppStub(page, { extraStorage: {
     'apiKeys.anthropic': 'fake-consult-key',
-    'llm.selectedModel': 'claude-opus-5-5',
+    'llm.selectedModel': 'claude-opus-5-6',
     aiConsent: { anthropic: { version: AI_CONSENT_VERSION, acceptedAt: '2026-10-20T00:00:00Z' } },
   } });
   let requests = 0;

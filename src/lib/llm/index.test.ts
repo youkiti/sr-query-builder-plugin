@@ -5,6 +5,8 @@ describe('lib/llm index 再エクスポート', () => {
     expect(typeof mod.GeminiProvider).toBe('function');
     expect(typeof mod.OpenRouterProvider).toBe('function');
     expect(typeof mod.LlmProviderError).toBe('function');
+    expect(typeof mod.LlmResponseError).toBe('function');
+    expect(typeof mod.asLlmResponseError).toBe('function');
     expect(typeof mod.createProvider).toBe('function');
     expect(typeof mod.withLogging).toBe('function');
     expect(typeof mod.buildPromptSummary).toBe('function');

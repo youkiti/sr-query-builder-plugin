@@ -1,34 +1,35 @@
 {
-  "subset": "fixed",
-  "reviews": 20,
+  "subset": "validation",
+  "reviews": 74,
   "runsPerReview": 1,
-  "baselineRunsPerReview": 3,
-  "maxAttemptsPerTarget": 25,
+  "baselineRunsPerReview": 1,
+  "maxAttemptsPerTarget": 84,
   "bootstrap": { "resamples": 10000, "seed": 20261005 },
-  "caseSetSha256": "d042f0a63cd58b57604cfb4ccdd7121314465e8e9fceaaee5334b669853f981e",
+  "caseSetSha256": "711e18010a4cb1e8027562573f2282090c51e8b67d11b9616cabbf1de8aa41b2",
   "rule": "baseline_interval",
-  "ruleConfirmedOn": "2026-12-13",
+  "ruleConfirmedOn": "2026-12-23",
   "targets": [
     {
-      "version": "v1app",
-      "label": "Claude Opus 5.5（medium）",
+      "version": "v11app56",
+      "label": "Claude Opus 5.6（medium）",
       "defaultFor": "anthropic",
       "baseline": {
-        "measuredOn": "2026-10-08",
-        "studyRecall": 0.9336597517573395,
-        "allCapturedRate": 0.6,
-        "missedStudies": 163.66666666666669
+        "version": "v11selopus56",
+        "measuredOn": "2026-12-23",
+        "studyRecall": 0.9695908302757288,
+        "allCapturedRate": 0.6621621621621622,
+        "missedStudies": 79
       }
     },
     {
-      "version": "v1appgl",
+      "version": "v11appgl",
       "label": "Gemini 3.5 Flash Lite",
       "defaultFor": "gemini",
       "baseline": {
-        "measuredOn": "2026-11-07",
-        "studyRecall": 0.8222789252979483,
-        "allCapturedRate": 0.41666666666666663,
-        "missedStudies": 276.6666666666667
+        "measuredOn": "2026-12-23",
+        "studyRecall": 0.8129870551179073,
+        "allCapturedRate": 0.32432432432432434,
+        "missedStudies": 352
       }
     }
   ]

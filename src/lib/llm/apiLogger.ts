@@ -2,6 +2,7 @@ import type { LlmApiLogEntry, LlmPurpose } from '@/domain/llmApiLog';
 import { nowIso } from '@/utils/iso8601';
 import { newUuid } from '@/utils/uuid';
 import {
+  asLlmResponseError,
   LlmProviderError,
   type ChatMessage,
   type ChatResponse,
@@ -22,7 +23,7 @@ export interface ApiLoggerDeps {
   promptVersion?: string | null;
   /** Drive に JSON ファイルをアップロードして webViewLink を返す */
   executedBy?: string | null;
-  onResponse?: (response: ChatResponse, startedAt: string) => void;
+  onResponse?: (response: ChatResponse, startedAt: string, usable: boolean) => void;
   uploadJson: (params: {
     filename: string;
     content: string;
@@ -73,13 +74,20 @@ export function withLogging(
     try {
       const result = await call((sent) => { metadata.current = sent; });
       response = result;
-      try { deps.onResponse?.(result, startedAt); } catch { console.warn('LLM の費用通知に失敗しました'); }
       return result;
     } catch (err) {
-      errorMessage = formatError(err);
+      const failure = asLlmResponseError(err);
+      response = failure?.response ?? null;
+      errorMessage = failure
+        ? `LlmResponseError: ${failure.kind} (stop_reason=${response?.finishReason ?? 'null'})`
+        : formatError(err);
       throw err;
     } finally {
       const latencyMs = Date.now() - startMs;
+      if (response) {
+        try { deps.onResponse?.(response, startedAt, errorMessage === null); }
+        catch { console.warn('LLM の費用通知に失敗しました'); }
+      }
       try {
         const promptUpload = await deps.uploadJson({
           filename: `${logId}.prompt.json`,
@@ -95,7 +103,8 @@ export function withLogging(
           filename: `${logId}.response.json`,
           content: JSON.stringify(
             { model_reported: response?.modelReported ?? null, provider_reported: response?.providerReported ?? null,
-              raw: response !== null ? response.raw : { error: errorMessage } },
+              raw: response !== null ? response.raw : { error: errorMessage },
+              ...(response && errorMessage ? { error: errorMessage } : {}) },
             null,
             2
           ),

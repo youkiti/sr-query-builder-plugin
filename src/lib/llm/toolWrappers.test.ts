@@ -7,7 +7,7 @@ const response: ToolChatResponse = { content: [{ type: 'text', text: 'ok' }], te
   stopReason: 'end_turn', tokensIn: 12, tokensOut: 5, raw: { content: [] } };
 function setup() {
   const chatWithTools = jest.fn().mockResolvedValue(response);
-  const provider: LLMProvider = { providerId: 'anthropic', model: 'claude-opus-5-5', chat: jest.fn(), chatWithTools };
+  const provider: LLMProvider = { providerId: 'anthropic', model: 'claude-opus-5-6', chat: jest.fn(), chatWithTools };
   const deps = { uploadJson: jest.fn().mockResolvedValue({ webViewLink: 'fake-link' }),
     appendLogEntry: jest.fn().mockResolvedValue(undefined), newUuid: () => 'log', now: () => 'now' };
   return { provider, chatWithTools, deps };

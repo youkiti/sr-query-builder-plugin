@@ -223,23 +223,23 @@
             <li>
               <span class="ja" lang="ja"
                 ><strong>強みと限界の開示（RAISE 1 の 2.12）：</strong>「Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use」<br />
-                このツール：公開済みの系統的レビュー 20 件で測ったモデルごとの成績と、読むときの注意（開発中に繰り返し使ったレビューであること、人の確認を入れていないことなど）を、<a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README のベンチマーク</a>に書いています。評価は開発者自身によるもので、第三者による独立した検証は<strong>まだありません</strong>。第三者による検証を歓迎します。検証には、README のベンチマーク、<a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">実験の記録と集計の出力</a>、MIT ライセンスで公開しているソースコードを使えます。結果や質問は、GitHub の Issues か「?」メニューの「相談する」（<a href="#tours">操作ツアーと「?」メニュー</a>）で知らせてください。<br />
+                このツール：公開済みの系統的レビュー 74 件で測った既定のモデルの成績、過去に 20 件と 74 件で測ったモデルごとの成績、読むときの注意（開発中に繰り返し使ったレビューであること、人の確認を入れていないことなど）を、<a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README のベンチマーク</a>に書いています。評価は開発者自身によるもので、第三者による独立した検証は<strong>まだありません</strong>。第三者による検証を歓迎します。検証には、README のベンチマーク、<a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">実験の記録と集計の出力</a>、MIT ライセンスで公開しているソースコードを使えます。結果や質問は、GitHub の Issues か「?」メニューの「相談する」（<a href="#tours">操作ツアーと「?」メニュー</a>）で知らせてください。<br />
                 あなたがすること：この成績を、自分のレビューで同じ成績が出る根拠にしないでください。</span
               ><span class="en" lang="en"
                 ><strong>Disclosing strengths and limitations (RAISE 1, 2.12):</strong> “Report the strengths and limitations of the AI model(s), including what scenarios it is best suited to and when it may be inappropriate to use”<br />
-                This tool: Results for each model, measured on 20 published systematic reviews, and notes on reading them (for example, the reviews were used repeatedly during development, and no human checking was included) are in the <a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README benchmark</a>. The evaluations were run by the developer, and <strong>no independent third-party validation exists yet</strong>. We welcome independent validation by third parties. You can use the README benchmark, the <a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">experiment records and aggregated outputs</a>, and the source code, which is available under the MIT License. Send results or questions through GitHub issues or “Ask for help” in the “?” menu (<a href="#tours">Guided tours and the “?” menu</a>).<br />
+                This tool: Results for the default models, measured on 74 published systematic reviews, earlier results for each model on 20 and 74 reviews, and notes on reading them (for example, the reviews were used repeatedly during development, and no human checking was included) are in the <a href="https://github.com/youkiti/sr-query-builder-plugin#benchmark" rel="noopener noreferrer" target="_blank">README benchmark</a>. The evaluations were run by the developer, and <strong>no independent third-party validation exists yet</strong>. We welcome independent validation by third parties. You can use the README benchmark, the <a href="https://github.com/youkiti/sr-query-builder-plugin/tree/master/experiments/protocol-to-formula-loop" rel="noopener noreferrer" target="_blank">experiment records and aggregated outputs</a>, and the source code, which is available under the MIT License. Send results or questions through GitHub issues or “Ask for help” in the “?” menu (<a href="#tours">Guided tours and the “?” menu</a>).<br />
                 What you do: Do not treat these results as evidence that your review will get the same performance.</span
               >
             </li>
             <li>
               <span class="ja" lang="ja"
                 ><strong>性能の変化の監視（RAISE 1 の 2.24）：</strong>「Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.」<br />
-                このツール：選べるモデルは ID を固定し、API が返したモデル名を呼び出しごとに記録します。既定のモデル（Claude Opus 5.5 と Gemini 3.5 Flash Lite）は、3 か月ごとと、既定のモデルや式を作る手順を変えるリリースの前に、同じ 20 件のレビューで成績を測り直し、<a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">記録</a>に足します。この 20 件は開発中に繰り返し使ったレビューなので、記録は成績の変化に気づくためだけに使い、ほかのレビューでの成績の見積もりには使いません。既定以外のモデルは測り直しません。<br />
-                あなたがすること：測り直しで分かるのは、その 20 件での変化だけです。シード論文の捕捉率で、自分のレビューでの式の働きを確かめてください。</span
+                このツール：選べるモデルは ID を固定し、API が返したモデル名を呼び出しごとに記録します。既定のモデル（Claude Opus 5.6 と Gemini 3.5 Flash Lite）は、3 か月ごとと、既定のモデルや式を作る手順を変えるリリースの前に、同じ 74 件のレビューで成績を測り直し、<a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">記録</a>に足します。この 74 件は開発中の判定に繰り返し使ったレビューなので、記録は成績の変化に気づくためだけに使い、ほかのレビューでの成績の見積もりには使いません。既定以外のモデルは測り直しません。<br />
+                あなたがすること：測り直しで分かるのは、その 74 件での変化だけです。シード論文の捕捉率で、自分のレビューでの式の働きを確かめてください。</span
               ><span class="en" lang="en"
                 ><strong>Monitoring changes in performance (RAISE 1, 2.24):</strong> “Continuously monitor deployed models to ensure that performance does not change unexpectedly over time.”<br />
-                This tool: The selectable models use fixed IDs, and the model name returned by the API is recorded with each call. The default models (Claude Opus 5.5 and Gemini 3.5 Flash Lite) are re-measured on the same 20 reviews every three months and before any release that changes a default model or the drafting procedure, and the results are added to the <a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">record</a>. These 20 reviews were used repeatedly during development, so the record serves only to detect changes, not to estimate performance on other reviews. Models other than the defaults are not re-measured.<br />
-                What you do: Re-measurement shows changes only on those 20 reviews. Check how the query performs in your review with the seed-paper capture rate.</span
+                This tool: The selectable models use fixed IDs, and the model name returned by the API is recorded with each call. The default models (Claude Opus 5.6 and Gemini 3.5 Flash Lite) are re-measured on the same 74 reviews every three months and before any release that changes a default model or the drafting procedure, and the results are added to the <a href="https://github.com/youkiti/sr-query-builder-plugin/blob/master/experiments/protocol-to-formula-loop/remeasurements.md" rel="noopener noreferrer" target="_blank">record</a>. These 74 reviews were used repeatedly for decisions during development, so the record serves only to detect changes, not to estimate performance on other reviews. Models other than the defaults are not re-measured.<br />
+                What you do: Re-measurement shows changes only on those 74 reviews. Check how the query performs in your review with the seed-paper capture rate.</span
               >
             </li>
             <li>
@@ -581,7 +581,8 @@
           <p>
             <span class="ja" lang="ja"
               >拡張アイコンを右クリック →「オプション」で設定画面を開き、ご自身の API キーを保存します（BYOK = Bring
-              Your Own Key）。検索式ドラフトの生成には LLM プロバイダの API キーが必須です。既定のモデルは Anthropic の Claude Opus 5.5 で、Anthropic の API キーが必要です。
+              Your Own Key）。検索式ドラフトの生成には LLM プロバイダの API キーが必須です。既定のモデルは Anthropic の Claude Opus 5.6 で、Anthropic の API キーが必要です（Opus 5.5 から 5.6 への切り替えは、次回の拡張機能の更新から適用します。Opus 5.5 を選んでいた場合も 5.6 に替わります）。
+              Claude Opus 5.6 は、Anthropic 側での 30 日のデータ保持が必須のモデルです。通常の API キーでは、することはありません。データを保持しない契約の組織のキーではエラーになることがあるので、そのときは別のモデルを選んでください。
               設定画面の「使用モデル」で Gemini のモデルを選んだ場合は Gemini の API キー、OpenRouter 系のモデルを選んだ場合は OpenRouter の API キーが必要です。
               OpenAI に直接つなぐには OpenAI の API キーを保存し、「使用モデル」で GPT のモデルを選びます。キーを保存しただけでは切り替わりません。
               モデルを選ばずに Gemini の API キーだけを保存した場合は、Gemini 3.5 Flash Lite で動きます。NCBI API キーは任意で、NCBI E-utilities
@@ -590,7 +591,8 @@
             <span class="en" lang="en"
               >Right-click the extension icon → “Options” to open the settings screen and save your own API keys
               (BYOK = Bring Your Own Key). Drafting the search strategy requires an API key for whichever LLM
-              provider is selected. The default model is Claude Opus 5.5 from Anthropic, which requires an Anthropic API key.
+              provider is selected. The default model is Claude Opus 5.6 from Anthropic, which requires an Anthropic API key (the switch from Opus 5.5 to 5.6 applies from the next extension update, including for users who had selected Opus 5.5).
+              Claude Opus 5.6 requires 30-day data retention by Anthropic. With a standard API key, you do not need to do anything. Keys from organizations with a zero data retention agreement may get an error; if so, choose another model.
               Selecting a Gemini model in “Model” on the settings screen requires a Gemini API key; selecting an OpenRouter model requires an OpenRouter API key.
               To connect directly to OpenAI, save your OpenAI API key and choose a GPT model under “Model”. Saving the key alone does not switch models.
               If you save only a Gemini API key without selecting a model, Gemini 3.5 Flash Lite is used. An NCBI API key is optional and eases the rate limit on NCBI E-utilities.</span

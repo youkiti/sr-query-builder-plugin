@@ -1,3 +1,4 @@
+import { AnthropicProvider } from '../../../lib/llm/AnthropicProvider';
 import type { LLMProvider, ToolChatResponse, ToolCall, ToolChatMessage } from '../../../lib/llm/LLMProvider';
 import { parsePubmedFormulaMd } from '../../../lib/search-formula-md';
 import { runAgentDraft, type RunAgentDraftInput } from './runAgentDraft';
@@ -167,4 +168,46 @@ test('フィルタなしを最初のメッセージに明記する', async () =>
   input.combinationExpression = '#1 AND #2';
   await runAgentDraft(input);
   expect(requests[0]!.messages[0]!.content).toContain('あなたは書きません）\n\nなし');
+});
+
+test('空応答と複数の道具を挟んでも最終報告まで同じ指示と道具で会話を追記する', async () => {
+  const replies = [
+    reply([call('write_formula', { content }, 'a'), call('tool', { command: 'check' }, 'b')]),
+    reply(),
+    reply([call('tool', { command: 'count' }, 'c')]),
+    reply([call('tool', { command: 'submit' }, 'd')]),
+    reply([], '最終報告'),
+  ];
+  const { input } = setup([]);
+  const requests: { system: string; messages: ToolChatMessage[]; tools: unknown; thinking: unknown }[] = [];
+  const contents = replies.map(item => JSON.parse(JSON.stringify(item.content)) as unknown[]);
+  input.provider = new AnthropicProvider({
+    apiKey: 'fake', model: 'claude-opus-5-6', effort: 'medium',
+    fetch: async (_, init) => {
+      // 送信時の本文を復元し、後の会話への追記から切り離す。
+      requests.push(JSON.parse(String(init?.body)));
+      const next = replies[requests.length - 1]!;
+      return { ok: true, json: async () => ({ content: next.content, stop_reason: next.stopReason }) } as Response;
+    },
+  });
+  expect(await runAgentDraft(input)).toMatchObject({ status: 'completed', finalReport: '最終報告' });
+  expect(requests).toHaveLength(replies.length);
+  for (const [index, request] of requests.entries()) {
+    const { system, tools, messages } = request;
+    expect(request.thinking).toEqual({ type: 'adaptive' });
+    for (const key of ['tool_choice', 'temperature', 'top_p', 'top_k']) expect(request).not.toHaveProperty(key);
+    expect(system).toBe(requests[0]!.system);
+    expect(tools).toEqual(requests[0]!.tools);
+    expect(messages[messages.length - 1]!.role).toBe('user');
+    if (index === 0) continue;
+    const previous = requests[index - 1]!.messages;
+    expect(messages.slice(0, previous.length)).toEqual(previous);
+    const added = messages.slice(previous.length);
+    if (replies[index - 1]!.toolCalls.length) {
+      expect(added).toHaveLength(2);
+      expect(added[0]).toEqual({ role: 'assistant', content: contents[index - 1] });
+    } else {
+      expect(added).toEqual([{ role: 'user', content: '応答が空でした。続けてください。' }]);
+    }
+  }
 });
