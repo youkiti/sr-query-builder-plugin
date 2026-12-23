@@ -132,6 +132,6 @@ test.each(['claude-opus-5-6', 'gemini-3.5-flash'])('下書きの注意と選択�
   current.queryOptimizationSetup = { projectId: 'p', status: 'ready', maxHits: '2000', maxIterations: '2', seedCount: 1, error: null, model };
   createDraftView()(container, { state: current, navigate: jest.fn() });
   expect(container.querySelector('.optimization__notice')?.textContent).toContain('AI が作る検索式は下書きです。');
-  expect(container.querySelector('.optimization__cost-notice')?.textContent).toContain(model === 'claude-opus-5-6' ? '約 0.28 ドル以下（2026-10-08' : 'このモデルの費用の目安は測っていません');
+  expect(container.querySelector('.optimization__cost-notice')?.textContent).toContain(model === 'claude-opus-5-6' ? '約 0.47 ドル以下（2026-12-23' : 'このモデルの費用の目安は測っていません');
   expect(container.querySelector('.optimization__cost-notice a')?.getAttribute('href')).toContain('#benchmark');
 });

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 現在のフェーズ
 
-- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書（`src/features/formula/agentDraft/procedure.ts`）は実験（`experiments/protocol-to-formula-loop`）の手順書 v1 から移し、版 1.1.0 で OR の候補の 1 つとして AND を許し、近接演算子も広く拾うために使うようにした。アプリの生成経路の Opus 5.5 で、検証群 74 件の平均感度は 1.0.0 の 0.945 から 0.960 に上がった（原著式が拾えた研究だけで数えると 0.969 から 0.981。件数は増えていない。2026-12-17、experiments/protocol-to-formula-loop/log.md）。文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter・OpenAI モデルは従来の 1 問 1 答の経路のまま。
+- Anthropic の全モデルと `src/lib/llm/modelRegistry.ts` の許可リストにあるモデルでは、ブロック抽出が概念ブロック（原則 2 個まで）と検索フィルターを提案し、人が承認した後はモデルが道具（書式の検査・件数・MeSH の照会・提出。測定 20 回・提出 4 回・モデルの呼び出し 60 回まで）を呼びながら式を作る。フィルタの行と結合式は承認どおりにコードが足す。シードと目安件数はこの経路の初期式生成に使わない。手順書（`src/features/formula/agentDraft/procedure.ts`）は実験（`experiments/protocol-to-formula-loop`）の手順書 v1 から移し、版 1.1.0 で OR の候補の 1 つとして AND を許し、近接演算子も広く拾うために使うようにした。アプリの生成経路の Opus 5.5 で、検証群 74 件の平均感度は 1.0.0 の 0.945 から 0.960 に上がった（原著式が拾えた研究だけで数えると 0.969 から 0.981。件数は増えていない。2026-12-17、experiments/protocol-to-formula-loop/log.md）。既定モデルを Opus 5.6 に替えた同じ 74 件の測定では 0.970（件数の中央値は 1,365 から 2,492 に増えた。2026-12-23、同 log.md）。文面を変えるときは実験側で測り直す。Gemini と許可リストにない OpenRouter・OpenAI モデルは従来の 1 問 1 答の経路のまま。
 
 **MVP 実装フェーズ**（2026-06 時点）。要件定義は完了し、`src/` 配下にフルページアプリ・Popup・Options・Background を含む実装と、unit 1100 件規模 / E2E 98 件のテストスイートが存在する。
 
@@ -193,7 +193,7 @@ src/
 - **自動調整の目安件数は固定値**: 既定は 2,000 件（自動調整専用。過大ヒット時フィルタ提案の 10,000 件とは別）。初期式の実測件数に対する比率で目安件数を決める相対目標は未実装で、評価ハーネスで同一初期式の対比較ができるようになってから判断する（[docs/query-optimization-plan.md](docs/query-optimization-plan.md)）
 - **自動調整の復元と再開**: リロード後はチェックポイントを中断／完了済みの記録として表示する。入力（研究基準・承認ブロック・シード・目安件数）が一致し、通信・時間・評価試行の残予算がある中断記録だけ、利用者の操作で最良候補を初期式にした新しい run を開始できる。実測はすべてやり直し、過去の却下式・理由・fingerprint は未再検証の AI 文脈だけに使う。予算は元の上限から累積消費分を引く。復元したログは state に保持し、再開した run の最初の試行が届くまでは画面で読める。バックグラウンドでの自動再開や復元ログからの採用保存は行わない。旧形式で再開情報が不足する記録はログ表示に留める。シード 0 件では「目安件数と既知シードの捕捉を満たしました」とは表示しない。設計・実装状況は [docs/query-optimization-plan.md](docs/query-optimization-plan.md) を参照
 - **P1 の画面接続は実装済み**: `editView` はチップ編集部品を使用し、`blockInspector` が語の寄与と MeSH 文脈を表示する。自動調整も語別計測・MeSH の追加取得を利用する。NCBI 通信は `eutils.ts` の共有レート制御を通る。画面未接続・レート制御未実装という旧記述は解消済み
-- **LLM の選択**：Gemini・OpenRouter・Anthropic・OpenAI の 4 プロバイダが使える。既定モデルは `claude-opus-5-5`。モデルを保存していない利用者は、Anthropic のキーがあれば `claude-opus-5-5`、無くて Gemini のキーがあれば従来の `gemini-3.5-flash-lite` で動く（`resolveEffectiveModel`、`src/lib/llm/modelRegistry.ts`）。保存ボタンは、保存済みモデルが無いときに入力されたキーから同じ規則でモデルを決めて書く。Options とアプリ内設定で各 API キーとカスタムモデル ID（最大 20 件）を登録できる。OpenAI のキーだけではモデルを自動選択しない。Anthropic 以外で道具を使うのは OpenRouter の Qwen4 35B-A3B（Featherless 固定）と OpenAI 直接接続の GPT-6.3 Astra、GPT-6.2 Sol。3 モデルとも推論の強さは medium に固定する。
+- **LLM の選択**：Gemini・OpenRouter・Anthropic・OpenAI の 4 プロバイダが使える。既定モデルは `claude-opus-5-6`（保存済みの `claude-opus-5-5` は読み込み時に置き換える。過去の記録のモデル名は変えない）。モデルを保存していない利用者は、Anthropic のキーがあれば `claude-opus-5-6`、無くて Gemini のキーがあれば従来の `gemini-3.5-flash-lite` で動く（`resolveEffectiveModel`、`src/lib/llm/modelRegistry.ts`）。保存ボタンは、保存済みモデルが無いときに入力されたキーから同じ規則でモデルを決めて書く。Options とアプリ内設定で各 API キーとカスタムモデル ID（最大 20 件）を登録できる。OpenAI のキーだけではモデルを自動選択しない。Anthropic 以外で道具を使うのは OpenRouter の Qwen4 35B-A3B（Featherless 固定）と OpenAI 直接接続の GPT-6.3 Astra、GPT-6.2 Sol。3 モデルとも推論の強さは medium に固定する。Anthropic の構造化出力と道具の応答は `stop_reason` を先に見る。`schema_enforcement_failed` だけを `withRetry` で送り直し、`max_tokens`・`refusal`・想定外の終了は `LlmResponseError` として止める。捨てた応答も費用と LLMApiLog に残す（対応表は `src/lib/llm/AnthropicProvider.ts`）。スタブの応答には `stop_reason` を必ず入れる。
 - E2E ジャーニー J1（新規作成→export 貫通）は draft 生成〜検証の主要経路を journey-draft-generate.spec.ts で回帰確認済み。J4（expand の i/e/m 判定・n/p 移動・Sheets append 録音）と J5（expand 取得時の Sheets 403 / NCBI 429 / LLM 500 の分類つき案内・再取得）は実装済み。Phase E の表で残っているのは OAuth 失効のモーダルと、エラー分類の他ビューへの展開（[docs/ui-deep-test-plan.md](docs/ui-deep-test-plan.md) Phase D/E）
 
 ## 目的（ゴール）
@@ -268,7 +268,7 @@ MIT ライセンスの OSS Chrome 拡張 **sr-query-builder-plugin**。ユーザ
 - Chrome Extension Manifest V3（メインビューは `chrome.tabs.create` で開くフルページ。Side Panel API は使わない。補助的に Popup + Background）
 - TypeScript / HTML / CSS（vanilla、フレームワーク不使用）+ webpack
 - Google OAuth 2.0（`chrome.identity`）+ Google Sheets / Drive API
-- LLM: Gemini API + OpenRouter API + Anthropic Messages API + OpenAI Responses API（`LLMProvider` 抽象経由。既定モデルは Claude Opus 5.5）
+- LLM: Gemini API + OpenRouter API + Anthropic Messages API + OpenAI Responses API（`LLMProvider` 抽象経由。既定モデルは Claude Opus 5.6）
 - テスト: jest（jsdom）+ Playwright（実 Chromium）+ `@axe-core/playwright`
 - Node.js ≥ 18
 
