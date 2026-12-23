@@ -7,7 +7,7 @@
   "bootstrap": { "resamples": 10000, "seed": 20261005 },
   "caseSetSha256": "711e18010a4cb1e8027562573f2282090c51e8b67d11b9616cabbf1de8aa41b2",
   "rule": "baseline_interval",
-  "ruleConfirmedOn": null,
+  "ruleConfirmedOn": "2026-12-23",
   "targets": [
     {
       "version": "v11app56",
