@@ -7,7 +7,9 @@ import { capturedGold, redact } from '../../query-optimization-bench/ncbiEval';
 import { aggregateVersion, scoreSubmission, type ReviewRuns, type RunScore, type SubmissionOutcome } from './metrics';
 import { createDeps, isQueryRejection, isWildcardLimitRejection } from './ncbi';
 import { readRun, runPath, writeJson } from './runDir';
+import { finished } from './selectRun';
 import { parseRunOptions, targetReviews, type RunRuntime } from './startRuns';
+import { hidePmcids } from './testHalf';
 import { defaultRuntime } from './tool';
 
 export type StoredScore = RunScore & { measuredAt: string; submission: { number: number; querySha256: string } | null; submitAttempts: number };
@@ -30,12 +32,28 @@ export function scoreMatchesSubmission(saved: StoredScore, state: ReturnType<typ
 }
 
 export async function main(args: string[], runtime: RunRuntime = defaultRuntime()): Promise<number> {
+  try { return await execute(args, runtime); }
+  catch (error) {
+    if (!args.includes('test-half')) throw error;
+    throw new Error(hidePmcids(error instanceof Error ? error.message : String(error)));
+  }
+}
+
+async function execute(args: string[], runtime: RunRuntime) {
   const options = parseRunOptions(args, '--runs');
-  const reviews = targetReviews(options, runtime);
+  const reviews = targetReviews(options, runtime, { allowTestHalf: true });
   const all = reviews.map((review) => ({ review, dirs: Array.from({ length: options.runsPerReview }, (_, i) =>
     runPath(options.root, options.version, review.pmcid, i + 1)) }));
-  const missing = all.flatMap((row) => row.dirs).filter((dir) => !existsSync(dir) || !statSync(dir).isDirectory()).length;
+  const runDirs = all.flatMap((row) => row.dirs);
+  const missing = runDirs.filter((dir) => !existsSync(dir) || !statSync(dir).isDirectory()).length;
   if (missing) throw new Error(`実行フォルダが ${missing} 件不足しています`);
+  if (options.subset === 'test-half') {
+    const unfinished = runDirs.filter((dir) => {
+      try { return !finished((JSON.parse(readFileSync(join(dir, 'agent.json'), 'utf8')) as { status: unknown }).status); }
+      catch { return true; }
+    }).length;
+    if (unfinished) throw new Error(`生成が終わっていない実行が ${unfinished} 件あります`);
+  }
   const { env, fetchImpl, sleep, now, stdout } = runtime;
   const base = createDeps({ env, fetchImpl, sleep });
   const perReview: ReviewRuns[] = [];

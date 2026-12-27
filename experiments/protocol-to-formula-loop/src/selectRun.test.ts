@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main as appMain } from './appRun';
@@ -9,6 +9,7 @@ import { readSelectLedger } from './selectLedger';
 import { main as report } from './selectReport';
 import { main } from './selectRun';
 import { splitReviews } from './split';
+import { selectTestHalf, testHalfSha256 } from './testHalf';
 import type { RunRuntime } from './startRuns';
 import { fixture, record, review, writeJson, writeLines } from './testFixtures';
 
@@ -64,8 +65,69 @@ function setup(versions = [opus], runs = 1, reviews = 1) {
   };
   const args = ['--runs', root, '--versions', versions.join(','), '--runs-per-review', String(runs), '--concurrency', '1', '--reviews', String(reviews)];
   const dir = (version: string, i = 0) => runPath(root, version, ids[i]!, 1);
-  return { root, harnessDir, ids, dir, runtime, args, fetchImpl, git, failures, run: () => main(args, runtime) };
+  return { root, harnessDir, rows, ids, dir, runtime, args, fetchImpl, git, failures, run: () => main(args, runtime) };
 }
+
+function setupTestHalf() {
+  const s = setup([opus], 1, 100);
+  const splits = splitReviews(s.rows);
+  const input = s.rows.filter((row) => splits.get(row.pmcid) === 'test');
+  const { selected, rest } = selectTestHalf(input, 4);
+  s.runtime.testHalf = { total: input.length, size: 4, sha256: testHalfSha256(selected) };
+  s.args.push('--open-test-set', '--subset', 'test-half');
+  return { s, selected, rest };
+}
+
+test('試験群の抽出分だけに実行フォルダを作り、進捗に識別子を出さない', async () => {
+  const { s, selected, rest } = setupTestHalf();
+  expect(await s.run()).toBe(0);
+  expect(readdirSync(join(s.root, opus)).sort()).toEqual(selected.map((row) => row.pmcid).sort());
+  for (const row of rest) expect(existsSync(runPath(s.root, opus, row.pmcid, 1))).toBe(false);
+  const output = (s.runtime.stdout as jest.Mock).mock.calls.flat().join('');
+  expect(output).toContain('対象: 試験群の抽出 4 件');
+  expect(output).toContain(`${opus} - run-1`);
+  expect(output).not.toContain('PMC');
+});
+
+test('試験群の抽出分でプロトコルがないときは例外と標準出力に識別子を出さない', async () => {
+  const { s, selected } = setupTestHalf();
+  unlinkSync(join(s.runtime.casesDir!, selected[0]!.pmcid, 'protocol.md'));
+  const result = s.run();
+  await expect(result).rejects.toThrow('protocol.md');
+  await expect(result).rejects.not.toThrow(/PMC\d+/);
+  expect((s.runtime.stdout as jest.Mock).mock.calls.flat().join('')).not.toMatch(/PMC\d+/);
+});
+
+test('試験群の実行フォルダを作れないときは停止理由の識別子を伏せる', async () => {
+  const { s, selected } = setupTestHalf();
+  const first = selected.map((row) => row.pmcid).sort()[0]!;
+  mkdirSync(join(s.root, opus), { recursive: true });
+  writeFileSync(join(s.root, opus, first), '');
+  expect(await s.run()).toBe(1);
+  const output = (s.runtime.stdout as jest.Mock).mock.calls.flat().join('');
+  expect(output).toContain('停止理由:');
+  expect(output).not.toMatch(/PMC\d+/);
+});
+
+test('検証群でプロトコルがないときは例外に元のパスを残す', async () => {
+  const s = setup();
+  const path = join(s.runtime.casesDir!, s.ids[0]!, 'protocol.md');
+  unlinkSync(path);
+  await expect(s.run()).rejects.toThrow(path);
+});
+
+test('開封指定の不足と検証群での開封、引数の誤りを通信とフォルダ作成の前に拒む', async () => {
+  const s = setup();
+  const run = (...extra: string[]) => main([...s.args, ...extra], s.runtime);
+  await expect(run('--subset', 'test-half')).rejects.toThrow('試験群には --open-test-set が必要です');
+  for (const extra of [['--open-test-set'], ['--subset', 'validation', '--open-test-set'], ['--subset', 'test', '--open-test-set'],
+    ['--subset', 'test-half', '--open-test-set', '--open-test-set'], ['--subset', 'validation', '--subset', 'validation'],
+    ['--subset', '--open-test-set'], ['--unknown', '1']]) {
+    await expect(run(...extra)).rejects.toThrow('実行引数が不正です');
+  }
+  expect(s.fetchImpl).not.toHaveBeenCalled();
+  expect(existsSync(s.root)).toBe(false);
+});
 
 test('アプリの三つの接続で提出し、済みは省略して起動履歴を残す', async () => {
   const versions = [opus, astra, qwen, 'v1selsol'];
