@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main } from './scoreRuns';
@@ -39,7 +39,7 @@ test('実行フォルダ不足と試験群の未開封を通信前に拒否す�
   await expect(main([...args, '--open-test-set'], s.runtime)).rejects.toThrow('試験群の全体は対象にできません');
   expect(s.runtime.fetchImpl).not.toHaveBeenCalled();
 });
-test('試験群の残りに実行フォルダがなくても抽出分だけを採点する', async () => {
+function setupTestHalf(runs = 1) {
   const s = setup(false);
   const splits = splitReviews(s.rows);
   const input = s.rows.filter((row) => splits.get(row.pmcid) === 'test');
@@ -47,14 +47,42 @@ test('試験群の残りに実行フォルダがなくても抽出分だけを�
   s.runtime.testHalf = { total: input.length, size: 1, sha256: testHalfSha256(selected) };
   const root = join(s.root, 'runs');
   const row = selected[0]!;
-  const dir = createRun({ root, version: 'v0', pmcid: row.pmcid, runIndex: 1, cutoffDate: row.cutoffDate,
-    protocolPath: join(s.root, 'protocol.md'), conditions: loadConditions('v0'), now: s.runtime.now });
-  const args = ['--runs', root, '--version', 'v0', '--subset', 'test-half', '--open-test-set', '--runs-per-review', '1'];
+  const dirs = Array.from({ length: runs }, (_, i) => createRun({ root, version: 'v0', pmcid: row.pmcid, runIndex: i + 1,
+    cutoffDate: row.cutoffDate, protocolPath: join(s.root, 'protocol.md'), conditions: loadConditions('v0'), now: s.runtime.now }));
+  const args = ['--runs', root, '--version', 'v0', '--subset', 'test-half', '--open-test-set', '--runs-per-review', String(runs)];
+  return { root, rest, dirs, args, runtime: s.runtime };
+}
+test('試験群の残りに実行フォルダがなくても抽出分だけを採点する', async () => {
+  const s = setupTestHalf();
+  const { root, rest, dirs, args } = s;
+  const dir = dirs[0]!;
+  writeJson(join(dir, 'agent.json'), { status: 'no_submission' });
   expect(await main(args, s.runtime)).toBe(0);
   expect(existsSync(join(dir, 'score.json'))).toBe(true);
   expect(existsSync(join(root, 'v0', rest[0]!.pmcid))).toBe(false);
   expect(JSON.parse(readFileSync(join(s.runtime.reportsDir!, 'v0-test-half.json'), 'utf8'))).toMatchObject({ reviews: 1 });
   expect(s.runtime.fetchImpl).not.toHaveBeenCalled();
+});
+test.each(['欠落', 'error', '破損'])('試験群の抽出分で agent.json が %s なら全件の採点を始めない', async (state) => {
+  const { dirs, args, runtime } = setupTestHalf(3);
+  writeJson(join(dirs[0]!, 'agent.json'), { status: 'completed' });
+  writeJson(join(dirs[0]!, 'submission.json'), { number: 1, query: 'a[tiab]' });
+  for (const dir of dirs.slice(1)) {
+    if (state === 'error') writeJson(join(dir, 'agent.json'), { status: 'error' });
+    if (state === '破損') writeFileSync(join(dir, 'agent.json'), '{');
+  }
+  await expect(main(args, runtime)).rejects.toThrow('生成が終わっていない実行が 2 件あります');
+  for (const dir of dirs) expect(existsSync(join(dir, 'score.json'))).toBe(false);
+  expect(existsSync(runtime.reportsDir!)).toBe(false);
+  expect(runtime.fetchImpl).not.toHaveBeenCalled();
+});
+test('試験群の抽出分で run.json がないときは例外の識別子を伏せる', async () => {
+  const { dirs, args, runtime } = setupTestHalf();
+  writeJson(join(dirs[0]!, 'agent.json'), { status: 'extraction_failed' });
+  unlinkSync(join(dirs[0]!, 'run.json'));
+  const result = main(args, runtime);
+  await expect(result).rejects.toThrow('run.json');
+  await expect(result).rejects.not.toThrow(/PMC\d+/);
 });
 test('4区分を保存し、不明を集計せず、再開で不明だけ測り直す', async () => {
   const s = setup();

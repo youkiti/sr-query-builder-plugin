@@ -12,6 +12,7 @@ import { ncbiRate } from './ncbi';
 import { createRun, runPath, writeJson } from './runDir';
 import { createSelectLedger } from './selectLedger';
 import { targetReviews, type RunRuntime } from './startRuns';
+import { hidePmcids } from './testHalf';
 import { defaultRuntime } from './tool';
 
 type Git = (...args: string[]) => string;
@@ -136,7 +137,10 @@ async function execute(args: string[], runtime: Runtime) {
   manifest(options, args, runtime, hashInputs(allReviews, runtime));
   const ledger = createSelectLedger(root, limit, runtime.now);
   const control: SelectRun = { ledger };
-  const log = (line: string) => runtime.stdout(safeText(runtime, line) + '\n');
+  const log = (line: string) => {
+    const text = safeText(runtime, line);
+    runtime.stdout((subset === 'test-half' ? hidePmcids(text) : text) + '\n');
+  };
   log(`対象: ${subset === 'test-half' ? '試験群の抽出' : '検証群'} ${reviews.length} 件、計 ${jobs.length} 本`);
   let next = 0, completed = 0, rebuildLimit = false;
   async function worker() {
@@ -186,7 +190,10 @@ async function execute(args: string[], runtime: Runtime) {
 
 export async function main(args: string[], runtime: Runtime = defaultRuntime()): Promise<number> {
   try { return await execute(args, runtime); }
-  catch (error) { throw new Error(safeText(runtime, String(error))); }
+  catch (error) {
+    const text = safeText(runtime, String(error));
+    throw new Error(args.includes('test-half') ? hidePmcids(text) : text);
+  }
 }
 
 if (require.main === module) {

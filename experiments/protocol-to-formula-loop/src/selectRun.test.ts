@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { main as appMain } from './appRun';
@@ -68,19 +68,52 @@ function setup(versions = [opus], runs = 1, reviews = 1) {
   return { root, harnessDir, rows, ids, dir, runtime, args, fetchImpl, git, failures, run: () => main(args, runtime) };
 }
 
-test('試験群の抽出分だけに実行フォルダを作り、進捗に識別子を出さない', async () => {
+function setupTestHalf() {
   const s = setup([opus], 1, 100);
   const splits = splitReviews(s.rows);
   const input = s.rows.filter((row) => splits.get(row.pmcid) === 'test');
   const { selected, rest } = selectTestHalf(input, 4);
   s.runtime.testHalf = { total: input.length, size: 4, sha256: testHalfSha256(selected) };
-  expect(await main([...s.args, '--open-test-set', '--subset', 'test-half'], s.runtime)).toBe(0);
+  s.args.push('--open-test-set', '--subset', 'test-half');
+  return { s, selected, rest };
+}
+
+test('試験群の抽出分だけに実行フォルダを作り、進捗に識別子を出さない', async () => {
+  const { s, selected, rest } = setupTestHalf();
+  expect(await s.run()).toBe(0);
   expect(readdirSync(join(s.root, opus)).sort()).toEqual(selected.map((row) => row.pmcid).sort());
   for (const row of rest) expect(existsSync(runPath(s.root, opus, row.pmcid, 1))).toBe(false);
   const output = (s.runtime.stdout as jest.Mock).mock.calls.flat().join('');
   expect(output).toContain('対象: 試験群の抽出 4 件');
   expect(output).toContain(`${opus} - run-1`);
   expect(output).not.toContain('PMC');
+});
+
+test('試験群の抽出分でプロトコルがないときは例外と標準出力に識別子を出さない', async () => {
+  const { s, selected } = setupTestHalf();
+  unlinkSync(join(s.runtime.casesDir!, selected[0]!.pmcid, 'protocol.md'));
+  const result = s.run();
+  await expect(result).rejects.toThrow('protocol.md');
+  await expect(result).rejects.not.toThrow(/PMC\d+/);
+  expect((s.runtime.stdout as jest.Mock).mock.calls.flat().join('')).not.toMatch(/PMC\d+/);
+});
+
+test('試験群の実行フォルダを作れないときは停止理由の識別子を伏せる', async () => {
+  const { s, selected } = setupTestHalf();
+  const first = selected.map((row) => row.pmcid).sort()[0]!;
+  mkdirSync(join(s.root, opus), { recursive: true });
+  writeFileSync(join(s.root, opus, first), '');
+  expect(await s.run()).toBe(1);
+  const output = (s.runtime.stdout as jest.Mock).mock.calls.flat().join('');
+  expect(output).toContain('停止理由:');
+  expect(output).not.toMatch(/PMC\d+/);
+});
+
+test('検証群でプロトコルがないときは例外に元のパスを残す', async () => {
+  const s = setup();
+  const path = join(s.runtime.casesDir!, s.ids[0]!, 'protocol.md');
+  unlinkSync(path);
+  await expect(s.run()).rejects.toThrow(path);
 });
 
 test('開封指定の不足と検証群での開封、引数の誤りを通信とフォルダ作成の前に拒む', async () => {

@@ -10,6 +10,10 @@ export const TEST_SET_SIZE = 124;
 export const TEST_HALF_SIZE = 62;
 export const TEST_HALF_SHA256: string | null = null;
 
+export function hidePmcids(text: string): string {
+  return text.replace(/PMC\d+/g, 'PMC-');
+}
+
 export function selectTestHalf<T extends BenchReview>(reviews: readonly T[], size = TEST_HALF_SIZE, seed = TEST_HALF_SEED) {
   const total = reviews.length;
   if (!Number.isInteger(size) || size < 1 || size > total) throw new Error('抽出件数は試験群の件数以下の正整数が必要です');

@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { splitKey, splitReviews } from './split';
 import { fixture, record, review, writeLines } from './testFixtures';
-import { main, resolveTestHalf, selectTestHalf, testHalfSha256, TEST_HALF_SALT, TEST_HALF_SEED, TEST_HALF_SHA256 } from './testHalf';
+import { hidePmcids, main, resolveTestHalf, selectTestHalf, testHalfSha256, TEST_HALF_SALT, TEST_HALF_SEED, TEST_HALF_SHA256 } from './testHalf';
+
+test('文中のすべての PMCID を伏せ、ほかの数字は残す', () => {
+  expect(hidePmcids('PMC123/PMC456/run-2')).toBe('PMC-/PMC-/run-2');
+});
 
 function rows(first: number, second: number) {
   return Array.from({ length: first + second }, (_, i) => ({ ...review(i + 1),
