@@ -8,7 +8,7 @@ export const TEST_HALF_SALT = 'protocol-to-formula-loop/test-half';
 export const TEST_HALF_SEED = 20261005;
 export const TEST_SET_SIZE = 124;
 export const TEST_HALF_SIZE = 62;
-export const TEST_HALF_SHA256: string | null = null;
+export const TEST_HALF_SHA256: string | null = 'b2eafba35d73e7e7f2dcff66c30cffba5e8fb7b746d7f3ecb054c9057ba37dd4';
 
 export function hidePmcids(text: string): string {
   return text.replace(/PMC\d+/g, 'PMC-');
