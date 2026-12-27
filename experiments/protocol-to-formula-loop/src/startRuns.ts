@@ -8,10 +8,11 @@ import { loadConditions } from './conditions';
 import { applyEvaluable, loadEvaluable, type EvaluableReview } from './evaluable';
 import { createRun, runPath } from './runDir';
 import { SPLITS, splitReviews } from './split';
+import { resolveTestHalf, type TestHalf } from './testHalf';
 import { defaultRuntime, type Runtime } from './tool';
 
 export interface RunOptions { root: string; version: string; subset: string; runsPerReview: number; openTestSet: boolean }
-export interface RunRuntime extends Runtime { casesDir?: string; harnessDir?: string; reportsDir?: string }
+export interface RunRuntime extends Runtime { casesDir?: string; harnessDir?: string; reportsDir?: string; testHalf?: TestHalf }
 export function parseRunOptions(args: string[], rootFlag: '--out' | '--runs'): RunOptions {
   const values = new Map<string, string>();
   let openTestSet = false;
@@ -27,13 +28,15 @@ export function parseRunOptions(args: string[], rootFlag: '--out' | '--runs'): R
   const subset = values.get('--subset');
   const runsPerReview = Number(values.get('--runs-per-review'));
   if (!root || !version || !/^[A-Za-z0-9_-]+$/.test(version) || !subset
-    || !['smoke', 'fixed', ...SPLITS].includes(subset) || !Number.isSafeInteger(runsPerReview) || runsPerReview <= 0) throw new Error('実行引数が不足しているか不正です');
-  if (subset === 'test' && !openTestSet) throw new Error('試験群には --open-test-set が必要です');
+    || !['smoke', 'fixed', 'test-half', ...SPLITS].includes(subset) || !Number.isSafeInteger(runsPerReview) || runsPerReview <= 0) throw new Error('実行引数が不足しているか不正です');
+  if ((subset === 'test' || subset === 'test-half') && !openTestSet) throw new Error('試験群には --open-test-set が必要です');
   return { root, version, subset, runsPerReview, openTestSet };
 }
 
-export function targetReviews(options: RunOptions, runtime: RunRuntime): EvaluableReview[] {
-  if (options.subset === 'test' && !options.openTestSet) throw new Error('試験群には --open-test-set が必要です');
+export function targetReviews(options: RunOptions, runtime: RunRuntime, { allowTestHalf = false } = {}): EvaluableReview[] {
+  if ((options.subset === 'test' || options.subset === 'test-half') && !options.openTestSet) throw new Error('試験群には --open-test-set が必要です');
+  if (options.subset === 'test') throw new Error('試験群の全体は対象にできません（plan-test-half.md）');
+  if (options.subset === 'test-half' && !allowTestHalf) throw new Error('この道具は test-half に対応していません');
   const reviews = loadReviews(resolveBenchDir(runtime.env));
   const records = loadEvaluable(runtime.casesDir ?? casesDir());
   const splits = splitReviews(reviews);
@@ -42,6 +45,9 @@ export function targetReviews(options: RunOptions, runtime: RunRuntime): Evaluab
     if (!record) throw new Error('評価可能性の記録が不足しています');
     return applyEvaluable(review, record);
   }).filter((review) => review.eligible);
+  if (options.subset === 'test-half') {
+    return resolveTestHalf(eligible.filter((review) => splits.get(review.pmcid) === 'test'), runtime.testHalf);
+  }
   if (options.subset === 'smoke' || options.subset === 'fixed') {
     const subsets = JSON.parse(readFileSync(join(runtime.casesDir ?? casesDir(), 'subsets.json'), 'utf8')) as Record<string, unknown>;
     const ids = subsets[options.subset];

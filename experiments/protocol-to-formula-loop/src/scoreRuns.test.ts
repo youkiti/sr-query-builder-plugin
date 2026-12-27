@@ -7,6 +7,7 @@ import { createRun, writeJson } from './runDir';
 import { loadConditions } from './conditions';
 import { fixture, review, writeLines } from './testFixtures';
 import { splitReviews } from './split';
+import { selectTestHalf, testHalfSha256 } from './testHalf';
 import type { RunRuntime } from './startRuns';
 
 function setup(create = true) {
@@ -28,13 +29,31 @@ function setup(create = true) {
   const dirs = create ? Array.from({ length: 4 }, (_, i) => createRun({ root: join(root, 'runs'), version: 'v0', pmcid: selected.pmcid,
     runIndex: i + 1, cutoffDate: selected.cutoffDate, protocolPath: file, conditions: loadConditions('v0'), now: runtime.now })) : [];
   const args = ['--runs', join(root, 'runs'), '--version', 'v0', '--subset', 'smoke', '--runs-per-review', '4'];
-  return { root, runtime, dirs, args };
+  return { root, runtime, rows, dirs, args };
 }
 test('実行フォルダ不足と試験群の未開封を通信前に拒否する', async () => {
   const s = setup(false);
   await expect(main(s.args, s.runtime)).rejects.toThrow('4 件不足');
   const args = [...s.args]; args[5] = 'test';
   await expect(main(args, s.runtime)).rejects.toThrow('--open-test-set');
+  await expect(main([...args, '--open-test-set'], s.runtime)).rejects.toThrow('試験群の全体は対象にできません');
+  expect(s.runtime.fetchImpl).not.toHaveBeenCalled();
+});
+test('試験群の残りに実行フォルダがなくても抽出分だけを採点する', async () => {
+  const s = setup(false);
+  const splits = splitReviews(s.rows);
+  const input = s.rows.filter((row) => splits.get(row.pmcid) === 'test');
+  const { selected, rest } = selectTestHalf(input, 1);
+  s.runtime.testHalf = { total: input.length, size: 1, sha256: testHalfSha256(selected) };
+  const root = join(s.root, 'runs');
+  const row = selected[0]!;
+  const dir = createRun({ root, version: 'v0', pmcid: row.pmcid, runIndex: 1, cutoffDate: row.cutoffDate,
+    protocolPath: join(s.root, 'protocol.md'), conditions: loadConditions('v0'), now: s.runtime.now });
+  const args = ['--runs', root, '--version', 'v0', '--subset', 'test-half', '--open-test-set', '--runs-per-review', '1'];
+  expect(await main(args, s.runtime)).toBe(0);
+  expect(existsSync(join(dir, 'score.json'))).toBe(true);
+  expect(existsSync(join(root, 'v0', rest[0]!.pmcid))).toBe(false);
+  expect(JSON.parse(readFileSync(join(s.runtime.reportsDir!, 'v0-test-half.json'), 'utf8'))).toMatchObject({ reviews: 1 });
   expect(s.runtime.fetchImpl).not.toHaveBeenCalled();
 });
 test('4区分を保存し、不明を集計せず、再開で不明だけ測り直す', async () => {

@@ -134,14 +134,11 @@ test('束ねる条件がない版を拒否する', () => {
   expect(existsSync(join(f.runs, 'combined'))).toBe(false);
 });
 
-test('試験群は明示的に開けた場合だけ対象にする', () => {
+test('試験群は開封指定があっても拒む', () => {
   const f = setup();
   const args = f.args.map((value) => value === 'smoke' ? 'test' : value);
   expect(() => main(args, f.runtime)).toThrow('--open-test-set');
-  const selected = f.rows.filter((row) => splitReviews(f.rows).get(row.pmcid) === 'test');
-  for (const row of selected) for (let i = 1; i <= 6; i++) mkdirSync(f.source(i, row.pmcid), { recursive: true });
-  expect(main([...args, '--open-test-set'], f.runtime)).toBe(0);
-  for (const row of selected) expect(existsSync(f.output(2, row.pmcid))).toBe(true);
+  expect(() => main([...args, '--open-test-set'], f.runtime)).toThrow('試験群の全体は対象にできません');
   expect(existsSync(f.output(1))).toBe(false);
 });
 

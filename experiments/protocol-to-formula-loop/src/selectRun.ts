@@ -22,12 +22,22 @@ const gitCommand: Git = (...args) => execFileSync('git', args, {
 
 function parse(args: string[]) {
   const flags = new Map<string, string>();
-  for (let i = 0; i < args.length; i += 2) {
+  let openTestSet = false;
+  for (let i = 0; i < args.length; i++) {
     const key = args[i]!, value = args[i + 1];
-    if (!['--runs', '--versions', '--runs-per-review', '--concurrency', '--reviews'].includes(key)
+    if (key === '--open-test-set') {
+      if (openTestSet) throw new Error('実行引数が不正です');
+      openTestSet = true;
+      continue;
+    }
+    if (!['--subset', '--runs', '--versions', '--runs-per-review', '--concurrency', '--reviews'].includes(key)
       || flags.has(key) || !value || value.startsWith('--')) throw new Error('実行引数が不正です');
     flags.set(key, value);
+    i++;
   }
+  const subset = flags.get('--subset') ?? 'validation';
+  if (subset === 'test-half' && !openTestSet) throw new Error('試験群には --open-test-set が必要です');
+  if (subset !== 'test-half' && (subset !== 'validation' || openTestSet)) throw new Error('実行引数が不正です');
   const root = flags.get('--runs'), versions = flags.get('--versions')?.split(',');
   const positive = (key: string) => {
     const value = Number(flags.get(key));
@@ -36,7 +46,7 @@ function parse(args: string[]) {
   };
   const concurrency = positive('--concurrency');
   if (!root || !versions || new Set(versions).size !== versions.length || concurrency > 16) throw new Error('実行引数が不足しているか不正です');
-  return { root, versions, concurrency, runsPerReview: positive('--runs-per-review'), reviews: flags.has('--reviews') ? positive('--reviews') : undefined };
+  return { root, versions, subset, openTestSet, concurrency, runsPerReview: positive('--runs-per-review'), reviews: flags.has('--reviews') ? positive('--reviews') : undefined };
 }
 
 const byPmcid = (a: { pmcid: string }, b: { pmcid: string }) => a.pmcid < b.pmcid ? -1 : a.pmcid > b.pmcid ? 1 : 0;
@@ -104,7 +114,7 @@ function backup(dir: string, stamp: number) {
 
 async function execute(args: string[], runtime: Runtime) {
   const options = parse(args);
-  const { root, versions, concurrency, runsPerReview } = options;
+  const { root, versions, subset, openTestSet, concurrency, runsPerReview } = options;
   const limit = Number(runtime.env.P2F_COST_LIMIT_USD);
   if (!Number.isFinite(limit) || limit <= 0) throw new Error('P2F_COST_LIMIT_USD に正の有限数が必要です');
   const states = versions.map((version) => {
@@ -117,7 +127,7 @@ async function execute(args: string[], runtime: Runtime) {
       counts: { completed: 0, no_submission: 0, extraction_failed: 0, error: 0 } };
   });
   if (!runtime.env.NCBI_API_KEY?.trim()) throw new Error('NCBI_API_KEY が必要です');
-  const allReviews = targetReviews({ root, version: versions[0]!, runsPerReview, subset: 'validation', openTestSet: false }, runtime);
+  const allReviews = targetReviews({ root, version: versions[0]!, runsPerReview, subset, openTestSet }, runtime, { allowTestHalf: true });
   const reviews = allReviews.sort(byPmcid).slice(0, options.reviews);
   const jobs = Array.from({ length: runsPerReview }, (_, i) =>
     reviews.flatMap((review) => states.map((state) => ({ review, state, runIndex: i + 1 })))).flat();
@@ -127,7 +137,7 @@ async function execute(args: string[], runtime: Runtime) {
   const ledger = createSelectLedger(root, limit, runtime.now);
   const control: SelectRun = { ledger };
   const log = (line: string) => runtime.stdout(safeText(runtime, line) + '\n');
-  log(`対象: 検証群 ${reviews.length} 件、計 ${jobs.length} 本`);
+  log(`対象: ${subset === 'test-half' ? '試験群の抽出' : '検証群'} ${reviews.length} 件、計 ${jobs.length} 本`);
   let next = 0, completed = 0, rebuildLimit = false;
   async function worker() {
     while (!control.stopReason && next < jobs.length) {
@@ -155,7 +165,7 @@ async function execute(args: string[], runtime: Runtime) {
       state.streak = status === 'error' ? state.streak + 1 : 0;
       if (!state.stop && state.streak >= 3) state.stop = '3 本続けて error になりました';
       completed++;
-      log(`${runtime.now().toISOString()} ${version} ${pmcid} run-${runIndex} ${status} ${ledger.total} USD ${completed}/${jobs.length}`);
+      log(`${runtime.now().toISOString()} ${version} ${subset === 'test-half' ? '-' : pmcid} run-${runIndex} ${status} ${ledger.total} USD ${completed}/${jobs.length}`);
     }
   }
   await Promise.all(Array.from({ length: concurrency }, () => worker().catch((error: unknown) => {

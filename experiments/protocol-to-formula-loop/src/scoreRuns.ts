@@ -31,7 +31,7 @@ export function scoreMatchesSubmission(saved: StoredScore, state: ReturnType<typ
 
 export async function main(args: string[], runtime: RunRuntime = defaultRuntime()): Promise<number> {
   const options = parseRunOptions(args, '--runs');
-  const reviews = targetReviews(options, runtime);
+  const reviews = targetReviews(options, runtime, { allowTestHalf: true });
   const all = reviews.map((review) => ({ review, dirs: Array.from({ length: options.runsPerReview }, (_, i) =>
     runPath(options.root, options.version, review.pmcid, i + 1)) }));
   const missing = all.flatMap((row) => row.dirs).filter((dir) => !existsSync(dir) || !statSync(dir).isDirectory()).length;
