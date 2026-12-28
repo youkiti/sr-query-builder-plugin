@@ -1,0 +1,157 @@
+/* 表の最小幅を外側の flex 項目に伝えない。0 まで縮めるとサイドバーだけが幅を取るので、
+   狭い画面では画面の 4 分の 3 を確保する。縮んだ分は長い語を折り返し、ほかの部品
+   （.edit__block-current など）が横スクロールにならないようにする。 */
+.app__content:has(.formula-table) {
+  min-width: min(75%, 400px);
+  overflow-wrap: anywhere;
+}
+
+.formula-table {
+  min-width: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.formula-table__actions:not([hidden]),
+.formula-table__line:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.formula-table__line {
+  justify-content: space-between;
+}
+
+h4.formula-table__line:not([hidden]) {
+  margin-block-start: var(--space-5);
+}
+
+.formula-table__actions h3 {
+  margin: 0 auto 0 0;
+}
+
+.formula-table button {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: var(--color-bg-muted);
+}
+
+.formula-table button:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.formula-table a {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
+}
+
+.formula-table__scroll {
+  overflow-x: auto;
+}
+
+.formula-table__scroll:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.formula-table table {
+  min-width: 640px;
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.formula-table th,
+.formula-table td {
+  border: 1px solid var(--color-border);
+  padding: var(--space-2);
+  vertical-align: top;
+  text-align: left;
+}
+
+.formula-table thead {
+  background: var(--color-bg-muted);
+}
+
+.formula-table th:first-child {
+  width: 9%;
+}
+
+.formula-table th:nth-child(2) {
+  width: 18%;
+}
+
+.formula-table th:nth-child(3) {
+  width: 59%;
+}
+
+.formula-table th:last-child,
+.formula-table td:last-child {
+  width: 14%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.formula-table__expression {
+  font-family: var(--font-family-mono);
+  white-space: pre-wrap;
+  line-height: 2;
+}
+
+.formula-table__term {
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-sm);
+  box-decoration-break: clone;
+}
+
+.formula-table__term--mesh {
+  background: rgba(46, 140, 79, 0.12);
+  color: #1f6b3a;
+}
+
+.formula-table__term--freeword {
+  background: rgba(42, 99, 214, 0.1);
+  color: #1f4fb8;
+}
+
+.formula-table__term--proximity {
+  background: #f3ebfa;
+  color: #6b3a94;
+}
+
+.formula-table__term--other {
+  background: var(--color-bg-muted);
+  color: var(--color-text);
+}
+
+.formula-table__or,
+.formula-table small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.formula-table__stage small:not([hidden]),
+.formula-table__toggle:not([hidden]),
+.formula-table__join:not([hidden]) {
+  display: block;
+  margin-block: var(--space-1);
+}
+
+.formula-table__original summary,
+.edit__formula-table summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: var(--space-3);
+}
+
+.formula-table__original .draft__block {
+  margin-top: var(--space-2);
+}

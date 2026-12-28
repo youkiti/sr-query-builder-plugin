@@ -1,3 +1,4 @@
+import { createFormulaDetails, createFormulaTableRenderer } from './formulaTable';
 import { t } from '@/lib/i18n';
 import { MODEL_BENCHMARK_URL } from '@/lib/llm/modelRegistry';
 import { renderGenerationNotice } from './generationNotice';
@@ -15,7 +16,7 @@ import type {
   DraftRunState,
   ExcessFilterProposalEntry,
 } from '../store';
-import { tokenizeExpression } from './formulaDisplay';
+import { renderOriginalBlock } from './formulaDisplay';
 import type { RenderView } from './types';
 import { createOptimizationHistoryRenderer, optimizationApiLabel } from './queryOptimizationHistory';
 import {
@@ -80,6 +81,8 @@ export interface DraftViewCallbacks extends ValidationResultsCallbacks {
 }
 
 export function createDraftView(callbacks: DraftViewCallbacks = {}): RenderView {
+  const renderTable = createFormulaTableRenderer();
+  const createDetails = createFormulaDetails();
   const renderHistory = createOptimizationHistoryRenderer();
   let stopElapsedTimer = (): void => {};
   let advancedOpen = false;
@@ -133,7 +136,7 @@ export function createDraftView(callbacks: DraftViewCallbacks = {}): RenderView 
       info.className = 'draft__info';
       info.textContent = t('draft.view.currentVersion', { versionId: ctx.state.currentFormulaVersionId ?? t('draft.view.unsaved') });
       container.appendChild(info);
-      container.appendChild(renderFormula(doc, existing));
+      container.appendChild(renderFormula(doc, existing, ctx.state, renderTable, createDetails));
     }
 
     const run = ctx.state.draftRun;
@@ -785,7 +788,13 @@ function renderProgressTracker(doc: Document, state: AppState, run: DraftRunStat
  * パースに失敗した場合（PubMed セクション欠落など）は生テキストの <pre> に
  * フォールバックする。
  */
-function renderFormula(doc: Document, markdown: string): HTMLElement {
+function renderFormula(
+  doc: Document,
+  markdown: string,
+  state: AppState,
+  renderTable: ReturnType<typeof createFormulaTableRenderer>,
+  createDetails: ReturnType<typeof createFormulaDetails>
+): HTMLElement | DocumentFragment {
   let formula: PubmedFormula | null = null;
   try {
     formula = parsePubmedFormulaMd(markdown);
@@ -797,41 +806,24 @@ function renderFormula(doc: Document, markdown: string): HTMLElement {
     const pre = doc.createElement('pre');
     pre.className = 'draft__formula draft__formula--raw';
     pre.textContent = markdown;
-    return pre;
+    const fragment = doc.createDocumentFragment();
+    const note = doc.createElement('p');
+    note.textContent = t('common.formulaTable.raw');
+    fragment.append(note, pre);
+    return fragment;
   }
 
   const wrap = doc.createElement('div');
   wrap.className = 'draft__formula';
+  const details = createDetails(doc, state, t('common.formulaTable.original'));
+  details.className = 'formula-table__original';
+  wrap.append(renderTable(doc, state, markdown, formula.blocks)!, details);
 
   for (const block of formula.blocks) {
-    const row = doc.createElement('div');
-    row.className = 'draft__block';
-    if (block.isCombination) {
-      row.classList.add('draft__block--combination');
-    }
-
-    const id = doc.createElement('span');
-    id.className = 'draft__block-id';
-    id.textContent = `#${block.id}`;
-    row.appendChild(id);
-
-    const expr = doc.createElement('div');
-    expr.className = 'draft__block-expr';
-    for (const segment of tokenizeExpression(block.expression)) {
-      if (segment.kind === 'plain') {
-        expr.appendChild(doc.createTextNode(segment.text));
-      } else {
-        const span = doc.createElement('span');
-        span.className = `draft__term draft__term--${segment.kind}`;
-        span.textContent = segment.text;
-        expr.appendChild(span);
-      }
-    }
-    row.appendChild(expr);
-    wrap.appendChild(row);
+    details.appendChild(renderOriginalBlock(doc, block));
   }
 
-  wrap.appendChild(buildLegend(doc));
+  details.appendChild(buildLegend(doc));
   return wrap;
 }
 

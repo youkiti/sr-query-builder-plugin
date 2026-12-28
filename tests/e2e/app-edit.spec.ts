@@ -412,3 +412,66 @@ test.describe('app-edit (#/edit)', () => {
     expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
   });
 });
+
+test('一覧表を狭い画面で横に動かし、キーボードでコピーと開閉ができる', async ({ page }) => {
+  const terms = Array.from({ length: 15 }, (_, i) => `term${i}[tiab]`);
+  const md = ['## PubMed', '```', '#1 ' + terms.join(' OR ') + ' OR (a AND b)', '#2 x[mh]', '#3 #1 AND #2', '```'].join('\n');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await injectAppStub(page, fullStateScenario({
+    preloadedState: { ...FULL_APP_STATE, currentFormulaMarkdown: md },
+  }));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      async writeText(text: string) { document.body.dataset.copied = text; },
+    } });
+  });
+  await page.goto(APP_URL);
+  const table = page.locator('.formula-table');
+  const summary = page.locator('.edit__formula-table > summary');
+  await expect(table).toBeHidden();
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(table).toBeVisible();
+  const copy = table.getByRole('button', { name: 'テキストワードをコピー' });
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(table.locator('[aria-live]')).toHaveText('コピーしました');
+  await expect(page.locator('body')).toHaveAttribute('data-copied', /term14\[tiab\]/);
+  const widths = await page.evaluate(() => {
+    const visible = document.documentElement.scrollWidth;
+    const regions = Array.from(document.querySelectorAll<HTMLElement>('.formula-table__scroll'),
+      el => ({ el, display: el.style.display }));
+    try {
+      for (const { el } of regions) el.style.display = 'none';
+      return { visible, hidden: document.documentElement.scrollWidth };
+    } finally {
+      for (const { el, display } of regions) el.style.display = display;
+    }
+  });
+  expect(widths.visible).toBe(widths.hidden);
+  await page.keyboard.press('Tab');
+  await expect(table.locator('a[download]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const region = table.getByRole('region').first();
+  await expect(region).toBeFocused();
+  expect(await region.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  const toggle = region.locator('.formula-table__toggle');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.keyboard.press('Enter');
+  await expect(region.getByText('term14[tiab]', { exact: true })).toBeVisible();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  const result = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
+  await page.keyboard.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await summary.focus();
+  await page.keyboard.press('Enter');
+  await expect(table).toBeHidden();
+  await expect(page.locator('.edit__block-edit-toggle').first()).toBeVisible();
+});
