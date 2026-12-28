@@ -72,10 +72,7 @@ test.describe('論文の図（英語の画面）', () => {
     await expect(review.locator('.optimization__candidate')).toHaveCount(3);
     await expect(review.getByRole('button', { name: 'Adopt and save' })).toBeEnabled();
     await expect(review.getByRole('button', { name: 'Edit and check' })).toBeEnabled();
-    // 確認状況の小見出しは、英語表示でも状態と区分の間が全角コロン（U+FF1A）になる
-    // （queryOptimizationReview.ts が言語によらず「：」でつなぐため）。画面はそのまま撮り、
-    // ここではその 1 文字だけを除いて、ほかに日本語が残っていないことを確かめる。
-    expect((await review.innerText()).replace(/：/g, ':')).not.toMatch(JAPANESE);
+    expect(await review.innerText()).not.toMatch(JAPANESE);
     await expectNoHorizontalOverflow(review);
 
     // 進捗の帯（.optimization__status）は画面の下端に張り付くので、そのまま要素を撮ると

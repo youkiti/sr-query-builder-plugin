@@ -35,6 +35,20 @@ test.each(['structured', 'legacy', 'mismatched'] as const)('英語表示の理�
   if (kind === 'structured') expect(container.textContent).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
 });
 
+test.each([
+  ['en', 'Recorded reasons: No seeds were specified / No verified candidate is available'],
+  ['ja', '記録された理由：シードが未指定です／検証済み候補がありません'],
+] as const)('保存確認の理由を表示言語に合わせて区切る: %s', (language, expected) => {
+  setUiLanguage(language);
+  const current = run('needs_review');
+  const keys = ['draft.unmet.seedsNotSpecified', 'draft.unmet.noVerifiedCandidate'] as const;
+  current.result!.unmetReasons = keys.map((key) => translate('ja', key));
+  current.result!.unmetReasonMessages = keys.map((key) => ({ key }));
+  const text = buildAdoptConfirmContent(document, current).textContent;
+  expect(text).toContain(expected);
+  if (language === 'en') expect(text).not.toContain('／');
+});
+
 test('English final review and adoption confirmation use the current language', () => {
   setUiLanguage('en');
   const current = run('needs_review');
@@ -98,6 +112,18 @@ describe('条件を満たさない結果の保存確認の説明', () => {
     expect(text).toContain('実測 12 件で、満たしています。');
     expect(text).toContain('1 件を捕捉し、満たしています。');
   });
+});
+
+test('英語では確認状況の4区分の小見出しを半角コロンと空白で区切る', () => {
+  setUiLanguage('en');
+  const container = document.createElement('div');
+  renderOptimizationReview(container, run('achieved'), actions);
+  expect(Array.from(container.querySelectorAll('h5')).map((node) => node.textContent)).toEqual([
+    'Confirmed: Known seed capture',
+    'Confirmed: Target hit count',
+    'Unconfirmed: Outside check',
+    'Confirmed: Deletion impact check',
+  ]);
 });
 
 test('4区分と未確認事項を文字で表示し、捕捉の限界は1回だけ示す', () => {
