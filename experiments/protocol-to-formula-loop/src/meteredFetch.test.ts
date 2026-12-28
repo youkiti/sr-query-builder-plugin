@@ -20,7 +20,7 @@ function setup(model: string, send: typeof fetch) {
 
 test('単価を設定していない Claude は送信前に止める', async () => {
   const send = jest.fn();
-  const s = setup('claude-sonnet-5-5', send);
+  const s = setup('claude-unknown', send);
   await expect(s.request(url, init)).rejects.toThrow('モデルの単価がありません');
   expect(send).not.toHaveBeenCalled();
 });
@@ -114,4 +114,21 @@ test.each([
   const s = setup(astra, async () => new Response(body));
   expect(await (await s.request(url, init)).text()).toBe(body);
   expect(s.charges[0]).toMatchObject({ outcome: 'invalid', cost: null });
+});
+
+test.each(['claude-sonnet-5-5', 'claude-sonnet-5-6'])('Sonnet の予約と実額（%s）', async (model) => {
+  const s = setup(model, async () => json({ model, usage: { input_tokens: 10, output_tokens: 5,
+    cache_read_input_tokens: 20, cache_creation: { ephemeral_5m_input_tokens: 4, ephemeral_1h_input_tokens: 3 } } }));
+  await s.request(url, init);
+  expect(s.rows()[0]).toMatchObject({ reserve: ((Buffer.byteLength(init.body) + 4096) * 2.5 + 1000) / 1e6, cost: 94 / 1e6 });
+});
+
+test.each([0, 1])('Haiku の入力が読み書き込みで 10 万 + %i', async (extra) => {
+  const model = 'claude-haiku-5-5';
+  const s = setup(model, async () => json({ model, usage: { input_tokens: 99990, output_tokens: 2,
+    cache_read_input_tokens: 4 + extra, cache_creation: { ephemeral_5m_input_tokens: 4, ephemeral_1h_input_tokens: 2 } } }));
+  await s.request(url, { body: '{"max_tokens":100}'.padEnd(100000 + extra - 4096) });
+  const factor = extra ? 5 : 1;
+  expect(s.rows()[0]!.cost).toBeCloseTo((9999 + (4 + extra) * 0.01 + 0.5 + 0.4 + 1) * factor / 1e6, 12);
+  expect(s.rows()[0]!.reserve).toBeCloseTo(((100000 + extra) * 0.125 + 50) * factor / 1e6, 12);
 });

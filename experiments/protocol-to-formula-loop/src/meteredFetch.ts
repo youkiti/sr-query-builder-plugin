@@ -4,7 +4,23 @@ import { FatalRunError } from './openrouterAppProvider';
 import type { Charge, createSelectLedger, Job } from './selectLedger';
 
 // Anthropic の料金ページで Opus 5.5 は 2026-12-13、5.6 は 2026-12-23 確認。100 万トークンあたりのドル。
-const opus = { input: 4, write5m: 5, write1h: 8, read: 0.20, output: 20 };
+// Sonnet と Haiku は 2026-12-28 確認。
+const opusRates = { input: 4, write5m: 5, write1h: 8, read: 0.20, output: 20 };
+const sonnetRates = { input: 2, write5m: 2.5, write1h: 4, read: 0.10, output: 10 };
+const anthropic: Record<string, typeof opusRates> = {
+  'claude-opus-5-5': opusRates, 'claude-opus-5-6': opusRates,
+  'claude-sonnet-5-5': sonnetRates, 'claude-sonnet-5-6': sonnetRates,
+  'claude-haiku-5-5': { input: 0.10, write5m: 0.125, write1h: 0.20, read: 0.01, output: 0.50 },
+};
+function anthropicRates(model: string, prompt: number) {
+  if (model === 'claude-haiku-5-5' && prompt > 100_000) {
+    return { input: 0.50, write5m: 0.625, write1h: 1, read: 0.05, output: 2.50 };
+  }
+  const rates = anthropic[model];
+  if (!rates) throw new FatalRunError('モデルの単価がありません');
+  return rates;
+}
+
 type Obj = Record<string, unknown>;
 const object = (value: unknown): value is Obj => !!value && typeof value === 'object' && !Array.isArray(value);
 const fields = (value: unknown): Obj => object(value) ? value : {};
@@ -28,14 +44,14 @@ function reservation(model: string, body: unknown) {
   const data = fields(JSON.parse(body));
   const input = Buffer.byteLength(body) + 4096;
   const output = tokens(data.max_tokens ?? data.max_output_tokens) ?? 16000;
-  const price = MODEL_PRICING[model];
-  // Anthropic のキャッシュの単価は Opus 5.5 と 5.6 の分だけを持つ。
-  if (!price || (resolveProviderId(model) === 'anthropic' && model !== 'claude-opus-5-5' && model !== 'claude-opus-5-6')) {
-    throw new FatalRunError('モデルの単価がありません');
+  if (resolveProviderId(model) === 'anthropic') {
+    const rates = anthropicRates(model, input);
+    return (input * rates.write5m + output * rates.output) / 1_000_000;
   }
+  const price = MODEL_PRICING[model];
+  if (!price) throw new FatalRunError('モデルの単価がありません');
   const rates = price.longPrompt && input > price.longPrompt.threshold ? price.longPrompt : price;
-  const write = resolveProviderId(model) === 'anthropic' ? opus.write5m : rates.cacheWritePerMillion;
-  return (input * (write ?? rates.inputPerMillion) + output * rates.outputPerMillion) / 1_000_000;
+  return (input * (rates.cacheWritePerMillion ?? rates.inputPerMillion) + output * rates.outputPerMillion) / 1_000_000;
 }
 
 function measure(model: string, usage: Obj, charge: Charge) {
@@ -62,8 +78,9 @@ function measure(model: string, usage: Obj, charge: Charge) {
       charge.promptTokens += charge.cachedTokens + charge.cacheWriteTokens;
       charge.reasoningTokens = tokens(details.thinking_tokens) ?? 0;
       if (input !== null && output !== null) {
-        charge.cost = (input * opus.input + charge.cachedTokens * opus.read + (short ?? (charge.cacheWriteTokens - hour)) * opus.write5m
-          + hour * opus.write1h + output * opus.output) / 1_000_000;
+        const rates = anthropicRates(model, charge.promptTokens);
+        charge.cost = (input * rates.input + charge.cachedTokens * rates.read + (short ?? (charge.cacheWriteTokens - hour)) * rates.write5m
+          + hour * rates.write1h + output * rates.output) / 1_000_000;
       }
     } else {
       const cache = fields(usage.input_tokens_details);
