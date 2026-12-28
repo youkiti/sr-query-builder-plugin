@@ -2564,3 +2564,53 @@ describe('localizeCombinationError', () => {
     expect(localizeCombinationError(error)).toBe('Character 5: 未知の結合式エラー');
   });
 });
+
+test('一覧表は保存前の編集を追い、同じブロックだけ件数を残す', () => {
+  const container = buildContainer();
+  const view = createEditView();
+  const state: AppState = {
+    ...stateReady,
+    currentFormulaMarkdown: '## PubMed\n```\n#1 a[tiab]\n#2 b[tiab]\n#3 #1 AND #2\n```',
+    validationResult: { formulaVersionId: 'v1', summary: {
+      lineHits: ['1', '2', '3'].map(blockId => ({
+        blockId, expression: '', expandedQuery: '', hitCount: Number(blockId), error: null,
+      })),
+      finalQuery: { finalQuery: '', totalHits: 3, captureRate: 0, capturedPmids: [], missedPmids: [] },
+      finalQueryError: null, mesh: [], meshFrequency: [], meshError: null, meshHierarchy: [],
+      meshMermaid: '', meshHierarchyError: null, eligibleSeedCount: 0, totalSeedCount: 0, loggedValidationIds: [],
+    } },
+  };
+  const render = () => view(container, { state, navigate: jest.fn() });
+  const details = () => container.querySelector<HTMLDetailsElement>('.edit__lead + details.edit__formula-table')!;
+  render();
+  expect(details().open).toBe(false);
+  expect(details().nextElementSibling!.matches('section.edit__blocks')).toBe(true);
+  expect(details().textContent!.match(/PubMed で/g)).toHaveLength(3);
+  details().open = true;
+  const row = blockRow(container, '1');
+  row.querySelector<HTMLButtonElement>('.edit__block-edit-toggle')!.click();
+  row.querySelector<HTMLTextAreaElement>('.edit__block-edit-input')!.value = 'c[tiab]';
+  row.querySelector<HTMLButtonElement>('.edit__block-edit-save')!.click();
+  expect(details().textContent).toContain('c[tiab]');
+  expect(details().textContent).toContain('保存前の編集を表示しています。');
+  expect(details().textContent!.match(/PubMed で \d 件/g)).toEqual(['PubMed で 2 件']);
+  expect(details().querySelector('a')!.download).toBe('search-formula-table-draft.html');
+  state.formulaEditDraft = { formulaVersionId: 'v1', markdown: state.currentFormulaMarkdown!.replace('a[tiab]', 'c[tiab]') };
+  try {
+    setUiLanguage('en');
+    render();
+    expect(details().open).toBe(true);
+    expect(details().textContent).toContain('Showing unsaved edits.');
+    expect(details().textContent!.match(/PubMed results: \d/g)).toEqual(['PubMed results: 2']);
+    for (const selector of ['.edit__block-improve', '.edit__block-combination-toggle', '.edit__note-input', '.edit__actions button']) {
+      expect(container.querySelector(selector)).not.toBeNull();
+    }
+  } finally {
+    setUiLanguage('ja');
+  }
+  for (const markdown of ['broken', '## PubMed\n```\n\n```']) {
+    state.formulaEditDraft = { formulaVersionId: 'v1', markdown };
+    render();
+    expect(details().hidden).toBe(true);
+  }
+});

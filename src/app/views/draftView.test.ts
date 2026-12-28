@@ -1128,3 +1128,28 @@ test.each([
   expect(currentStepIndex({ ...progress, phase: 'generating' }, 1)).toBe(0);
   view(container, { state: stateReady(), navigate: jest.fn() });
 });
+
+test('一覧表の後に元の式と凡例を畳み、同じ版では開いたままにする', () => {
+  const container = buildContainer();
+  const view = createDraftView();
+  const state = stateReady({
+    currentFormulaMarkdown: '## PubMed\n```\n#1 a[mh]\n#2 b[tiab]\n#3 #1 AND #2\n```',
+    currentFormulaVersionId: 'v1',
+    validationResult: { formulaVersionId: 'v1', summary: validationSummary() },
+  });
+  const render = () => view(container, { state, navigate: jest.fn() });
+  render();
+  const original = () => container.querySelector<HTMLDetailsElement>('.draft__formula > .formula-table + details')!;
+  expect(original().open).toBe(false);
+  expect(original().querySelector('summary')!.textContent).toBe('元の検索式を見る');
+  expect(original().querySelector('.draft__legend')).not.toBeNull();
+  expect(container.querySelectorAll('.draft__block--combination .draft__block-expr')).toHaveLength(1);
+  expect(container.querySelector('.formula-table code')!.textContent).toBe('#3 = #1 AND #2');
+  expect(container.querySelector('.formula-table')!.textContent).toContain('PubMed で 1,200 件');
+  original().open = true;
+  render();
+  expect(original().open).toBe(true);
+  state.currentFormulaMarkdown = 'broken';
+  render();
+  expect(container.querySelector('pre.draft__formula--raw')!.previousElementSibling!.textContent).toContain('表に分けられない');
+});

@@ -1,4 +1,6 @@
 /** 検索式の DOM 描画と、既存呼び出し元向けの純粋関数の再公開。 */
+import type { BlocksDraft } from '../store';
+import type { FormulaBlock } from '@/lib/search-formula-md';
 import { t } from '@/lib/i18n';
 import {
   MESH_BROWSER_BASE, extractMeshTerm, tokenizeExpression, type DiffToken,
@@ -78,4 +80,42 @@ export function renderDiffSideInto(parent: HTMLElement, tokens: DiffToken[]): vo
     renderExpressionInto(el, token.text);
     parent.appendChild(el);
   }
+}
+
+/** 承認したブロックの並びを 1 始まりで参照する。 */
+export function resolveBlockLabel(blocksDraft: BlocksDraft | null, blockId: string): string | null {
+  const index = Number.parseInt(blockId, 10);
+  if (!Number.isFinite(index) || index < 1) {
+    return null;
+  }
+  const label = blocksDraft?.blocks[index - 1]?.blockLabel?.trim();
+  return label && label !== '' ? label : null;
+}
+
+export function renderOriginalBlock(doc: Document, block: FormulaBlock): HTMLElement {
+  const row = doc.createElement('div');
+  row.className = 'draft__block';
+  if (block.isCombination) {
+    row.classList.add('draft__block--combination');
+  }
+
+  const id = doc.createElement('span');
+  id.className = 'draft__block-id';
+  id.textContent = `#${block.id}`;
+  row.appendChild(id);
+
+  const expr = doc.createElement('div');
+  expr.className = 'draft__block-expr';
+  for (const segment of tokenizeExpression(block.expression)) {
+    if (segment.kind === 'plain') {
+      expr.appendChild(doc.createTextNode(segment.text));
+    } else {
+      const span = doc.createElement('span');
+      span.className = `draft__term draft__term--${segment.kind}`;
+      span.textContent = segment.text;
+      expr.appendChild(span);
+    }
+  }
+  row.appendChild(expr);
+  return row;
 }

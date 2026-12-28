@@ -1,3 +1,4 @@
+import { createFormulaDetails, createFormulaTableRenderer } from './formulaTable';
 import type { AiUsageDates } from '@/domain/aiUsage';
 import { getUiLanguage, t } from '@/lib/i18n';
 import {
@@ -31,6 +32,7 @@ import {
 import { renderEditableBlockInto, type EditableBlockHandlers } from './editableBlock';
 import {
   buildLegend,
+  resolveBlockLabel,
   diffExpressions,
   renderDiffSideInto,
   renderExpressionInto,
@@ -39,7 +41,7 @@ import {
 import { dedupeOperands, sortOperandsMeshFirst } from './meshExpressionEdit';
 import { analyzeOperand, appendFreeword, removeOperandAt, setOperandTerm } from './operandEdit';
 import { ROUTE_LABELS } from '../router';
-import type { AppState, BlocksDraft, BlockImprovementState, FormulaSaveState } from '../store';
+import type { AppState, BlockImprovementState, FormulaSaveState } from '../store';
 import type { RenderView } from './types';
 
 /**
@@ -312,27 +314,9 @@ function isInspectorOpen(
   );
 }
 
-/**
- * ブロック ID（`"1"`, `"2"`, …）から blocksDraft 上のラベルを解決する。
- * draftView.ts の `renderLiveBlockHits`（blocksDraft.blocks[index] ↔ `#${index + 1}`）と
- * 同じ「1 始まりの通し番号 = blocksDraft の並び順」という規約に合わせている。
- * 数値でない ID（フィルタ・結合行）や対応する定義が無ければ null（インスペクタは ID のみ表示）。
- *
- * この規約は blocksDraft の並び順と formula の #ID 発番がずれると崩れる heuristic（例えば
- * 手編集でブロックを挿入・並べ替えた場合）だが、影響は「他ブロックとの重複」セクションの
- * 表示ラベルだけで、比較対象そのもの（siblings の選定）には影響しない。表示上の見栄えの
- * リスクとして許容している（issue #58 chunk 3a）。
- */
-function resolveBlockLabel(blocksDraft: BlocksDraft | null, blockId: string): string | null {
-  const index = Number.parseInt(blockId, 10);
-  if (!Number.isFinite(index) || index < 1) {
-    return null;
-  }
-  const label = blocksDraft?.blocks[index - 1]?.blockLabel?.trim();
-  return label && label !== '' ? label : null;
-}
-
 export function createEditView(callbacks: EditViewCallbacks = {}): RenderView {
+  const renderTable = createFormulaTableRenderer();
+  const createDetails = createFormulaDetails();
   const inspector = createInspectorRuntime();
   let renderedLanguage = getUiLanguage();
   return (container, ctx) => {
@@ -380,6 +364,10 @@ export function createEditView(callbacks: EditViewCallbacks = {}): RenderView {
     lead.textContent =
       t('edit.lead');
     container.appendChild(lead);
+
+    const details = createDetails(doc, ctx.state, t('formulaTable.open'));
+    details.className = 'edit__formula-table';
+    container.appendChild(details);
 
     // 表示する md は store（formulaEditDraft）優先、無ければ現在の formula。
     // テキストエリアは表示せず、この変数を単一の真実とする。
@@ -494,6 +482,10 @@ export function createEditView(callbacks: EditViewCallbacks = {}): RenderView {
     container.appendChild(errorBox);
 
     function rerenderBlocks(): void {
+      const table = renderTable(doc, ctx.state, editor.getMd());
+      details.hidden = !table;
+      details.querySelector('.formula-table')?.remove();
+      if (table) details.appendChild(table);
       renderBlockList(
         doc,
         blocksList,
