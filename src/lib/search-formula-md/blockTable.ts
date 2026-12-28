@@ -35,7 +35,7 @@ export interface BlockTable {
 
 // 引用句とタグの中は読み飛ばす。閉じていない区切りは単独の記号として残す。
 function parse(source: string): Node | null {
-  const boundary = /"[^"]*"|\[[^[\]"]+\]|["()[\]]|\b(?:AND|OR|NOT)\b/g;
+  const boundary = /"[^"]*"|\[[^[\]"]+\]|["()[\]]|(?<![\w/*-])(?:AND|OR|NOT)(?![\w/*-])/g;
   let cursor = 0;
 
   function termEnd(): number {

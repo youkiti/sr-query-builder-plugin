@@ -1,24 +1,8 @@
-/* 表の最小幅を外側の flex 項目に伝えない。 */
+/* 表の最小幅を外側の flex 項目に伝えない。縮んだ分は長い語を折り返し、
+   ほかの部品（.edit__block-current など）が横スクロールにならないようにする。 */
 .app__content:has(.formula-table) {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-@media (width <= 640px) {
-  body:has(.formula-table) .app__main {
-    flex-direction: column;
-  }
-
-  body:has(.formula-table) .app__sidebar {
-    width: 100%;
-  }
-
-  body:has(.formula-table) .app__header,
-  body:has(.formula-table) .app__header-right,
-  body:has(.formula-table) .app__header-brand {
-    flex-wrap: wrap;
-    overflow-wrap: anywhere;
-  }
 }
 
 .formula-table {
@@ -39,6 +23,10 @@
 
 .formula-table__line {
   justify-content: space-between;
+}
+
+h4.formula-table__line:not([hidden]) {
+  margin-block-start: var(--space-5);
 }
 
 .formula-table__actions h3 {
@@ -93,16 +81,20 @@
 }
 
 .formula-table th:first-child {
-  width: 12%;
+  width: 9%;
 }
 
 .formula-table th:nth-child(2) {
-  width: 20%;
+  width: 18%;
+}
+
+.formula-table th:nth-child(3) {
+  width: 59%;
 }
 
 .formula-table th:last-child,
 .formula-table td:last-child {
-  width: 15%;
+  width: 14%;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

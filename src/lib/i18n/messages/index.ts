@@ -9,7 +9,6 @@ import { seedsJa, seedsEn } from './seeds';
 import { draftJa, draftEn } from './draft';
 import { expandJa, expandEn } from './expand';
 import { editJa, editEn } from './edit';
-import { formulaTableJa, formulaTableEn } from './formulaTable';
 import { exportJa, exportEn } from './export';
 import { doneJa, doneEn } from './done';
 import { historyJa, historyEn } from './history';
@@ -29,7 +28,6 @@ export const messageAreas = {
   draft: { ja: draftJa, en: draftEn },
   expand: { ja: expandJa, en: expandEn },
   edit: { ja: editJa, en: editEn },
-  formulaTable: { ja: formulaTableJa, en: formulaTableEn },
   export: { ja: exportJa, en: exportEn },
   done: { ja: doneJa, en: doneEn },
   history: { ja: historyJa, en: historyEn },
@@ -50,7 +48,6 @@ export const jaMessages = {
   ...draftJa,
   ...expandJa,
   ...editJa,
-  ...formulaTableJa,
   ...exportJa,
   ...doneJa,
   ...historyJa,
@@ -71,7 +68,6 @@ export const enMessages = {
   ...draftEn,
   ...expandEn,
   ...editEn,
-  ...formulaTableEn,
   ...exportEn,
   ...doneEn,
   ...historyEn,

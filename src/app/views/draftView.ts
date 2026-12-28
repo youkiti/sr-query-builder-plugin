@@ -808,14 +808,14 @@ function renderFormula(
     pre.textContent = markdown;
     const fragment = doc.createDocumentFragment();
     const note = doc.createElement('p');
-    note.textContent = t('formulaTable.raw');
+    note.textContent = t('common.formulaTable.raw');
     fragment.append(note, pre);
     return fragment;
   }
 
   const wrap = doc.createElement('div');
   wrap.className = 'draft__formula';
-  const details = createDetails(doc, state, t('formulaTable.original'));
+  const details = createDetails(doc, state, t('common.formulaTable.original'));
   details.className = 'formula-table__original';
   wrap.append(renderTable(doc, state, markdown, formula.blocks)!, details);
 

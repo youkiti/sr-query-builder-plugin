@@ -108,7 +108,9 @@ test('表の見出し、スクロール領域、条件の説明とリンクを�
   expect(region.querySelectorAll('th[scope="col"]')).toHaveLength(4);
   expect(region.querySelectorAll('th[scope="row"]')).toHaveLength(2);
   expect(root.textContent).toContain('1a は、条件なしで拾います。1b の両方の条件');
-  expect(root.querySelector('a[href="#/blocks"]')!.textContent).toBe('ブロック承認');
+  expect(root.querySelector('a[href="#/blocks"]')!.textContent).toBe('ブロック承認を開く');
+  setUiLanguage('en');
+  expect(draw('x OR (y AND z)').querySelector('a[href="#/blocks"]')!.textContent).toBe('Open Search block approval');
 });
 
 test('数字だけの ID に名前を付け、NOT だけの行を条件の範囲に入れない', () => {

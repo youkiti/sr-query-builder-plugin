@@ -82,7 +82,17 @@ export function renderDiffSideInto(parent: HTMLElement, tokens: DiffToken[]): vo
   }
 }
 
-/** 承認したブロックの並びを 1 始まりで参照する。 */
+/**
+ * ブロック ID（`"1"`, `"2"`, …）から blocksDraft 上のラベルを解決する。
+ * draftView.ts の `renderLiveBlockHits`（blocksDraft.blocks[index] ↔ `#${index + 1}`）と
+ * 同じ「1 始まりの通し番号 = blocksDraft の並び順」という規約に合わせている。
+ * 数値に変換できない ID や対応する定義が無ければ null（インスペクタは ID のみ表示）。
+ *
+ * この規約は blocksDraft の並び順と formula の #ID 発番がずれると崩れる heuristic（例えば
+ * 手編集でブロックを挿入・並べ替えた場合）なので、「他ブロックとの重複」セクションの
+ * 表示ラベルと一覧表の見出しだけに使う。比較対象そのもの（siblings の選定）には
+ * 影響しない。表示上の見栄えのリスクとして許容している（issue #58 chunk 3a）。
+ */
 export function resolveBlockLabel(blocksDraft: BlocksDraft | null, blockId: string): string | null {
   const index = Number.parseInt(blockId, 10);
   if (!Number.isFinite(index) || index < 1) {

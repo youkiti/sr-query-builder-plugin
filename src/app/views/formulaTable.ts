@@ -54,7 +54,7 @@ function addToggle(parent: HTMLElement, stage: TableStage, key: string, id: stri
     const expanded = open.has(key);
     tail.hidden = !expanded;
     button.setAttribute('aria-expanded', String(expanded));
-    button.textContent = expanded ? t('formulaTable.less') : t('formulaTable.more', { n: stage.count - visible });
+    button.textContent = expanded ? t('common.formulaTable.less') : t('common.formulaTable.more', { n: stage.count - visible });
   }
   button.addEventListener('click', () => {
     if (open.has(key)) open.delete(key);
@@ -69,10 +69,10 @@ function actions(doc: Document, blocks: DisplayBlock[], title: string, version: 
   const bar = doc.createElement('div');
   bar.className = 'formula-table__actions';
   const heading = doc.createElement('h3');
-  heading.textContent = t('formulaTable.title');
+  heading.textContent = t('common.formulaTable.title');
   const copy = doc.createElement('button');
   copy.type = 'button';
-  copy.textContent = t('formulaTable.copy');
+  copy.textContent = t('common.formulaTable.copy');
   const text = copyText(blocks);
   copy.disabled = !text;
   const status = doc.createElement('span');
@@ -80,13 +80,13 @@ function actions(doc: Document, blocks: DisplayBlock[], title: string, version: 
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = t('formulaTable.copied');
+      status.textContent = t('common.formulaTable.copied');
     } catch {
-      status.textContent = t('formulaTable.failed');
+      status.textContent = t('common.formulaTable.failed');
     }
   });
   const download = doc.createElement('a');
-  download.textContent = t('formulaTable.download');
+  download.textContent = t('common.formulaTable.download');
   const filename = (version ?? 'draft').replace(/[<>:"/\\|?*\p{Cc}]/gu, '-');
   download.download = `search-formula-table-${filename}.html`;
   // 単独のサロゲートが入力に残っても、URL の作成で画面全体を止めない。
@@ -106,7 +106,7 @@ export function createFormulaTableRenderer() {
     root.className = 'formula-table';
     if (changed) {
       const note = doc.createElement('p');
-      note.textContent = t('formulaTable.editing');
+      note.textContent = t('common.formulaTable.editing');
       root.appendChild(note);
     }
     root.appendChild(actions(doc, blocks, state.project?.title ?? '', changed ? null : state.currentFormulaVersionId));
@@ -130,7 +130,7 @@ export function createFormulaTableRenderer() {
       const note = doc.createElement('p');
       const table = block.table;
       if (!table) {
-        note.textContent = t('formulaTable.fallback', { id: block.id });
+        note.textContent = t('common.formulaTable.fallback', { id: block.id });
         root.append(note, renderOriginalBlock(doc, block));
         continue;
       }
@@ -138,7 +138,7 @@ export function createFormulaTableRenderer() {
       region.className = 'formula-table__scroll';
       region.tabIndex = 0;
       region.setAttribute('role', 'region');
-      region.setAttribute('aria-label', `${block.heading} ${t('formulaTable.title')}`);
+      region.setAttribute('aria-label', `${block.heading} ${t('common.formulaTable.title')}`);
       region.innerHTML = tableHtml(table, heading.id);
       const parts = region.querySelectorAll<HTMLElement>('.formula-table__stage');
       let index = 0;
@@ -152,13 +152,13 @@ export function createFormulaTableRenderer() {
       if (table.condition) {
         const link = doc.createElement('a');
         link.href = '#/blocks';
-        link.textContent = ROUTE_LABELS.blocks;
+        link.textContent = t('common.formulaTable.openBlocks', { blocks: ROUTE_LABELS.blocks });
         note.append(conditionText(table), ' ', link);
         root.appendChild(note);
       }
     }
     const footer = doc.createElement('p');
-    footer.textContent = t('formulaTable.note');
+    footer.textContent = t('common.formulaTable.note');
     root.appendChild(footer);
     return root;
   };

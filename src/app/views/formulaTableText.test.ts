@@ -33,7 +33,11 @@ test('査読用 HTML は全語、組み合わせ、実測値だけを含み、�
   ]);
   expect(html).toMatch(/^<!doctype html>/);
   expect(html).toContain('<meta charset="utf-8">');
-  expect(html).toContain('この資料は検索には使えません。検索には、アプリの「エクスポート」に出る検索式を使ってください。');
+  expect(html).toContain('<title>検索式の一覧表（査読用）</title>');
+  expect(html).toContain('<h1>検索式の一覧表（査読用）</h1><p>&lt;script&gt;x&lt;/script&gt; · 版 v&lt;1&gt;</p>');
+  expect(html).toContain('<h2 id="block-0">#1 &lt;img&gt;</h2><p>PubMed で 1,234 件</p>');
+  expect(html).toContain('<h2 id="block-1">#2</h2><table');
+  expect(html).toContain('<p><strong>この資料は検索には使えません。検索には、アプリの「エクスポート」に出る検索式を使ってください。</strong></p>');
   expect(html).toContain('両方の条件');
   expect(html).toContain('行番号');
   expect(html).toContain('#4 = #1 AND #2');
@@ -44,9 +48,10 @@ test('査読用 HTML は全語、組み合わせ、実測値だけを含み、�
     expect(html).toContain(value);
   }
   setUiLanguage('en');
-  const draft = reviewHtml('Demo', null, [block('1', 'a AND b')]);
+  const draft = reviewHtml('', null, [block('1', 'a AND b')]);
   expect(draft).toContain('lang="en"');
-  expect(draft).toContain('Unsaved edits');
+  expect(draft).toContain('<title>Search formula by block (for peer review)</title>');
+  expect(draft).toContain('<h1>Search formula by block (for peer review)</h1><p>Unsaved edits</p>');
   expect(draft).toContain('Part 2');
   expect(draft).not.toContain('PubMed results');
 });

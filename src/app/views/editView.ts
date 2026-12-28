@@ -365,7 +365,7 @@ export function createEditView(callbacks: EditViewCallbacks = {}): RenderView {
       t('edit.lead');
     container.appendChild(lead);
 
-    const details = createDetails(doc, ctx.state, t('formulaTable.open'));
+    const details = createDetails(doc, ctx.state, t('common.formulaTable.open'));
     details.className = 'edit__formula-table';
     container.appendChild(details);
 

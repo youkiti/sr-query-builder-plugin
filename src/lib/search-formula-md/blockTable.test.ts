@@ -43,6 +43,10 @@ test('行番号は z の後に aa、数字以外の ID には区切りを付け�
 });
 
 const cases: [string, string[]][] = [
+  ['x-OR-y[tiab] OR AND-gate[tiab]', ['x-OR-y[tiab]', 'AND-gate[tiab]']],
+  ['x/NOT OR OR/y OR x*AND OR NOT*x OR x_OR OR AND_1', ['x/NOT', 'OR/y', 'x*AND', 'NOT*x', 'x_OR', 'AND_1']],
+  ['"a"[tiab]OR"b"[tiab]', ['"a"[tiab]', '"b"[tiab]']],
+  ['(a)OR(b)', ['a', 'b']],
   ['((a OR b) OR c) AND (d OR (e AND f)) NOT (g NOT h)', 'a b c d e f g h'.split(' ')],
   ['"Oral and Maxillofacial" OR "A AND B" [tiab]', ['"Oral and Maxillofacial"', '"A AND B" [tiab]']],
   ['"2000"[dp] : "2024"[dp] OR foo bar', ['"2000"[dp] : "2024"[dp]', 'foo bar']],

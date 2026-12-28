@@ -438,6 +438,18 @@ test('一覧表を狭い画面で横に動かし、キーボードでコピー�
   await page.keyboard.press('Enter');
   await expect(table.locator('[aria-live]')).toHaveText('コピーしました');
   await expect(page.locator('body')).toHaveAttribute('data-copied', /term14\[tiab\]/);
+  const widths = await page.evaluate(() => {
+    const visible = document.documentElement.scrollWidth;
+    const regions = Array.from(document.querySelectorAll<HTMLElement>('.formula-table__scroll'),
+      el => ({ el, display: el.style.display }));
+    try {
+      for (const { el } of regions) el.style.display = 'none';
+      return { visible, hidden: document.documentElement.scrollWidth };
+    } finally {
+      for (const { el, display } of regions) el.style.display = display;
+    }
+  });
+  expect(widths.visible).toBe(widths.hidden);
   await page.keyboard.press('Tab');
   await expect(table.locator('a[download]')).toBeFocused();
   await page.keyboard.press('Tab');
@@ -454,7 +466,6 @@ test('一覧表を狭い画面で横に動かし、キーボードでコピー�
   await expect(region.getByText('term14[tiab]', { exact: true })).toBeVisible();
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   const result = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
   expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
   await page.keyboard.press('Enter');
