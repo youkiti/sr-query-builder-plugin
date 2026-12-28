@@ -1,7 +1,8 @@
-/* 表の最小幅を外側の flex 項目に伝えない。縮んだ分は長い語を折り返し、
-   ほかの部品（.edit__block-current など）が横スクロールにならないようにする。 */
+/* 表の最小幅を外側の flex 項目に伝えない。0 まで縮めるとサイドバーだけが幅を取るので、
+   狭い画面では画面の 4 分の 3 を確保する。縮んだ分は長い語を折り返し、ほかの部品
+   （.edit__block-current など）が横スクロールにならないようにする。 */
 .app__content:has(.formula-table) {
-  min-width: 0;
+  min-width: min(75%, 400px);
   overflow-wrap: anywhere;
 }
 
