@@ -4,7 +4,7 @@ import { buildBlockTable, type TableStage } from '@/lib/search-formula-md/blockT
 import { ROUTE_LABELS } from '../router';
 import type { AppState } from '../store';
 import { renderOriginalBlock, resolveBlockLabel } from './formulaDisplay';
-import { conditionText, copyText, hitsText, reviewHtml, tableHtml, type DisplayBlock } from './formulaTableText';
+import { conditionText, copyText, hitsText, namesNote, reviewHtml, tableHtml, type DisplayBlock } from './formulaTableText';
 import { readStoredSummary } from './validationResults';
 
 function parseBlocks(md: string): FormulaBlock[] {
@@ -15,18 +15,23 @@ function parseBlocks(md: string): FormulaBlock[] {
   }
 }
 
-function displayBlocks(state: AppState, blocks: FormulaBlock[], changed: boolean): DisplayBlock[] {
-  const saved = changed ? parseBlocks(state.currentFormulaMarkdown ?? '') : [];
-  const hits = readStoredSummary(state)?.lineHits;
+function displayBlocks(state: AppState, blocks: FormulaBlock[]): DisplayBlock[] {
+  // 件数は、測った式と一字一句同じ行にだけ付ける。組み合わせの行は、参照先も含めて全行が同じときだけ。
+  const lines = readStoredSummary(state)?.lineHits ?? [];
+  const measured = (block: FormulaBlock) =>
+    lines.find(line => line.blockId === block.id && line.expression === block.expression);
+  const allMeasured = lines.length === blocks.length && blocks.every(measured);
+  // 名前は並び順で対応づける。概念ブロックの数が違えば対応が取れないので付けない。
+  const concepts = blocks.filter(block => /^\d+$/.test(block.id) && !block.isCombination);
+  const named = concepts.length === state.blocksDraft?.blocks.length;
   return blocks.map(block => {
-    const label = /^\d+$/.test(block.id) && !block.isCombination
+    const label = named && concepts.includes(block)
       ? resolveBlockLabel(state.blocksDraft, block.id) : null;
-    const same = !changed || (!block.isCombination && saved.some(b =>
-      b.id === block.id && !b.isCombination && b.expression === block.expression));
+    const line = block.isCombination && !allMeasured ? undefined : measured(block);
     return {
       ...block,
       heading: label ? `#${block.id} ${label}` : `#${block.id}`,
-      hits: same ? hits?.find(h => h.blockId === block.id && h.error === null)?.hitCount : undefined,
+      hits: line?.error === null ? line.hitCount : undefined,
       table: block.isCombination ? null : buildBlockTable(block.id, block.expression),
     };
   });
@@ -101,7 +106,7 @@ export function createFormulaTableRenderer() {
   return (doc: Document, state: AppState, md: string, parsed = parseBlocks(md)): HTMLElement | null => {
     if (!parsed.length) return null;
     const changed = md !== state.currentFormulaMarkdown;
-    const blocks = displayBlocks(state, parsed, changed);
+    const blocks = displayBlocks(state, parsed);
     const root = doc.createElement('section');
     root.className = 'formula-table';
     if (changed) {
@@ -158,7 +163,7 @@ export function createFormulaTableRenderer() {
       }
     }
     const footer = doc.createElement('p');
-    footer.textContent = t('common.formulaTable.note');
+    footer.textContent = [t('common.formulaTable.note'), namesNote(blocks)].filter(Boolean).join(' ');
     root.appendChild(footer);
     return root;
   };

@@ -38,6 +38,12 @@ export function hitsText(block: DisplayBlock): string {
   return block.hits == null ? '' : t('common.formulaTable.hits', { count: block.hits.toLocaleString(getUiLanguage()) });
 }
 
+/** 名前の出どころを書く。古い版の式では、いまの承認内容と食い違うことがあるため。 */
+export function namesNote(blocks: DisplayBlock[]): string {
+  return blocks.some(b => b.heading !== `#${b.id}`)
+    ? t('common.formulaTable.names', { blocks: ROUTE_LABELS.blocks }) : '';
+}
+
 export function conditionText(table: BlockTable): string {
   const info = table.condition;
   if (!info) return '';
@@ -116,6 +122,7 @@ pre,.formula-table__expression{white-space:pre-wrap;font-family:monospace}
 .formula-table__term--freeword{color:#1f4fb8;background:rgba(42,99,214,0.1)}
 .formula-table__term--proximity{color:#6b3a94;background:#f3ebfa}.formula-table__term--other{background:#f7f7f9}
 </style></head><body><h1>${title}</h1><p>${escapeHtml(details)}</p>
-<p><strong>${escapeHtml(t('common.formulaTable.notice', { screen: ROUTE_LABELS.export }))}</strong></p>
-${combinations.join('\n')}${sections.join('\n')}<p>${t('common.formulaTable.note')}</p></body></html>`;
+<p><strong>${escapeHtml(t(version === null ? 'common.formulaTable.draftNotice' : 'common.formulaTable.notice',
+    { screen: ROUTE_LABELS.export }))}</strong></p>
+${combinations.join('\n')}${sections.join('\n')}<p>${t('common.formulaTable.note')} ${escapeHtml(namesNote(blocks))}</p></body></html>`;
 }

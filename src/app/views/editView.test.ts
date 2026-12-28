@@ -2572,8 +2572,8 @@ test('一覧表は保存前の編集を追い、同じブロックだけ件数�
     ...stateReady,
     currentFormulaMarkdown: '## PubMed\n```\n#1 a[tiab]\n#2 b[tiab]\n#3 #1 AND #2\n```',
     validationResult: { formulaVersionId: 'v1', summary: {
-      lineHits: ['1', '2', '3'].map(blockId => ({
-        blockId, expression: '', expandedQuery: '', hitCount: Number(blockId), error: null,
+      lineHits: ['a[tiab]', 'b[tiab]', '#1 AND #2'].map((expression, i) => ({
+        blockId: String(i + 1), expression, expandedQuery: '', hitCount: i + 1, error: null,
       })),
       finalQuery: { finalQuery: '', totalHits: 3, captureRate: 0, capturedPmids: [], missedPmids: [] },
       finalQueryError: null, mesh: [], meshFrequency: [], meshError: null, meshHierarchy: [],

@@ -52,6 +52,7 @@ test('査読用 HTML は全語、組み合わせ、実測値だけを含み、�
   expect(draft).toContain('lang="en"');
   expect(draft).toContain('<title>Search formula by block (for peer review)</title>');
   expect(draft).toContain('<h1>Search formula by block (for peer review)</h1><p>Unsaved edits</p>');
+  expect(draft).toContain('Save the edits first');
   expect(draft).toContain('Part 2');
   expect(draft).not.toContain('PubMed results');
 });

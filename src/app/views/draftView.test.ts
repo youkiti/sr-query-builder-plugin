@@ -1133,7 +1133,7 @@ test('一覧表の後に元の式と凡例を畳み、同じ版では開いた�
   const container = buildContainer();
   const view = createDraftView();
   const state = stateReady({
-    currentFormulaMarkdown: '## PubMed\n```\n#1 a[mh]\n#2 b[tiab]\n#3 #1 AND #2\n```',
+    currentFormulaMarkdown: '## PubMed\n```\n#1 a\n#2 b\n#3 #1 AND #2\n```',
     currentFormulaVersionId: 'v1',
     validationResult: { formulaVersionId: 'v1', summary: validationSummary() },
   });

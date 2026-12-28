@@ -83,8 +83,8 @@ test('0 件とエラーを区別し、分解できない行は色分けして残
   const state: AppState = {
     ...INITIAL_STATE, currentFormulaMarkdown: md, currentFormulaVersionId: 'v/1',
     validationResult: { formulaVersionId: 'v/1', summary: {
-      lineHits: ['1', '2', '4'].map((blockId, i) => ({
-        blockId, expression: '', expandedQuery: '', hitCount: i * 1000, error: i === 1 ? 'error' : null,
+      lineHits: ['x[mh]', 'y[tiab] AND', 'z', '#1 AND #2'].map((expression, i) => ({
+        blockId: String(i + 1), expression, expandedQuery: '', hitCount: i * 1000, error: i === 1 ? 'error' : null,
       })),
       finalQuery: { finalQuery: '', totalHits: 0, captureRate: 0, capturedPmids: [], missedPmids: [] },
       finalQueryError: null, mesh: [], meshFrequency: [], meshError: null, meshHierarchy: [],
@@ -92,11 +92,15 @@ test('0 件とエラーを区別し、分解できない行は色分けして残
     } },
   };
   const root = createFormulaTableRenderer()(document, state, md)!;
-  expect(root.textContent!.match(/PubMed で [\d,]+ 件/g)).toEqual(['PubMed で 2,000 件', 'PubMed で 0 件']);
+  expect(root.textContent!.match(/PubMed で [\d,]+ 件/g)).toEqual(['PubMed で 3,000 件', 'PubMed で 0 件', 'PubMed で 2,000 件']);
   expect(root.querySelector('.draft__block .draft__term--freeword')?.textContent).toBe('y[tiab]');
   expect(root.textContent).toContain('#2 は表に分けられない');
   expect(root.querySelector('a')!.download).toBe('search-formula-table-v-1.html');
   expect(root.querySelector('a')!.href).toMatch(/^data:text\/html/);
+  // 別の式で測った結果が同じ版 ID に付いていても、式の違う行と組み合わせの行には出さない。
+  state.validationResult!.summary.lineHits[2]!.expression = 'other';
+  const stale = createFormulaTableRenderer()(document, state, md)!;
+  expect(stale.textContent!.match(/PubMed で [\d,]+ 件/g)).toEqual(['PubMed で 0 件']);
 });
 
 test('表の見出し、スクロール領域、条件の説明とリンクを結び付ける', () => {
@@ -124,6 +128,11 @@ test('数字だけの ID に名前を付け、NOT だけの行を条件の範囲
   };
   const root = createFormulaTableRenderer()(document, state, md)!;
   expect(Array.from(root.querySelectorAll('h4'), h => h.textContent)).toEqual(['#1 ARDS', '#1A']);
+  expect(root.textContent).toContain('ブロック名は、いまの「ブロック承認」の内容から付けています。');
+  state.blocksDraft.blocks.push({ ...state.blocksDraft.blocks[0]!, blockLabel: 'ECMO' });
+  const other = createFormulaTableRenderer()(document, state, md)!;
+  expect(other.querySelector('h4')!.textContent).toBe('#1');
+  expect(other.textContent).not.toContain('ブロック名は');
   expect(root.textContent).toContain('1b、1d のすべての条件');
   expect(root.textContent).toContain('条件付き（NOT で除いた候補）');
 });

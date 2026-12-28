@@ -73,6 +73,7 @@ test.each(cases)('出現回数と元の表記を保つ %s', (source, expected) =
 
 test.each([
   '', '  ', '(', '(a', 'a)', '()', '( )', '"a', 'a"', 'a[', 'a]', 'a[[tiab]]', 'a[]',
+  '“head OR neck”[tiab]', 'a[tiab] OR “b c”[tiab]',
   'AND a', 'a OR', 'a NOT', 'a OR AND b', 'a AND NOT b', 'a NOT NOT b', '(OR x)', 'a AND ()',
   'a[tiab] b[tiab]', 'a[tiab] (b[tiab])', '"a" "b"[tiab]', '(a) b', '(a)(b)', '(a) b AND c',
   '('.repeat(1000) + 'a' + ')'.repeat(1000),
