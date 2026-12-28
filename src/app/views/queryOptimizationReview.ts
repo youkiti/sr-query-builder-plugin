@@ -166,7 +166,7 @@ export function buildAdoptConfirmContent(doc: Document, run: QueryOptimizationRu
   }
   content.appendChild(list);
   const reasons = localizedUnmetReasons(run);
-  if (reasons.length) paragraph(t('draft.review.recordedReasons', { reasons: reasons.join('／') }));
+  if (reasons.length) paragraph(t('draft.review.recordedReasons', { reasons: reasons.join(t('draft.review.reasonSeparator')) }));
   paragraph(t('draft.review.goingOverTheTargetHit')
     + t('draft.review.meetingEitherConditionDoesNot'));
   paragraph(t('draft.review.saveAfterAPersonHas'));
@@ -228,7 +228,7 @@ export function renderOptimizationReview(
     group.className = 'optimization__review-section';
     group.dataset.state = item.state;
     const title = doc.createElement('h5');
-    title.textContent = `${stateLabels[item.state]}：${item.label}`;
+    title.textContent = t('draft.review.sectionTitle', { state: stateLabels[item.state], label: item.label });
     group.appendChild(title);
     for (const line of item.lines) {
       // 達成時の捕捉の限界は見出し直後に示し、区分内では重複させない。
