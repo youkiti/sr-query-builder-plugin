@@ -103,10 +103,11 @@ function summarize(version: string, data: Pair[], cost: ReturnType<typeof costs>
   const successful = data.filter((row) => !row.failure);
   const removed = successful.map((row) => row.removed);
   const included = secondary ? data : successful;
-  const nnr = included.flatMap(({ current }) => current.pmids.size ? [current.score.hits / current.pmids.size] : []);
+  // 捕捉 0 は NNR 無限大として分布に残す。0 件の式だけは NNR が定まらない。
+  const nnr = included.flatMap(({ current }) => current.score.hits ? [current.score.hits / current.pmids.size] : []);
   return { version, cost, failures: counts(data.flatMap((row) => row.failure ? [row.failure] : [])),
     hitsRatio: ratios(data.map(({ original, current }) => ({ base: original.score, candidate: current.score }))),
-    nnr: { ...distribution(nnr), excludedZeroCaptured: included.length - nnr.length },
+    nnr: { ...distribution(nnr), infinite: nnr.filter((n) => n === Infinity).length },
     studies: losses(data, 'studies'), pmids: losses(data, 'pmids'),
     studyRecall: comparePaired(runs(data, 'original'), runs(data, 'current')).studyRecall,
     pmidRecallDifference: mean(data.map(({ original, current }) => current.score.pmidRecall - original.score.pmidRecall)),
@@ -141,8 +142,8 @@ export function main(args: string[], runtime: Runtime = defaultRuntime()) {
   const report = { day, ...aggregate(rows, opts.versions, readSelectLedger(opts.root)) };
   const path = opts.output ?? join(runtime.reportsDir ?? resolve(__dirname, '../reports'), 'narrowing-pilot-development.json');
   mkdirSync(dirname(path), { recursive: true });
-  writeJson(path, report);
-  const fmt = (value: number | null) => value?.toFixed(4) ?? '-';
+  writeJson(path, JSON.parse(JSON.stringify(report, (_key, value: unknown) => value === Infinity ? 'Infinity' : value)));
+  const fmt = (value: number | null) => value === Infinity ? '∞' : value?.toFixed(4) ?? '-';
   const lines = ['|版|費用 USD|失敗|件数比の対象数|件数比の中央値|NNR 中央値|失った研究|研究の再現率差|95% 信頼区間|',
     '|---|---:|---:|---:|---:|---:|---:|---:|---|'];
   for (const row of report.primary.versions) {

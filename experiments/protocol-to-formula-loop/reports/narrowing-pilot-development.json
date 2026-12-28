@@ -1,0 +1,2814 @@
+{
+  "day": "2026-12-28",
+  "reviews": 53,
+  "primary": {
+    "versions": [
+      {
+        "version": "opus56-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.03286339622641511,
+          "total": 1.7417600000000009,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3550.754716981132,
+            "median": 3198
+          },
+          "completionTokens": {
+            "mean": 933.0188679245283,
+            "median": 981
+          },
+          "reasoningTokens": {
+            "mean": 639.9056603773585,
+            "median": 627
+          },
+          "elapsedMs": {
+            "median": 10361,
+            "max": 16179
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9455888068402643,
+          "q1": 0.8809998188733925,
+          "q3": 0.9871131298193726,
+          "medianHits": 2203,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 77.12987012987013,
+          "q1": 35.75,
+          "q3": 207,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0009925558312655087,
+          "mean": 0.0004112799906825064,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.015384615384615441
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0008230452674897119,
+          "mean": 0.0004159595354563908,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.015625
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9691290665399028,
+          "difference": -0.00039747987861205036,
+          "confidenceInterval": [
+            -0.0010852355191977843,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.00040201543739279476,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 2
+        }
+      },
+      {
+        "version": "opus56-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.03651033962264151,
+          "total": 1.9350479999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4615.037735849057,
+            "median": 4337
+          },
+          "completionTokens": {
+            "mean": 902.5094339622641,
+            "median": 967
+          },
+          "reasoningTokens": {
+            "mean": 601.6792452830189,
+            "median": 607
+          },
+          "elapsedMs": {
+            "median": 10195,
+            "max": 14523
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9081967213114754,
+          "q1": 0.7640644361833953,
+          "q3": 0.9631979695431472,
+          "medianHits": 1791,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 72.9090909090909,
+          "q1": 34.1,
+          "q3": 181.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.0024813895781637717,
+          "mean": 0.001207044354871947,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03508771929824561
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.00205761316872428,
+          "mean": 0.0009825971214806072,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02298850574712652
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9684724453152413,
+          "difference": -0.0010541011032735303,
+          "confidenceInterval": [
+            -0.0026729773032074444,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.000828686183385865,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 2
+        }
+      },
+      {
+        "version": "sonnet56-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.016628867924528303,
+          "total": 0.8813300000000001,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3550.754716981132,
+            "median": 3198
+          },
+          "completionTokens": {
+            "mean": 952.7358490566038,
+            "median": 999
+          },
+          "reasoningTokens": {
+            "mean": 644.811320754717,
+            "median": 653
+          },
+          "elapsedMs": {
+            "median": 8223,
+            "max": 11859
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.931112868155762,
+          "q1": 0.8754098360655738,
+          "q3": 0.984844068784611,
+          "medianHits": 2157,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 76.81818181818181,
+          "q1": 35.3,
+          "q3": 187,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 3,
+          "gained": 0,
+          "pooled": 0.001488833746898263,
+          "mean": 0.0011982653682288495,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.032258064516129004
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 4,
+          "gained": 0,
+          "pooled": 0.0016460905349794238,
+          "mean": 0.0012517077990826964,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03125
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9683373521678477,
+          "difference": -0.0011891942506672137,
+          "confidenceInterval": [
+            -0.0029870312280537463,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.0012365945976945591,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 3,
+          "q3": 5,
+          "max": 8,
+          "zero": 3
+        }
+      },
+      {
+        "version": "sonnet56-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.01855611320754717,
+          "total": 0.983474,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4615.037735849057,
+            "median": 4337
+          },
+          "completionTokens": {
+            "mean": 932.6037735849056,
+            "median": 891
+          },
+          "reasoningTokens": {
+            "mean": 652.9622641509434,
+            "median": 602
+          },
+          "elapsedMs": {
+            "median": 7271,
+            "max": 12344
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9197080291970803,
+          "q1": 0.8189402131932644,
+          "q3": 0.9639558051077703,
+          "medianHits": 2189,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 73.57142857142857,
+          "q1": 39.089285714285715,
+          "q3": 177,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 4,
+          "gained": 0,
+          "pooled": 0.0019851116625310174,
+          "mean": 0.00110722837689689,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03508771929824561
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.00205761316872428,
+          "mean": 0.0009175084824383303,
+          "excluded": 0,
+          "reviewsWithLoss": 4,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02298850574712652
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9685256095454868,
+          "difference": -0.0010009368730280466,
+          "confidenceInterval": [
+            -0.002663906185645763,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.0008404376006668453,
+        "removed": {
+          "n": 53,
+          "median": 3,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 3
+        }
+      },
+      {
+        "version": "sonnet55-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.01016618867924528,
+          "total": 0.5388079999999998,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3523.754716981132,
+            "median": 3171
+          },
+          "completionTokens": {
+            "mean": 311.8679245283019,
+            "median": 302
+          },
+          "reasoningTokens": {
+            "mean": 0,
+            "median": 0
+          },
+          "elapsedMs": {
+            "median": 2935,
+            "max": 8033
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9732142857142857,
+          "q1": 0.9255831173639393,
+          "q3": 0.9976190476190476,
+          "medianHits": 2367,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 79.42424242424242,
+          "q1": 41.28,
+          "q3": 234.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 11,
+          "gained": 0,
+          "pooled": 0.005459057071960298,
+          "mean": 0.0033131913141417205,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.046875
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 10,
+          "gained": 0,
+          "pooled": 0.00411522633744856,
+          "mean": 0.002612124166307078,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03125
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9664652669044933,
+          "difference": -0.0030612795140215754,
+          "confidenceInterval": [
+            -0.005849180026451113,
+            -0.0008301627468008064
+          ]
+        },
+        "pmidRecallDifference": -0.0023656573428628013,
+        "removed": {
+          "n": 53,
+          "median": 6,
+          "q1": 4,
+          "q3": 8,
+          "max": 8,
+          "zero": 0
+        }
+      },
+      {
+        "version": "sonnet55-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.012399283018867923,
+          "total": 0.6571619999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4588.037735849057,
+            "median": 4310
+          },
+          "completionTokens": {
+            "mean": 322.3207547169811,
+            "median": 326
+          },
+          "reasoningTokens": {
+            "mean": 0,
+            "median": 0
+          },
+          "elapsedMs": {
+            "median": 3042,
+            "max": 5789
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9506573473123647,
+          "q1": 0.8087789564840875,
+          "q3": 1,
+          "medianHits": 2216,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 79.27272727272727,
+          "q1": 35.3,
+          "q3": 237.42857142857142,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 15,
+          "gained": 0,
+          "pooled": 0.007444168734491315,
+          "mean": 0.008209142921297517,
+          "excluded": 0,
+          "reviewsWithLoss": 9,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.15000000000000002
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 25,
+          "gained": 0,
+          "pooled": 0.0102880658436214,
+          "mean": 0.009557012327029041,
+          "excluded": 0,
+          "reviewsWithLoss": 9,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.20454545454545459
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9615671368662058,
+          "difference": -0.007959409552309116,
+          "confidenceInterval": [
+            -0.016173667244106224,
+            -0.0018360755417348037
+          ]
+        },
+        "pmidRecallDifference": -0.009132161357625339,
+        "removed": {
+          "n": 53,
+          "median": 5,
+          "q1": 4,
+          "q3": 8,
+          "max": 8,
+          "zero": 0
+        }
+      },
+      {
+        "version": "haiku55-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0010112245283018866,
+          "total": 0.053594899999999994,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3523.754716981132,
+            "median": 3171
+          },
+          "completionTokens": {
+            "mean": 1317.698113207547,
+            "median": 1436
+          },
+          "reasoningTokens": {
+            "mean": 982.3396226415094,
+            "median": 1065
+          },
+          "elapsedMs": {
+            "median": 7519,
+            "max": 14101
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9473278024310245,
+          "q1": 0.8646616541353384,
+          "q3": 0.9889462048636699,
+          "medianHits": 1891,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 72.78571428571429,
+          "q1": 41.32,
+          "q3": 238.14285714285714,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 12,
+          "gained": 0,
+          "pooled": 0.005955334987593052,
+          "mean": 0.0024180136286663565,
+          "excluded": 0,
+          "reviewsWithLoss": 5,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03703703703703698
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 13,
+          "gained": 0,
+          "pooled": 0.005349794238683128,
+          "mean": 0.00247736390367842,
+          "excluded": 0,
+          "reviewsWithLoss": 6,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02857142857142847
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9673642596973374,
+          "difference": -0.0021622867211774643,
+          "confidenceInterval": [
+            -0.004409588719419898,
+            -0.0004387889425186493
+          ]
+        },
+        "pmidRecallDifference": -0.002233289785271067,
+        "removed": {
+          "n": 53,
+          "median": 5,
+          "q1": 4,
+          "q3": 7,
+          "max": 8,
+          "zero": 1
+        }
+      },
+      {
+        "version": "haiku55-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.00130481320754717,
+          "total": 0.06915510000000001,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4588.037735849057,
+            "median": 4310
+          },
+          "completionTokens": {
+            "mean": 1692.0188679245282,
+            "median": 1750
+          },
+          "reasoningTokens": {
+            "mean": 1416.8867924528302,
+            "median": 1438
+          },
+          "elapsedMs": {
+            "median": 8575,
+            "max": 13205
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9450668594145284,
+          "q1": 0.8376534788540245,
+          "q3": 0.994535519125683,
+          "medianHits": 1973,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 81.71875,
+          "q1": 35.3,
+          "q3": 221,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 8,
+          "gained": 0,
+          "pooled": 0.003970223325062035,
+          "mean": 0.0029029850284970657,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.04166666666666663
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 8,
+          "gained": 0,
+          "pooled": 0.0032921810699588477,
+          "mean": 0.0025319876001105805,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.030303030303030276
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9667735410148651,
+          "difference": -0.0027530054036497553,
+          "confidenceInterval": [
+            -0.0051794657292506775,
+            -0.0007997506492618799
+          ]
+        },
+        "pmidRecallDifference": -0.0023845194580143854,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 6,
+          "max": 8,
+          "zero": 6
+        }
+      },
+      {
+        "version": "sol62-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.009683339622641505,
+          "total": 0.5132169999999998,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 2179.2830188679245,
+            "median": 1945
+          },
+          "completionTokens": {
+            "mean": 426.45283018867923,
+            "median": 416
+          },
+          "reasoningTokens": {
+            "mean": 268.8490566037736,
+            "median": 263
+          },
+          "elapsedMs": {
+            "median": 7007,
+            "max": 12768
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9919322307382009,
+          "q1": 0.966248377325833,
+          "q3": 0.9990798874215198,
+          "medianHits": 2430,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 83,
+          "q1": 43.392857142857146,
+          "q3": 242,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 1,
+          "gained": 0,
+          "pooled": 0.0004962779156327543,
+          "mean": 0.00011866619200189867,
+          "excluded": 0,
+          "reviewsWithLoss": 1,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.006211180124223614
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 1,
+          "gained": 0,
+          "pooled": 0.00041152263374485596,
+          "mean": 0.00006310342651605982,
+          "excluded": 0,
+          "reviewsWithLoss": 1,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.003039513677811634
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9694093543406993,
+          "difference": -0.0001171920778155755,
+          "confidenceInterval": [
+            -0.00035157623344661966,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.00005734931467569121,
+        "removed": {
+          "n": 53,
+          "median": 2,
+          "q1": 1,
+          "q3": 3,
+          "max": 8,
+          "zero": 4
+        }
+      },
+      {
+        "version": "sol62-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.011041000000000004,
+          "total": 0.5851730000000002,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3111.943396226415,
+            "median": 2935
+          },
+          "completionTokens": {
+            "mean": 326.2641509433962,
+            "median": 296
+          },
+          "reasoningTokens": {
+            "mean": 220.45283018867926,
+            "median": 197
+          },
+          "elapsedMs": {
+            "median": 5312,
+            "max": 13490
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9953017708709794,
+          "q1": 0.9654286381686522,
+          "q3": 1,
+          "medianHits": 2413,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 84.06493506493507,
+          "q1": 41.32,
+          "q3": 222.75,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 0,
+          "gained": 0,
+          "pooled": 0,
+          "mean": 0,
+          "excluded": 0,
+          "reviewsWithLoss": 0,
+          "reviewsAllLost": 0,
+          "largestDrop": 0
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 0,
+          "gained": 0,
+          "pooled": 0,
+          "mean": 0,
+          "excluded": 0,
+          "reviewsWithLoss": 0,
+          "reviewsAllLost": 0,
+          "largestDrop": 0
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9695265464185149,
+          "difference": 0,
+          "confidenceInterval": [
+            0,
+            0
+          ]
+        },
+        "pmidRecallDifference": 0,
+        "removed": {
+          "n": 53,
+          "median": 1,
+          "q1": 0,
+          "q3": 2,
+          "max": 6,
+          "zero": 16
+        }
+      },
+      {
+        "version": "qwen4-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0007419379245283019,
+          "total": 0.039322710000000004,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 2231.9622641509436,
+            "median": 2004
+          },
+          "completionTokens": {
+            "mean": 2375.9245283018868,
+            "median": 2172
+          },
+          "reasoningTokens": {
+            "mean": 2179.0754716981132,
+            "median": 1967
+          },
+          "elapsedMs": {
+            "median": 11154,
+            "max": 25584
+          }
+        },
+        "failures": {
+          "total": 1,
+          "byKind": {
+            "range": 1
+          }
+        },
+        "hitsRatio": {
+          "n": 52,
+          "median": 0.999515972894482,
+          "q1": 0.9701622307957455,
+          "q3": 1,
+          "medianHits": 2439.5,
+          "originalMedianHits": 2529.5
+        },
+        "nnr": {
+          "n": 52,
+          "median": 82.47186147186147,
+          "q1": 39.785,
+          "q3": 240.01190476190476,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 13,
+          "gained": 0,
+          "pooled": 0.0064516129032258064,
+          "mean": 0.02545204402515723,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 14,
+          "gained": 0,
+          "pooled": 0.005761316872427984,
+          "mean": 0.02388439652590596,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9456513649961636,
+          "difference": -0.023875181422351233,
+          "confidenceInterval": [
+            -0.06632801161103048,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.022307389937106917,
+        "removed": {
+          "n": 52,
+          "median": 4,
+          "q1": 0,
+          "q3": 6,
+          "max": 8,
+          "zero": 15
+        }
+      },
+      {
+        "version": "qwen4-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0011403067924528301,
+          "total": 0.06043625999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3056.377358490566,
+            "median": 2871
+          },
+          "completionTokens": {
+            "mean": 3713.9622641509436,
+            "median": 3335
+          },
+          "reasoningTokens": {
+            "mean": 3507.245283018868,
+            "median": 3327
+          },
+          "elapsedMs": {
+            "median": 16112,
+            "max": 54038
+          }
+        },
+        "failures": {
+          "total": 1,
+          "byKind": {
+            "too_many": 1
+          }
+        },
+        "hitsRatio": {
+          "n": 52,
+          "median": 0.9972980381751195,
+          "q1": 0.9370617573035047,
+          "q3": 1,
+          "medianHits": 2374.5,
+          "originalMedianHits": 2529.5
+        },
+        "nnr": {
+          "n": 52,
+          "median": 81.61558441558441,
+          "q1": 39.815,
+          "q3": 255.30357142857144,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 36,
+          "gained": 0,
+          "pooled": 0.017866004962779156,
+          "mean": 0.026041666666666664,
+          "excluded": 0,
+          "reviewsWithLoss": 4,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 50,
+          "gained": 0,
+          "pooled": 0.0205761316872428,
+          "mean": 0.02445615181464238,
+          "excluded": 0,
+          "reviewsWithLoss": 4,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9450617423546541,
+          "difference": -0.024464804063860757,
+          "confidenceInterval": [
+            -0.06836923984034832,
+            -0.00029027576197387624
+          ]
+        },
+        "pmidRecallDifference": -0.022879145225843337,
+        "removed": {
+          "n": 52,
+          "median": 4,
+          "q1": 0,
+          "q3": 7,
+          "max": 8,
+          "zero": 15
+        }
+      },
+      {
+        "version": "rule",
+        "cost": null,
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.5989117761368052,
+          "q1": 0.3643252696006995,
+          "q3": 0.7111000166417041,
+          "medianHits": 1183,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 53.9041095890411,
+          "q1": 31.058823529411764,
+          "q3": 213,
+          "infinite": 1
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 306,
+          "gained": 0,
+          "pooled": 0.15186104218362284,
+          "mean": 0.1389944441383162,
+          "excluded": 0,
+          "reviewsWithLoss": 29,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 378,
+          "gained": 0,
+          "pooled": 0.15555555555555556,
+          "mean": 0.14257217733198524,
+          "excluded": 0,
+          "reviewsWithLoss": 29,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.8327769681893372,
+          "difference": -0.13674957822917766,
+          "confidenceInterval": [
+            -0.21181037846351203,
+            -0.0712167453786555
+          ]
+        },
+        "pmidRecallDifference": -0.13919220443886202,
+        "removed": {
+          "n": 53,
+          "median": 3,
+          "q1": 3,
+          "q3": 3,
+          "max": 3,
+          "zero": 0
+        }
+      }
+    ],
+    "pairwise": [
+      {
+        "base": "rule",
+        "candidate": "opus56-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9691290665399028,
+          "difference": 0.1363520983505656,
+          "confidenceInterval": [
+            0.07096455133574456,
+            0.21114777184176128
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.540643980364423
+        },
+        "lostStudiesDifference": -304
+      },
+      {
+        "base": "opus56-A",
+        "candidate": "opus56-B",
+        "studyRecall": {
+          "base": 0.9691290665399028,
+          "candidate": 0.9684724453152413,
+          "difference": -0.00065662122466148,
+          "confidenceInterval": [
+            -0.0023781659824527275,
+            0.0006877556405858302
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9868189806678384
+        },
+        "lostStudiesDifference": 3
+      },
+      {
+        "base": "rule",
+        "candidate": "opus56-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9684724453152413,
+          "difference": 0.13569547712590413,
+          "confidenceInterval": [
+            0.07029874097996996,
+            0.21069070745924517
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4527394395650355
+        },
+        "lostStudiesDifference": -301
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet56-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9683373521678477,
+          "difference": 0.13556038397851045,
+          "confidenceInterval": [
+            0.0697981730041085,
+            0.2107658567473042
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5423076923076924
+        },
+        "lostStudiesDifference": -303
+      },
+      {
+        "base": "sonnet56-A",
+        "candidate": "sonnet56-B",
+        "studyRecall": {
+          "base": 0.9683373521678477,
+          "candidate": 0.9685256095454868,
+          "difference": 0.00018825737763916717,
+          "confidenceInterval": [
+            -0.001744450228259441,
+            0.002067575270667424
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": 1
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet56-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9685256095454868,
+          "difference": 0.1357486413561496,
+          "confidenceInterval": [
+            0.07030110974112593,
+            0.2106829126111637
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.435374149659864
+        },
+        "lostStudiesDifference": -302
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet55-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9664652669044933,
+          "difference": 0.13368829871515608,
+          "confidenceInterval": [
+            0.06780842783682503,
+            0.20873243437748729
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5750098231827112
+        },
+        "lostStudiesDifference": -295
+      },
+      {
+        "base": "sonnet55-A",
+        "candidate": "sonnet55-B",
+        "studyRecall": {
+          "base": 0.9664652669044933,
+          "candidate": 0.9615671368662058,
+          "difference": -0.00489813003828754,
+          "confidenceInterval": [
+            -0.01307839718950688,
+            0.0007086802959091863
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9922390376406675
+        },
+        "lostStudiesDifference": 4
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet55-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9615671368662058,
+          "difference": 0.12879016867686854,
+          "confidenceInterval": [
+            0.06221280011088129,
+            0.20482868599527929
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4789293849658314
+        },
+        "lostStudiesDifference": -291
+      },
+      {
+        "base": "rule",
+        "candidate": "haiku55-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9673642596973374,
+          "difference": 0.1345872915080002,
+          "confidenceInterval": [
+            0.06899690604587427,
+            0.2098358115383131
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4875
+        },
+        "lostStudiesDifference": -294
+      },
+      {
+        "base": "haiku55-A",
+        "candidate": "haiku55-B",
+        "studyRecall": {
+          "base": 0.9673642596973374,
+          "candidate": 0.9667735410148651,
+          "difference": -0.000590718682472291,
+          "confidenceInterval": [
+            -0.003559573724668063,
+            0.002390098017580638
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": -4
+      },
+      {
+        "base": "rule",
+        "candidate": "haiku55-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9667735410148651,
+          "difference": 0.1339965728255279,
+          "confidenceInterval": [
+            0.0681831458921988,
+            0.2092763769974278
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5857988165680474
+        },
+        "lostStudiesDifference": -298
+      },
+      {
+        "base": "rule",
+        "candidate": "sol62-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9694093543406993,
+          "difference": 0.13663238615136208,
+          "confidenceInterval": [
+            0.07106370937994995,
+            0.21156752522411612
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.63625341012428
+        },
+        "lostStudiesDifference": -305
+      },
+      {
+        "base": "sol62-A",
+        "candidate": "sol62-B",
+        "studyRecall": {
+          "base": 0.9694093543406993,
+          "candidate": 0.9695265464185149,
+          "difference": 0.0001171920778155755,
+          "confidenceInterval": [
+            0,
+            0.00035157623344661966
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": -1
+      },
+      {
+        "base": "rule",
+        "candidate": "sol62-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9695265464185149,
+          "difference": 0.13674957822917766,
+          "confidenceInterval": [
+            0.07121674537865548,
+            0.21181037846351197
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.6183889980353634
+        },
+        "lostStudiesDifference": -306
+      },
+      {
+        "base": "rule",
+        "candidate": "qwen4-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9456513649961636,
+          "difference": 0.11287439680682643,
+          "confidenceInterval": [
+            0.03099118667558627,
+            0.19969232928445343
+          ]
+        },
+        "hitsRatio": {
+          "n": 52,
+          "median": 1.6412234195183708
+        },
+        "lostStudiesDifference": -293
+      },
+      {
+        "base": "qwen4-A",
+        "candidate": "qwen4-B",
+        "studyRecall": {
+          "base": 0.9456513649961636,
+          "candidate": 0.9450617423546541,
+          "difference": -0.000589622641509524,
+          "confidenceInterval": [
+            -0.05660377358490566,
+            0.05601415094339623
+          ]
+        },
+        "hitsRatio": {
+          "n": 51,
+          "median": 1
+        },
+        "lostStudiesDifference": 23
+      },
+      {
+        "base": "rule",
+        "candidate": "qwen4-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9450617423546541,
+          "difference": 0.1122847741653169,
+          "confidenceInterval": [
+            0.03856039529589787,
+            0.19344494646714822
+          ]
+        },
+        "hitsRatio": {
+          "n": 52,
+          "median": 1.5951084812623275
+        },
+        "lostStudiesDifference": -270
+      }
+    ]
+  },
+  "secondary": {
+    "versions": [
+      {
+        "version": "opus56-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.03286339622641511,
+          "total": 1.7417600000000009,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3550.754716981132,
+            "median": 3198
+          },
+          "completionTokens": {
+            "mean": 933.0188679245283,
+            "median": 981
+          },
+          "reasoningTokens": {
+            "mean": 639.9056603773585,
+            "median": 627
+          },
+          "elapsedMs": {
+            "median": 10361,
+            "max": 16179
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9455888068402643,
+          "q1": 0.8809998188733925,
+          "q3": 0.9871131298193726,
+          "medianHits": 2203,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 77.12987012987013,
+          "q1": 35.75,
+          "q3": 207,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0009925558312655087,
+          "mean": 0.0004112799906825064,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.015384615384615441
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0008230452674897119,
+          "mean": 0.0004159595354563908,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.015625
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9691290665399028,
+          "difference": -0.00039747987861205036,
+          "confidenceInterval": [
+            -0.0010852355191977843,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.00040201543739279476,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 2
+        }
+      },
+      {
+        "version": "opus56-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.03651033962264151,
+          "total": 1.9350479999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4615.037735849057,
+            "median": 4337
+          },
+          "completionTokens": {
+            "mean": 902.5094339622641,
+            "median": 967
+          },
+          "reasoningTokens": {
+            "mean": 601.6792452830189,
+            "median": 607
+          },
+          "elapsedMs": {
+            "median": 10195,
+            "max": 14523
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9081967213114754,
+          "q1": 0.7640644361833953,
+          "q3": 0.9631979695431472,
+          "medianHits": 1791,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 72.9090909090909,
+          "q1": 34.1,
+          "q3": 181.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.0024813895781637717,
+          "mean": 0.001207044354871947,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03508771929824561
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.00205761316872428,
+          "mean": 0.0009825971214806072,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02298850574712652
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9684724453152413,
+          "difference": -0.0010541011032735303,
+          "confidenceInterval": [
+            -0.0026729773032074444,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.000828686183385865,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 2
+        }
+      },
+      {
+        "version": "sonnet56-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.016628867924528303,
+          "total": 0.8813300000000001,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3550.754716981132,
+            "median": 3198
+          },
+          "completionTokens": {
+            "mean": 952.7358490566038,
+            "median": 999
+          },
+          "reasoningTokens": {
+            "mean": 644.811320754717,
+            "median": 653
+          },
+          "elapsedMs": {
+            "median": 8223,
+            "max": 11859
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.931112868155762,
+          "q1": 0.8754098360655738,
+          "q3": 0.984844068784611,
+          "medianHits": 2157,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 76.81818181818181,
+          "q1": 35.3,
+          "q3": 187,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 3,
+          "gained": 0,
+          "pooled": 0.001488833746898263,
+          "mean": 0.0011982653682288495,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.032258064516129004
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 4,
+          "gained": 0,
+          "pooled": 0.0016460905349794238,
+          "mean": 0.0012517077990826964,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03125
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9683373521678477,
+          "difference": -0.0011891942506672137,
+          "confidenceInterval": [
+            -0.0029870312280537463,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.0012365945976945591,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 3,
+          "q3": 5,
+          "max": 8,
+          "zero": 3
+        }
+      },
+      {
+        "version": "sonnet56-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.01855611320754717,
+          "total": 0.983474,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4615.037735849057,
+            "median": 4337
+          },
+          "completionTokens": {
+            "mean": 932.6037735849056,
+            "median": 891
+          },
+          "reasoningTokens": {
+            "mean": 652.9622641509434,
+            "median": 602
+          },
+          "elapsedMs": {
+            "median": 7271,
+            "max": 12344
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9197080291970803,
+          "q1": 0.8189402131932644,
+          "q3": 0.9639558051077703,
+          "medianHits": 2189,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 73.57142857142857,
+          "q1": 39.089285714285715,
+          "q3": 177,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 4,
+          "gained": 0,
+          "pooled": 0.0019851116625310174,
+          "mean": 0.00110722837689689,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03508771929824561
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 5,
+          "gained": 0,
+          "pooled": 0.00205761316872428,
+          "mean": 0.0009175084824383303,
+          "excluded": 0,
+          "reviewsWithLoss": 4,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02298850574712652
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9685256095454868,
+          "difference": -0.0010009368730280466,
+          "confidenceInterval": [
+            -0.002663906185645763,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.0008404376006668453,
+        "removed": {
+          "n": 53,
+          "median": 3,
+          "q1": 2,
+          "q3": 5,
+          "max": 8,
+          "zero": 3
+        }
+      },
+      {
+        "version": "sonnet55-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.01016618867924528,
+          "total": 0.5388079999999998,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3523.754716981132,
+            "median": 3171
+          },
+          "completionTokens": {
+            "mean": 311.8679245283019,
+            "median": 302
+          },
+          "reasoningTokens": {
+            "mean": 0,
+            "median": 0
+          },
+          "elapsedMs": {
+            "median": 2935,
+            "max": 8033
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9732142857142857,
+          "q1": 0.9255831173639393,
+          "q3": 0.9976190476190476,
+          "medianHits": 2367,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 79.42424242424242,
+          "q1": 41.28,
+          "q3": 234.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 11,
+          "gained": 0,
+          "pooled": 0.005459057071960298,
+          "mean": 0.0033131913141417205,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.046875
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 10,
+          "gained": 0,
+          "pooled": 0.00411522633744856,
+          "mean": 0.002612124166307078,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03125
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9664652669044933,
+          "difference": -0.0030612795140215754,
+          "confidenceInterval": [
+            -0.005849180026451113,
+            -0.0008301627468008064
+          ]
+        },
+        "pmidRecallDifference": -0.0023656573428628013,
+        "removed": {
+          "n": 53,
+          "median": 6,
+          "q1": 4,
+          "q3": 8,
+          "max": 8,
+          "zero": 0
+        }
+      },
+      {
+        "version": "sonnet55-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.012399283018867923,
+          "total": 0.6571619999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4588.037735849057,
+            "median": 4310
+          },
+          "completionTokens": {
+            "mean": 322.3207547169811,
+            "median": 326
+          },
+          "reasoningTokens": {
+            "mean": 0,
+            "median": 0
+          },
+          "elapsedMs": {
+            "median": 3042,
+            "max": 5789
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9506573473123647,
+          "q1": 0.8087789564840875,
+          "q3": 1,
+          "medianHits": 2216,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 79.27272727272727,
+          "q1": 35.3,
+          "q3": 237.42857142857142,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 15,
+          "gained": 0,
+          "pooled": 0.007444168734491315,
+          "mean": 0.008209142921297517,
+          "excluded": 0,
+          "reviewsWithLoss": 9,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.15000000000000002
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 25,
+          "gained": 0,
+          "pooled": 0.0102880658436214,
+          "mean": 0.009557012327029041,
+          "excluded": 0,
+          "reviewsWithLoss": 9,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.20454545454545459
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9615671368662058,
+          "difference": -0.007959409552309116,
+          "confidenceInterval": [
+            -0.016173667244106224,
+            -0.0018360755417348037
+          ]
+        },
+        "pmidRecallDifference": -0.009132161357625339,
+        "removed": {
+          "n": 53,
+          "median": 5,
+          "q1": 4,
+          "q3": 8,
+          "max": 8,
+          "zero": 0
+        }
+      },
+      {
+        "version": "haiku55-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0010112245283018866,
+          "total": 0.053594899999999994,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3523.754716981132,
+            "median": 3171
+          },
+          "completionTokens": {
+            "mean": 1317.698113207547,
+            "median": 1436
+          },
+          "reasoningTokens": {
+            "mean": 982.3396226415094,
+            "median": 1065
+          },
+          "elapsedMs": {
+            "median": 7519,
+            "max": 14101
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9473278024310245,
+          "q1": 0.8646616541353384,
+          "q3": 0.9889462048636699,
+          "medianHits": 1891,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 72.78571428571429,
+          "q1": 41.32,
+          "q3": 238.14285714285714,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 12,
+          "gained": 0,
+          "pooled": 0.005955334987593052,
+          "mean": 0.0024180136286663565,
+          "excluded": 0,
+          "reviewsWithLoss": 5,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.03703703703703698
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 13,
+          "gained": 0,
+          "pooled": 0.005349794238683128,
+          "mean": 0.00247736390367842,
+          "excluded": 0,
+          "reviewsWithLoss": 6,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.02857142857142847
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9673642596973374,
+          "difference": -0.0021622867211774643,
+          "confidenceInterval": [
+            -0.004409588719419898,
+            -0.0004387889425186493
+          ]
+        },
+        "pmidRecallDifference": -0.002233289785271067,
+        "removed": {
+          "n": 53,
+          "median": 5,
+          "q1": 4,
+          "q3": 7,
+          "max": 8,
+          "zero": 1
+        }
+      },
+      {
+        "version": "haiku55-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.00130481320754717,
+          "total": 0.06915510000000001,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 4588.037735849057,
+            "median": 4310
+          },
+          "completionTokens": {
+            "mean": 1692.0188679245282,
+            "median": 1750
+          },
+          "reasoningTokens": {
+            "mean": 1416.8867924528302,
+            "median": 1438
+          },
+          "elapsedMs": {
+            "median": 8575,
+            "max": 13205
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9450668594145284,
+          "q1": 0.8376534788540245,
+          "q3": 0.994535519125683,
+          "medianHits": 1973,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 81.71875,
+          "q1": 35.3,
+          "q3": 221,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 8,
+          "gained": 0,
+          "pooled": 0.003970223325062035,
+          "mean": 0.0029029850284970657,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.04166666666666663
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 8,
+          "gained": 0,
+          "pooled": 0.0032921810699588477,
+          "mean": 0.0025319876001105805,
+          "excluded": 0,
+          "reviewsWithLoss": 7,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.030303030303030276
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9667735410148651,
+          "difference": -0.0027530054036497553,
+          "confidenceInterval": [
+            -0.0051794657292506775,
+            -0.0007997506492618799
+          ]
+        },
+        "pmidRecallDifference": -0.0023845194580143854,
+        "removed": {
+          "n": 53,
+          "median": 4,
+          "q1": 2,
+          "q3": 6,
+          "max": 8,
+          "zero": 6
+        }
+      },
+      {
+        "version": "sol62-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.009683339622641505,
+          "total": 0.5132169999999998,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 2179.2830188679245,
+            "median": 1945
+          },
+          "completionTokens": {
+            "mean": 426.45283018867923,
+            "median": 416
+          },
+          "reasoningTokens": {
+            "mean": 268.8490566037736,
+            "median": 263
+          },
+          "elapsedMs": {
+            "median": 7007,
+            "max": 12768
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9919322307382009,
+          "q1": 0.966248377325833,
+          "q3": 0.9990798874215198,
+          "medianHits": 2430,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 83,
+          "q1": 43.392857142857146,
+          "q3": 242,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 1,
+          "gained": 0,
+          "pooled": 0.0004962779156327543,
+          "mean": 0.00011866619200189867,
+          "excluded": 0,
+          "reviewsWithLoss": 1,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.006211180124223614
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 1,
+          "gained": 0,
+          "pooled": 0.00041152263374485596,
+          "mean": 0.00006310342651605982,
+          "excluded": 0,
+          "reviewsWithLoss": 1,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.003039513677811634
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9694093543406993,
+          "difference": -0.0001171920778155755,
+          "confidenceInterval": [
+            -0.00035157623344661966,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.00005734931467569121,
+        "removed": {
+          "n": 53,
+          "median": 2,
+          "q1": 1,
+          "q3": 3,
+          "max": 8,
+          "zero": 4
+        }
+      },
+      {
+        "version": "sol62-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.011041000000000004,
+          "total": 0.5851730000000002,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3111.943396226415,
+            "median": 2935
+          },
+          "completionTokens": {
+            "mean": 326.2641509433962,
+            "median": 296
+          },
+          "reasoningTokens": {
+            "mean": 220.45283018867926,
+            "median": 197
+          },
+          "elapsedMs": {
+            "median": 5312,
+            "max": 13490
+          }
+        },
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9953017708709794,
+          "q1": 0.9654286381686522,
+          "q3": 1,
+          "medianHits": 2413,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 84.06493506493507,
+          "q1": 41.32,
+          "q3": 222.75,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 0,
+          "gained": 0,
+          "pooled": 0,
+          "mean": 0,
+          "excluded": 0,
+          "reviewsWithLoss": 0,
+          "reviewsAllLost": 0,
+          "largestDrop": 0
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 0,
+          "gained": 0,
+          "pooled": 0,
+          "mean": 0,
+          "excluded": 0,
+          "reviewsWithLoss": 0,
+          "reviewsAllLost": 0,
+          "largestDrop": 0
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9695265464185149,
+          "difference": 0,
+          "confidenceInterval": [
+            0,
+            0
+          ]
+        },
+        "pmidRecallDifference": 0,
+        "removed": {
+          "n": 53,
+          "median": 1,
+          "q1": 0,
+          "q3": 2,
+          "max": 6,
+          "zero": 16
+        }
+      },
+      {
+        "version": "qwen4-A",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0007419379245283019,
+          "total": 0.039322710000000004,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 2231.9622641509436,
+            "median": 2004
+          },
+          "completionTokens": {
+            "mean": 2375.9245283018868,
+            "median": 2172
+          },
+          "reasoningTokens": {
+            "mean": 2179.0754716981132,
+            "median": 1967
+          },
+          "elapsedMs": {
+            "median": 11154,
+            "max": 25584
+          }
+        },
+        "failures": {
+          "total": 1,
+          "byKind": {
+            "range": 1
+          }
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1,
+          "q1": 0.9720221142569945,
+          "q3": 1,
+          "medianHits": 2501,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 84.06493506493507,
+          "q1": 41.28,
+          "q3": 244.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0009925558312655087,
+          "mean": 0.006584119496855345,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.25
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 2,
+          "gained": 0,
+          "pooled": 0.0008230452674897119,
+          "mean": 0.005016471997604073,
+          "excluded": 0,
+          "reviewsWithLoss": 2,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.16666666666666663
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.9645192895244655,
+          "difference": -0.00500725689404935,
+          "confidenceInterval": [
+            -0.014731494920174167,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.0034394654088050307,
+        "removed": {
+          "n": 52,
+          "median": 4,
+          "q1": 0,
+          "q3": 6,
+          "max": 8,
+          "zero": 15
+        }
+      },
+      {
+        "version": "qwen4-B",
+        "cost": {
+          "calls": 53,
+          "mean": 0.0011403067924528301,
+          "total": 0.06043625999999999,
+          "unknownCostCalls": 0,
+          "promptTokens": {
+            "mean": 3056.377358490566,
+            "median": 2871
+          },
+          "completionTokens": {
+            "mean": 3713.9622641509436,
+            "median": 3335
+          },
+          "reasoningTokens": {
+            "mean": 3507.245283018868,
+            "median": 3327
+          },
+          "elapsedMs": {
+            "median": 16112,
+            "max": 54038
+          }
+        },
+        "failures": {
+          "total": 1,
+          "byKind": {
+            "too_many": 1
+          }
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.997376858058875,
+          "q1": 0.9391414598804564,
+          "q3": 1,
+          "medianHits": 2382,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 83.83116883116882,
+          "q1": 41.32,
+          "q3": 244.33333333333334,
+          "infinite": 0
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 3,
+          "gained": 0,
+          "pooled": 0.001488833746898263,
+          "mean": 0.007173742138364779,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.25
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 3,
+          "gained": 0,
+          "pooled": 0.0012345679012345679,
+          "mean": 0.005588227286340493,
+          "excluded": 0,
+          "reviewsWithLoss": 3,
+          "reviewsAllLost": 0,
+          "largestDrop": 0.16666666666666663
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.963929666882956,
+          "difference": -0.005596879535558874,
+          "confidenceInterval": [
+            -0.015620464441219159,
+            0
+          ]
+        },
+        "pmidRecallDifference": -0.004011220697541451,
+        "removed": {
+          "n": 52,
+          "median": 4,
+          "q1": 0,
+          "q3": 7,
+          "max": 8,
+          "zero": 15
+        }
+      },
+      {
+        "version": "rule",
+        "cost": null,
+        "failures": {
+          "total": 0,
+          "byKind": {}
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.5989117761368052,
+          "q1": 0.3643252696006995,
+          "q3": 0.7111000166417041,
+          "medianHits": 1183,
+          "originalMedianHits": 2558
+        },
+        "nnr": {
+          "n": 53,
+          "median": 53.9041095890411,
+          "q1": 31.058823529411764,
+          "q3": 213,
+          "infinite": 1
+        },
+        "studies": {
+          "captured": 2015,
+          "lost": 306,
+          "gained": 0,
+          "pooled": 0.15186104218362284,
+          "mean": 0.1389944441383162,
+          "excluded": 0,
+          "reviewsWithLoss": 29,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "pmids": {
+          "captured": 2430,
+          "lost": 378,
+          "gained": 0,
+          "pooled": 0.15555555555555556,
+          "mean": 0.14257217733198524,
+          "excluded": 0,
+          "reviewsWithLoss": 29,
+          "reviewsAllLost": 1,
+          "largestDrop": 1
+        },
+        "studyRecall": {
+          "base": 0.9695265464185149,
+          "candidate": 0.8327769681893372,
+          "difference": -0.13674957822917766,
+          "confidenceInterval": [
+            -0.21181037846351203,
+            -0.0712167453786555
+          ]
+        },
+        "pmidRecallDifference": -0.13919220443886202,
+        "removed": {
+          "n": 53,
+          "median": 3,
+          "q1": 3,
+          "q3": 3,
+          "max": 3,
+          "zero": 0
+        }
+      }
+    ],
+    "pairwise": [
+      {
+        "base": "rule",
+        "candidate": "opus56-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9691290665399028,
+          "difference": 0.1363520983505656,
+          "confidenceInterval": [
+            0.07096455133574456,
+            0.21114777184176128
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.540643980364423
+        },
+        "lostStudiesDifference": -304
+      },
+      {
+        "base": "opus56-A",
+        "candidate": "opus56-B",
+        "studyRecall": {
+          "base": 0.9691290665399028,
+          "candidate": 0.9684724453152413,
+          "difference": -0.00065662122466148,
+          "confidenceInterval": [
+            -0.0023781659824527275,
+            0.0006877556405858302
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9868189806678384
+        },
+        "lostStudiesDifference": 3
+      },
+      {
+        "base": "rule",
+        "candidate": "opus56-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9684724453152413,
+          "difference": 0.13569547712590413,
+          "confidenceInterval": [
+            0.07029874097996996,
+            0.21069070745924517
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4527394395650355
+        },
+        "lostStudiesDifference": -301
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet56-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9683373521678477,
+          "difference": 0.13556038397851045,
+          "confidenceInterval": [
+            0.0697981730041085,
+            0.2107658567473042
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5423076923076924
+        },
+        "lostStudiesDifference": -303
+      },
+      {
+        "base": "sonnet56-A",
+        "candidate": "sonnet56-B",
+        "studyRecall": {
+          "base": 0.9683373521678477,
+          "candidate": 0.9685256095454868,
+          "difference": 0.00018825737763916717,
+          "confidenceInterval": [
+            -0.001744450228259441,
+            0.002067575270667424
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": 1
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet56-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9685256095454868,
+          "difference": 0.1357486413561496,
+          "confidenceInterval": [
+            0.07030110974112593,
+            0.2106829126111637
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.435374149659864
+        },
+        "lostStudiesDifference": -302
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet55-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9664652669044933,
+          "difference": 0.13368829871515608,
+          "confidenceInterval": [
+            0.06780842783682503,
+            0.20873243437748729
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5750098231827112
+        },
+        "lostStudiesDifference": -295
+      },
+      {
+        "base": "sonnet55-A",
+        "candidate": "sonnet55-B",
+        "studyRecall": {
+          "base": 0.9664652669044933,
+          "candidate": 0.9615671368662058,
+          "difference": -0.00489813003828754,
+          "confidenceInterval": [
+            -0.01307839718950688,
+            0.0007086802959091863
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 0.9922390376406675
+        },
+        "lostStudiesDifference": 4
+      },
+      {
+        "base": "rule",
+        "candidate": "sonnet55-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9615671368662058,
+          "difference": 0.12879016867686854,
+          "confidenceInterval": [
+            0.06221280011088129,
+            0.20482868599527929
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4789293849658314
+        },
+        "lostStudiesDifference": -291
+      },
+      {
+        "base": "rule",
+        "candidate": "haiku55-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9673642596973374,
+          "difference": 0.1345872915080002,
+          "confidenceInterval": [
+            0.06899690604587427,
+            0.2098358115383131
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.4875
+        },
+        "lostStudiesDifference": -294
+      },
+      {
+        "base": "haiku55-A",
+        "candidate": "haiku55-B",
+        "studyRecall": {
+          "base": 0.9673642596973374,
+          "candidate": 0.9667735410148651,
+          "difference": -0.000590718682472291,
+          "confidenceInterval": [
+            -0.003559573724668063,
+            0.002390098017580638
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": -4
+      },
+      {
+        "base": "rule",
+        "candidate": "haiku55-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9667735410148651,
+          "difference": 0.1339965728255279,
+          "confidenceInterval": [
+            0.0681831458921988,
+            0.2092763769974278
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.5857988165680474
+        },
+        "lostStudiesDifference": -298
+      },
+      {
+        "base": "rule",
+        "candidate": "sol62-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9694093543406993,
+          "difference": 0.13663238615136208,
+          "confidenceInterval": [
+            0.07106370937994995,
+            0.21156752522411612
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.63625341012428
+        },
+        "lostStudiesDifference": -305
+      },
+      {
+        "base": "sol62-A",
+        "candidate": "sol62-B",
+        "studyRecall": {
+          "base": 0.9694093543406993,
+          "candidate": 0.9695265464185149,
+          "difference": 0.0001171920778155755,
+          "confidenceInterval": [
+            0,
+            0.00035157623344661966
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": -1
+      },
+      {
+        "base": "rule",
+        "candidate": "sol62-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9695265464185149,
+          "difference": 0.13674957822917766,
+          "confidenceInterval": [
+            0.07121674537865548,
+            0.21181037846351197
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.6183889980353634
+        },
+        "lostStudiesDifference": -306
+      },
+      {
+        "base": "rule",
+        "candidate": "qwen4-A",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.9645192895244655,
+          "difference": 0.1317423213351283,
+          "confidenceInterval": [
+            0.06489265769827206,
+            0.20845964170502684
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.637465898757199
+        },
+        "lostStudiesDifference": -304
+      },
+      {
+        "base": "qwen4-A",
+        "candidate": "qwen4-B",
+        "studyRecall": {
+          "base": 0.9645192895244655,
+          "candidate": 0.963929666882956,
+          "difference": -0.000589622641509524,
+          "confidenceInterval": [
+            -0.001768867924528302,
+            0
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1
+        },
+        "lostStudiesDifference": 1
+      },
+      {
+        "base": "rule",
+        "candidate": "qwen4-B",
+        "studyRecall": {
+          "base": 0.8327769681893372,
+          "candidate": 0.963929666882956,
+          "difference": 0.13115269869361879,
+          "confidenceInterval": [
+            0.06427492151380636,
+            0.20792218684728067
+          ]
+        },
+        "hitsRatio": {
+          "n": 53,
+          "median": 1.6035502958579881
+        },
+        "lostStudiesDifference": -303
+      }
+    ]
+  }
+}

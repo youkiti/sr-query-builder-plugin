@@ -189,6 +189,14 @@ async function measure({ root, concurrency }: Options, inputs: Input[], runtime:
   return failed ? 1 : 0;
 }
 
+function developmentReviews(root: string, inputs: Input[], runtime: Runtime) {
+  const gold = targetReviews({ root, version: 'v15o', subset: 'development', runsPerReview: 1, openTestSet: false }, runtime);
+  const byId = new Map(gold.map((review) => [review.pmcid, review]));
+  if (gold.length !== inputs.length) throw new Error('開発群の件数が一致しません');
+  if (inputs.some(({ pmcid, cutoffDate }) => byId.get(pmcid)?.cutoffDate !== cutoffDate)) throw new Error('開発群か検索日が一致しません');
+  return byId;
+}
+
 type Failure = 'format' | 'range' | 'duplicate' | 'too_many' | 'empty_block' | LlmResponseFailureKind;
 export interface Result {
   version: string; pmcid: string; status: 'selected' | 'failed'; failure?: Failure; remove: Removal[];
@@ -286,6 +294,8 @@ async function run(opts: Options, args: string[], inputs: Input[], runtime: Runt
     const key = resolveProviderId(modelFor(version)).toUpperCase() + '_API_KEY';
     if (!runtime.env[key]?.trim()) throw new Error(`${key} が必要です`);
   }
+  // 開発群以外のプロトコルをモデルに送らないよう、送信の前に照合する。
+  developmentReviews(root, inputs, runtime);
   const reviews = inputs.slice(0, opts.reviews);
   const used = new Map(reviews.map((input) => [input.pmcid, measurement(root, input)]));
   manifest(root, args, runtime, inputs, used);
@@ -361,13 +371,10 @@ export const readScores = (root: string, pmcid: string) => read<Scores>(scorePat
 
 export function scoringInputs(opts: Options, runtime: Runtime, inputs = loadInputs(opts, runtime)) {
   const { root, versions } = opts;
-  const gold = targetReviews({ root, version: 'v15o', subset: 'development', runsPerReview: 1, openTestSet: false }, runtime);
-  const byId = new Map(gold.map((review) => [review.pmcid, review]));
-  if (gold.length !== inputs.length) throw new Error('開発群の件数が一致しません');
+  const byId = developmentReviews(root, inputs, runtime);
   return inputs.map((input) => {
     const { pmcid, pieces, query } = input;
-    const review = byId.get(pmcid);
-    if (!review || review.cutoffDate !== input.cutoffDate) throw new Error('開発群か検索日が一致しません');
+    const review = byId.get(pmcid)!;
     const numbers = ruleSelection(pieces.candidates, measurement(root, input).losses);
     const rule = narrow(input, numbers);
     const entries = new Map<string, { query: string | null; removed: number; result?: Result }>();

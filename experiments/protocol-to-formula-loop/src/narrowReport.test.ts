@@ -90,6 +90,14 @@ test.each([
   expect(report.secondary.versions[0]).toMatchObject({ hitsRatio: { n: 3, median: 1 }, studies: { lost: 0 } });
 });
 
+test('件数があって捕捉 0 の式は、NNR 無限大として分布に残す', () => {
+  const s = setup(day, measured(50, []));
+  s.run();
+  const report = JSON.parse(readFileSync(s.output, 'utf8'));
+  expect(report.primary.versions[0].nnr).toMatchObject({ n: 2, infinite: 1, median: 'Infinity', q3: 'Infinity' });
+  expect(report.primary.versions[0].failures.byKind).toEqual({ format: 1 });
+});
+
 test('測定失敗が残っていれば集計しない', () => {
   expect(setup(day, { status: 'measurement_failed', error: '通信' }).run).toThrow('未確定');
 });

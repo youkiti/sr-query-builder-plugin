@@ -42,7 +42,7 @@ function setup(version = 'opus56-A') {
     ...(['run', 'score'].includes(command) ? ['--versions', version] : [])], runtime);
   const result = join(root, 'runs', version, pmcid, 'result.json');
   const measure = join(root, 'measure', pmcid + '.json');
-  return { runtime, root, result, measure, hits, stdout, fetchImpl, call };
+  return { runtime, root, pmcid, result, measure, hits, stdout, fetchImpl, call };
 }
 
 async function prepared(version?: string) {
@@ -137,4 +137,13 @@ test('応答モデルが違えば次の版に進まない', async () => {
   s.fetchImpl.mockResolvedValueOnce(json({ model: 'claude-opus-5-5', content: [], stop_reason: 'end_turn' }));
   expect(await s.call('run')).toBe(1);
   expect(s.fetchImpl).toHaveBeenCalledTimes(1);
+});
+
+test('開発群でないレビューはモデルに送らない', async () => {
+  const s = await prepared();
+  const dir = join(s.root, 'v15o', s.pmcid, 'run-1', 'run.json');
+  const saved = JSON.parse(readFileSync(dir, 'utf8'));
+  writeJson(dir, { ...saved, cutoffDate: '1999-01-01' });
+  await expect(s.call('run')).rejects.toThrow('開発群');
+  expect(s.fetchImpl).not.toHaveBeenCalled();
 });

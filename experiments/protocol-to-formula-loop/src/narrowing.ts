@@ -127,5 +127,7 @@ export function quantile(values: number[], p: number) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
   const index = (sorted.length - 1) * p, lower = Math.floor(index);
-  return sorted[lower]! + (sorted[Math.ceil(index)]! - sorted[lower]!) * (index - lower);
+  const from = sorted[lower]!, to = sorted[Math.ceil(index)]!;
+  // 無限大どうしの差は NaN になるため、同じ値なら補間しない。
+  return from === to ? from : from + (to - from) * (index - lower);
 }
