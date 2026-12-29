@@ -18,6 +18,9 @@ test('language rerender updates retained announcements and stop button', () => {
   expect(announcement!.textContent).toContain('Auto-tuning is running.');
   expect(container.querySelector('.optimization__stop')).toBe(stop);
   expect(stop!.textContent).toBe('Stop and review candidates');
+  expect(container.querySelector('.optimization__notice')?.textContent).toBe(
+    '⚠ AI-generated search formulas are drafts. Before using a formula, have it checked by a researcher experienced in building search formulas or by a librarian. A long formula with many terms is not necessarily correct.',
+  );
 });
 
 function state(): AppState {
@@ -107,6 +110,39 @@ test('停止は callback を呼び、停止要求済みならボタンを無効�
 });
 
 
+test('検索式の有無にかかわらず見出し直後に注意が1つあり、一覧表より前に出る', () => {
+  const container = document.createElement('div');
+  const current = state();
+  current.queryOptimizationRun = null;
+  const render = createDraftView();
+  for (const formula of [null, '## PubMed\n```\n#1 a\n#2 b\n#3 #1 AND #2\n```']) {
+    current.currentFormulaMarkdown = formula;
+    render(container, { state: current, navigate: jest.fn() });
+    const notices = container.querySelectorAll('.optimization__notice');
+    expect(notices).toHaveLength(1);
+    expect(container.querySelector('h2')!.nextElementSibling).toBe(notices.item(0));
+    if (formula) {
+      const table = container.querySelector('.formula-table')!;
+      expect(notices.item(0).compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  }
+});
+
+test('実行中の再描画でも注意は見出し直後に1つだけで、実行状況の要素を保つ', () => {
+  jest.useFakeTimers();
+  const container = document.createElement('div');
+  const current = state();
+  const render = createDraftView();
+  render(container, { state: current, navigate: jest.fn() });
+  const status = container.querySelector('section.optimization__status');
+  expect(status).not.toBeNull();
+  for (let i = 0; i < 3; i += 1) {
+    render(container, { state: current, navigate: jest.fn() });
+    expect(container.querySelectorAll('.optimization__notice')).toHaveLength(1);
+    expect(container.querySelector('h2 + .optimization__notice')!.nextElementSibling).toBe(status);
+  }
+});
+
 test('密な再描画でも経過時間のタイマーは1つだけで、完了時には解除する', () => {
   jest.useFakeTimers({ now: 1000 });
   const container = document.createElement('div');
@@ -131,7 +167,9 @@ test.each(['claude-opus-5-6', 'gemini-3.5-flash'])('下書きの注意と選択�
   const current = state();
   current.queryOptimizationSetup = { projectId: 'p', status: 'ready', maxHits: '2000', maxIterations: '2', seedCount: 1, error: null, model };
   createDraftView()(container, { state: current, navigate: jest.fn() });
-  expect(container.querySelector('.optimization__notice')?.textContent).toContain('AI が作る検索式は下書きです。');
+  expect(container.querySelector('.optimization__notice')?.textContent).toBe(
+    '⚠ AI が作る検索式は下書きです。検索式の作成経験がある研究者か図書館員が、使う前に確かめてください。式が長く語が多くても、正しいとは限りません。',
+  );
   expect(container.querySelector('.optimization__cost-notice')?.textContent).toContain(model === 'claude-opus-5-6' ? '約 0.47 ドル以下（2026-12-23' : 'このモデルの費用の目安は測っていません');
   expect(container.querySelector('.optimization__cost-notice a')?.getAttribute('href')).toContain('#benchmark');
 });

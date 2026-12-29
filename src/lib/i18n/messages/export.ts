@@ -2,9 +2,9 @@
 export const exportJa = {
   "export.noProject": "先にプロジェクトを選択してください。",
   "export.noFormula": "先に /draft で検索式を生成してください。",
-  "export.unreviewed": "⚠ この版は AI が作ったままで、人が確かめていません。",
+  "export.unreviewed": "⚠ この版は AI が作ったままで、人が確かめていません。検索式の作成経験がある研究者か図書館員が、",
   "export.editLink": "編集画面",
-  "export.reviewPrompt": " で確かめてから使ってください。",
+  "export.reviewPrompt": "で確かめてから使ってください。",
   "export.convert": "4 DB へ変換して保存",
   "export.converting": "変換中…",
   "export.converted": "変換が完了しました。",
@@ -31,7 +31,7 @@ export const exportJa = {
 export const exportEn: Record<keyof typeof exportJa, string> = {
   "export.noProject": "Select a project first.",
   "export.noFormula": "Generate a search formula in /draft first.",
-  "export.unreviewed": "⚠ This version was created by AI and has not been checked by a person. Check it in ",
+  "export.unreviewed": "⚠ This version was created by AI and has not been checked by a person. Have a researcher experienced in building search formulas or a librarian check it in ",
   "export.editLink": "Edit formula",
   "export.reviewPrompt": " before use.",
   "export.convert": "Convert to 4 databases and save",
