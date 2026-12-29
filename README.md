@@ -15,7 +15,7 @@
 
 ## 使う人向け
 
-[Chrome ウェブストアからインストール](https://chromewebstore.google.com/detail/sr-query-builder-plugin/bckokafmjighegpjiocopkagghppnjld)してください。使い方は[使い方ガイド](https://youkiti.github.io/sr-query-builder-plugin/help.html)にまとめています。研究プロトコル・検索式・検証結果などのデータは開発者のサーバーではなく利用者ご自身の Google スプレッドシート / Google Drive に保存されます（詳細は[プライバシーポリシー](https://youkiti.github.io/sr-query-builder-plugin/privacy-policy.html)を参照）。
+検索式の作成経験がある研究者か図書館員が使うことを想定しています。AI が作る検索式は関係のない文献を多く拾うことがあり、precision（適合率）を上げるには、経験のある人の確認と調整が必要なためです。[Chrome ウェブストアからインストール](https://chromewebstore.google.com/detail/sr-query-builder-plugin/bckokafmjighegpjiocopkagghppnjld)してください。使い方は[使い方ガイド](https://youkiti.github.io/sr-query-builder-plugin/help.html)にまとめています。研究プロトコル・検索式・検証結果などのデータは開発者のサーバーではなく利用者ご自身の Google スプレッドシート / Google Drive に保存されます（詳細は[プライバシーポリシー](https://youkiti.github.io/sr-query-builder-plugin/privacy-policy.html)を参照）。
 
 <a id="benchmark"></a>
 

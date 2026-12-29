@@ -530,6 +530,21 @@ test.each(['ai_draft', 'auto_optimize', 'user_edit'] as const)('版の作成元 
   expect(container.querySelector('.export__methods-text strong')?.textContent).toContain('Describe how the authors');
 });
 
+test.each<['ja' | 'en', string]>([
+  ['ja', '⚠ この版は AI が作ったままで、人が確かめていません。検索式の作成経験がある研究者か図書館員が、編集画面で確かめてから使ってください。'],
+  ['en', '⚠ This version was created by AI and has not been checked by a person. Have a researcher experienced in building search formulas or a librarian check it in Edit formula before use.'],
+])('AI が作った版の警告に編集画面へのリンクを含める（%s）', (language, expected) => {
+  try {
+    setUiLanguage(language);
+    const container = buildContainer();
+    createExportView()(container, { state: stateWithDraft({ currentFormulaCreatedBy: 'ai_draft' }), navigate: jest.fn() });
+    const link = container.querySelector('a[href="#/edit"]');
+    expect(link?.closest('.export__validation-warning')?.textContent).toBe(expected);
+  } finally {
+    setUiLanguage('ja');
+  }
+});
+
 test('変換が規則によることを明示し、警告がある結果だけを開く', async () => {
   const container = buildContainer();
   createExportView({ onExport: async () => sampleResult() })(container, { state: stateWithDraft(), navigate: jest.fn() });

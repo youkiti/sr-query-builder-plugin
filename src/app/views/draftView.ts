@@ -400,6 +400,12 @@ export function createDraftView(callbacks: DraftViewCallbacks = {}): RenderView 
       // 既存 UI と同じ挙動）。
       generateBtn?.focus();
     });
+
+    // 実行状況と履歴の挿入位置は子要素の順番で決まるため、並べ替えが済んでから注意を入れる。
+    const draftNotice = doc.createElement('p');
+    draftNotice.className = 'optimization__notice';
+    draftNotice.textContent = t('draft.optimize.aiGeneratedSearchFormulasAre');
+    heading.after(draftNotice);
   };
 }
 
@@ -1096,9 +1102,6 @@ function renderQueryOptimization(container: HTMLElement, state: AppState, callba
     start.disabled = true;
     void callbacks.onOptimize({ maxHits: Number(hits.value), maxIterations: Number(iterations.value) });
   });
-  const draftNotice = doc.createElement('p');
-  draftNotice.className = 'optimization__notice';
-  draftNotice.textContent = t('draft.optimize.aiGeneratedSearchFormulasAre');
   const costNotice = doc.createElement('p');
   costNotice.className = 'optimization__cost-notice';
   costNotice.textContent = setup?.model === 'claude-opus-5-6'
@@ -1110,7 +1113,7 @@ function renderQueryOptimization(container: HTMLElement, state: AppState, callba
   benchmark.target = '_blank';
   benchmark.rel = 'noopener noreferrer';
   costNotice.append(' ', benchmark);
-  form.append(hitsLabel, hitsNote, details, draftNotice, costNotice, start);
+  form.append(hitsLabel, hitsNote, details, costNotice, start);
   section.appendChild(form);
   const error = run?.error ?? setup?.error;
   if (error) {
