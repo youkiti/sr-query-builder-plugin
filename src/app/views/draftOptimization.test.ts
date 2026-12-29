@@ -19,7 +19,7 @@ test('language rerender updates retained announcements and stop button', () => {
   expect(container.querySelector('.optimization__stop')).toBe(stop);
   expect(stop!.textContent).toBe('Stop and review candidates');
   expect(container.querySelector('.optimization__notice')?.textContent).toBe(
-    '⚠ AI-generated search formulas are drafts. Before using a formula, have it checked by a researcher experienced in building search formulas or by a librarian. A long formula with many terms is not necessarily correct.',
+    '⚠ AI-generated search formulas are drafts. They may retrieve many irrelevant records. To improve precision, have a researcher experienced in building search formulas or a librarian check and refine the formula before you use it. A long formula with many terms is not necessarily correct.',
   );
 });
 
@@ -168,7 +168,7 @@ test.each(['claude-opus-5-6', 'gemini-3.5-flash'])('下書きの注意と選択�
   current.queryOptimizationSetup = { projectId: 'p', status: 'ready', maxHits: '2000', maxIterations: '2', seedCount: 1, error: null, model };
   createDraftView()(container, { state: current, navigate: jest.fn() });
   expect(container.querySelector('.optimization__notice')?.textContent).toBe(
-    '⚠ AI が作る検索式は下書きです。検索式の作成経験がある研究者か図書館員が、使う前に確かめてください。式が長く語が多くても、正しいとは限りません。',
+    '⚠ AI が作る検索式は下書きです。関係のない文献を多く拾うことがあります。precision（適合率）を上げるために、検索式の作成経験がある研究者か図書館員が、使う前に確かめて調整してください。式が長く語が多くても、正しいとは限りません。',
   );
   expect(container.querySelector('.optimization__cost-notice')?.textContent).toContain(model === 'claude-opus-5-6' ? '約 0.47 ドル以下（2026-12-23' : 'このモデルの費用の目安は測っていません');
   expect(container.querySelector('.optimization__cost-notice a')?.getAttribute('href')).toContain('#benchmark');
